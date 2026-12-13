@@ -1,0 +1,7 @@
+<svg viewBox="0 0 260 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<rect x="30" y="14" width="88" height="172" rx="14" fill="#13223a"/><rect x="36" y="24" width="76" height="150" rx="8" fill="#fff"/>
+<g class="vazio"><circle cx="74" cy="80" r="16" fill="#eaf1fa" stroke="#9ab8e8" stroke-width="2"/><path d="M68 80h12M74 74v12" stroke="#2f6fd6" stroke-width="3" stroke-linecap="round"/><rect x="50" y="104" width="48" height="8" rx="4" fill="#cfd8e6"/></g>
+<rect x="150" y="34" width="96" height="132" rx="10" fill="#13223a"/><rect x="156" y="42" width="84" height="116" rx="6" fill="#fff"/>
+<g class="erro"><rect x="164" y="70" width="68" height="40" rx="6" fill="#fdecea" stroke="#d9583f" stroke-width="2"/><rect x="176" y="118" width="44" height="14" rx="7" fill="#d9583f"/><path d="M190 82l16 16M206 82l-16 16" stroke="#b8402a" stroke-width="3" stroke-linecap="round"/></g>
+<g class="selo" transform="translate(130 176)"><circle r="16" fill="#3d9a7a" stroke="#13223a" stroke-width="3"/><path d="m-7 0 5 5 9-10" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>

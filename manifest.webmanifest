@@ -1,0 +1,16 @@
+{
+  "name": "Koala.app · Code Fauna",
+  "short_name": "Koala.app",
+  "start_url": "/koala-app/",
+  "scope": "/koala-app/",
+  "display": "standalone",
+  "background_color": "#eaf1fa",
+  "theme_color": "#eaf1fa",
+  "icons": [
+    {
+      "src": "img/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
