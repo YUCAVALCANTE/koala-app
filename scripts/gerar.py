@@ -189,7 +189,7 @@ pagina = f'''<!doctype html>
     <div class="wrap hero-in">
       <div class="hero-txt">
         <p class="kicker"><a href="/code-fauna/">Code Fauna</a> / {T(S["hero"]["kicker"])}</p>
-        <h1 id="titulo">{e(base)}<span>{e(suf)}</span></h1>
+        <h1 id="titulo" style="--letras:{len(base + suf)}">{e(base)}<span>{e(suf)}</span></h1>
         <p class="slogan" lang="en">{e(S["slogan"])}</p>
         {T(S["hero"]["lead"], "p", "lead")}
         <div class="hero-acoes">
