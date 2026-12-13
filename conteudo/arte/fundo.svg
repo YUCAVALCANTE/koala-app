@@ -1,0 +1,6 @@
+<svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+<rect width="1440" height="900" fill="#eaf1fa"/>
+<g fill="none" stroke="#2f6fd6" stroke-opacity=".10" stroke-width="3"><rect x="1080" y="70" width="120" height="210" rx="22"/><rect x="1230" y="130" width="120" height="210" rx="22"/><rect x="90" y="600" width="110" height="190" rx="20"/></g>
+<g fill="#d9583f" fill-opacity=".10"><circle cx="1140" cy="620" r="60"/><circle cx="420" cy="140" r="34"/></g>
+<g fill="#2f6fd6" fill-opacity=".07"><rect x="1100" y="110" width="80" height="12" rx="6"/><rect x="1100" y="134" width="60" height="12" rx="6"/><rect x="1250" y="170" width="80" height="12" rx="6"/></g>
+</svg>

@@ -1,0 +1,38 @@
+<svg viewBox="0 0 440 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ko-t"><title id="ko-t">Koala, o coala desenvolvedor, segura um celular com um aplicativo em construção</title>
+<defs><clipPath id="kc"><circle cx="220" cy="214" r="176"/></clipPath></defs>
+<circle cx="220" cy="214" r="190" fill="none" stroke="#2f6fd6" stroke-opacity=".3" stroke-width="2" stroke-dasharray="4 10" class="orbita"/>
+<circle cx="220" cy="214" r="176" fill="#cfe0f7" stroke="#13223a" stroke-width="3"/>
+<g clip-path="url(#kc)">
+ <g class="nuvens" fill="#ffffff" fill-opacity=".8"><ellipse cx="100" cy="110" rx="40" ry="14"/><ellipse cx="330" cy="90" rx="34" ry="12"/></g>
+ <path d="M30 330 C120 300 200 320 260 300 S380 290 420 300 V420 H30z" fill="#9fc3a8"/>
+ <path d="M40 300 L40 250 L70 230 L100 250 L100 300z" fill="#f4a08d" stroke="#13223a" stroke-width="3"/><rect x="62" y="270" width="16" height="30" fill="#13223a"/>
+ <path d="M330 300 L330 240 L360 220 L390 240 L390 300z" fill="#9ab8e8" stroke="#13223a" stroke-width="3"/><rect x="352" y="262" width="16" height="16" fill="#fff"/>
+ <g fill="#5b8f5f"><circle cx="300" cy="300" r="20"/><circle cx="130" cy="306" r="16"/></g>
+ <path d="M200 120 C260 90 350 120 345 165" fill="none" stroke="#d9583f" stroke-width="2.5" stroke-dasharray="4 7" class="trilha"/>
+ <g class="toque"><circle cx="345" cy="165" r="10" fill="#d9583f" fill-opacity=".3"/><circle cx="345" cy="165" r="4" fill="#d9583f"/></g>
+</g>
+<g class="koala" transform="translate(220 236)">
+ <ellipse cx="0" cy="118" rx="80" ry="10" fill="#13223a" fill-opacity=".15"/>
+ <path d="M-62 40 C-70 100 -40 118 0 118 C40 118 70 100 62 40 C56 0 -56 0 -62 40z" fill="#8f9bb0" stroke="#13223a" stroke-width="5"/>
+ <ellipse cx="0" cy="70" rx="34" ry="38" fill="#d9dfe9"/>
+ <g class="cabeca">
+  <g class="orelha o1"><circle cx="-66" cy="-70" r="34" fill="#8f9bb0" stroke="#13223a" stroke-width="5"/><circle cx="-66" cy="-70" r="18" fill="#f4c9c0"/></g>
+  <g class="orelha o2"><circle cx="66" cy="-70" r="34" fill="#8f9bb0" stroke="#13223a" stroke-width="5"/><circle cx="66" cy="-70" r="18" fill="#f4c9c0"/></g>
+  <ellipse cx="0" cy="-40" rx="64" ry="56" fill="#8f9bb0" stroke="#13223a" stroke-width="5"/>
+  <g class="olho"><circle cx="-24" cy="-50" r="8" fill="#13223a"/><circle cx="-21" cy="-53" r="2.6" fill="#fff"/></g>
+  <g class="olho"><circle cx="24" cy="-50" r="8" fill="#13223a"/><circle cx="27" cy="-53" r="2.6" fill="#fff"/></g>
+  <path d="M-14 -38 C-16 -16 16 -16 14 -38 C12 -50 -12 -50 -14 -38z" fill="#2c3547" stroke="#13223a" stroke-width="3"/>
+  <path d="M-8 -6 C-4 0 4 0 8 -6" fill="none" stroke="#13223a" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="-42" cy="-24" r="7" fill="#f4a08d" fill-opacity=".7"/><circle cx="42" cy="-24" r="7" fill="#f4a08d" fill-opacity=".7"/>
+ </g>
+ <g class="celular">
+  <rect x="-34" y="10" width="68" height="112" rx="12" fill="#13223a"/>
+  <rect x="-28" y="20" width="56" height="90" rx="6" fill="#ffffff"/>
+  <rect class="tela1" x="-22" y="28" width="44" height="10" rx="3" fill="#2f6fd6"/>
+  <g class="itens"><rect x="-22" y="44" width="44" height="12" rx="3" fill="#eaf1fa" stroke="#9ab8e8"/><rect x="-22" y="60" width="44" height="12" rx="3" fill="#eaf1fa" stroke="#9ab8e8"/><rect x="-22" y="76" width="44" height="12" rx="3" fill="#eaf1fa" stroke="#9ab8e8"/>
+   <circle cx="-15" cy="50" r="3" fill="#3d9a7a"/><circle cx="-15" cy="66" r="3" fill="#3d9a7a"/><circle cx="-15" cy="82" r="3" fill="#cfd8e6"/></g>
+  <rect x="-10" y="94" width="20" height="10" rx="5" fill="#d9583f"/>
+ </g>
+ <g fill="#8f9bb0" stroke="#13223a" stroke-width="5"><ellipse cx="-38" cy="74" rx="14" ry="18"/><ellipse cx="38" cy="74" rx="14" ry="18" class="pata"/></g>
+</g>
+</svg>

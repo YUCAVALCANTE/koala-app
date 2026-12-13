@@ -1,0 +1,615 @@
+{
+ "slug": "koala-app",
+ "nome": "Koala.app",
+ "base": "Koala",
+ "sufixo": ".app",
+ "slogan": "Create for a mobile world.",
+ "num": 11,
+ "linha": "Core Learning Games",
+ "versao_css": 1,
+ "esquema": "light",
+ "cores": {
+  "fundo": "#eaf1fa"
+ },
+ "fontes": {
+  "google": "family=Outfit:wght@600;800&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&family=JetBrains+Mono:wght@400;600"
+ },
+ "seo": {
+  "titulo": {
+   "pt": "Curso de desenvolvimento mobile grátis, com Flutter · Koala.app",
+   "en": "Free mobile development course, with Flutter · Koala.app"
+  },
+  "desc": {
+   "pt": "Curso grátis de desenvolvimento de aplicativos, jogando: 12 mundos de Dart, Flutter, widgets, estado, navegação, formulários, dados locais, APIs, permissões e acessibilidade. Em breve, em português e inglês.",
+   "en": "Free app development course, played as a game: 12 worlds of Dart, Flutter, widgets, state, navigation, forms, local data, APIs, permissions and accessibility. Coming soon, in Portuguese and English."
+  },
+  "ensina": [
+   "desenvolvimento mobile",
+   "Flutter",
+   "Dart",
+   "widgets",
+   "gerência de estado",
+   "navegação entre telas",
+   "acessibilidade em apps",
+   "publicação de aplicativos"
+  ]
+ },
+ "hero": {
+  "kicker": {
+   "pt": "Desenvolvimento mobile",
+   "en": "Mobile development"
+  },
+  "lead": {
+   "pt": "A vila de Kora precisa de aplicativos para o dia a dia: marcar consulta, achar o ônibus, pedir o pão. Com o coala Koala, você começa numa tela parada e chega a um app de verdade, com estado, dados e acessível para todo mundo.",
+   "en": "The village of Kora needs apps for everyday life: book an appointment, find the bus, order bread. With Koala the koala, you start from a static screen and get to a real app, with state, data and accessible to everyone."
+  }
+ },
+ "widget": {
+  "tipo": "terminal",
+  "titulo": {
+   "pt": "Prévia do app · simulada",
+   "en": "App preview · simulated"
+  },
+  "linhas": [
+   {
+    "t": "360px",
+    "rotulo": "TELA",
+    "nivel": "info",
+    "pt": "Lista de tarefas · 3 itens",
+    "en": "Task list · 3 items"
+   },
+   {
+    "t": "360px",
+    "rotulo": "TOQUE",
+    "nivel": "ok",
+    "pt": "filtro “feitas” · estado atualizado",
+    "en": "“done” filter · state updated"
+   },
+   {
+    "t": "360px",
+    "rotulo": "VAZIO",
+    "nivel": "info",
+    "pt": "nada aqui ainda · mostra convite",
+    "en": "nothing here yet · shows a prompt"
+   },
+   {
+    "t": "rede",
+    "rotulo": "ERRO",
+    "nivel": "alerta",
+    "pt": "sem conexão · botão “tentar de novo”",
+    "en": "offline · “try again” button"
+   },
+   {
+    "t": "768px",
+    "rotulo": "OK",
+    "nivel": "ok",
+    "pt": "tablet · duas colunas",
+    "en": "tablet · two columns"
+   },
+   {
+    "t": "a11y",
+    "rotulo": "OK",
+    "nivel": "ok",
+    "pt": "leitor de tela lê o rótulo de cada botão",
+    "en": "screen reader reads every button label"
+   }
+  ]
+ },
+ "sobre": {
+  "texto": {
+   "pt": "Silk.web ensina a web no navegador; Ant.api, o servidor por trás dela. Koala.app leva tudo para o bolso: telas pequenas, toque, conexão que cai e gente que usa o app com leitor de tela ou letra grande.",
+   "en": "Silk.web teaches the web in the browser; Ant.api, the server behind it. Koala.app puts it all in your pocket: small screens, touch, connections that drop and people using the app with a screen reader or large text."
+  },
+  "publico": {
+   "pt": "Quem tem lógica básica. Há uma trilha introdutória para quem está começando do zero.",
+   "en": "People with basic programming logic. There's an introductory track for those starting from zero."
+  },
+  "lugar": {
+   "pt": "Trilha de Engenharia de Software, depois do Heron.arch, fechando a trilha.",
+   "en": "Software Engineering track, after Heron.arch, closing the track."
+  }
+ },
+ "jornada": {
+  "titulo": {
+   "pt": "Quatro atos, da tela parada ao app na loja",
+   "en": "Four acts, from a static screen to an app in the store"
+  },
+  "texto": {
+   "pt": "A ordem é sugerida e um diagnóstico pode indicar por onde começar. Cada ato termina com um desafio em que você explica o seu raciocínio.",
+   "en": "The order is a suggestion and a diagnostic can point you to a starting place. Each act ends with a challenge where you explain your reasoning."
+  }
+ },
+ "atos": [
+  {
+   "nome": {
+    "pt": "Descobrir",
+    "en": "Discover"
+   },
+   "desc": {
+    "pt": "Conhecer o mundo mobile, montar telas com componentes e dar os primeiros passos em Dart.",
+    "en": "Get to know the mobile world, build screens from components and take your first steps in Dart."
+   }
+  },
+  {
+   "nome": {
+    "pt": "Fundamentar",
+    "en": "Lay foundations"
+   },
+   "desc": {
+    "pt": "Entender a árvore de widgets, dar estado à tela e levar a pessoa de uma tela à outra.",
+    "en": "Understand the widget tree, give screens state and take people from one screen to another."
+   }
+  },
+  {
+   "nome": {
+    "pt": "Investigar",
+    "en": "Investigate"
+   },
+   "desc": {
+    "pt": "Validar formulários, guardar dados no aparelho e lidar com a rede quando ela falha.",
+    "en": "Validate forms, store data on the device and handle the network when it fails."
+   }
+  },
+  {
+   "nome": {
+    "pt": "Entregar",
+    "en": "Deliver"
+   },
+   "desc": {
+    "pt": "Pedir só as permissões necessárias, incluir todo mundo e publicar com testes.",
+    "en": "Ask only for the permissions you need, include everyone and ship with tests."
+   }
+  }
+ ],
+ "mundos": [
+  {
+   "n": 1,
+   "nome": "Pocket",
+   "ato": 1,
+   "icone": "lampada",
+   "comp": {
+    "pt": "Ecossistemas mobile e requisitos",
+    "en": "Mobile ecosystems and requirements"
+   },
+   "missao": {
+    "pt": "Listar o que o app de consultas da vila precisa fazer e onde vai rodar.",
+    "en": "List what the village's appointment app must do and where it will run."
+   },
+   "sabe": {
+    "pt": "Comparar Android, iOS e multiplataforma e transformar um pedido em requisitos.",
+    "en": "Compare Android, iOS and cross-platform and turn a request into requirements."
+   }
+  },
+  {
+   "n": 2,
+   "nome": "Screens",
+   "ato": 1,
+   "icone": "painel",
+   "comp": {
+    "pt": "Componentes e layout",
+    "en": "Components and layout"
+   },
+   "missao": {
+    "pt": "Montar a tela inicial da padaria em duas larguras.",
+    "en": "Build the bakery's home screen at two widths."
+   },
+   "sabe": {
+    "pt": "Montar telas com componentes que se adaptam ao tamanho do aparelho.",
+    "en": "Build screens from components that adapt to the device size."
+   }
+  },
+  {
+   "n": 3,
+   "nome": "Dart",
+   "ato": 1,
+   "icone": "documento",
+   "comp": {
+    "pt": "Tipos, funções e coleções",
+    "en": "Types, functions and collections"
+   },
+   "missao": {
+    "pt": "Calcular o total do pedido com uma lista de itens.",
+    "en": "Work out the order total from a list of items."
+   },
+   "sabe": {
+    "pt": "Escrever código Dart com tipos, funções e listas sem tropeçar em nulos.",
+    "en": "Write Dart code with types, functions and lists without tripping over nulls."
+   }
+  },
+  {
+   "n": 4,
+   "nome": "Widgets",
+   "ato": 2,
+   "icone": "camadas",
+   "comp": {
+    "pt": "Árvore de widgets",
+    "en": "The widget tree"
+   },
+   "missao": {
+    "pt": "Desenhar a árvore de widgets de um cartão de produto.",
+    "en": "Draw the widget tree for a product card."
+   },
+   "sabe": {
+    "pt": "Ler e montar a árvore de widgets e saber por que uma tela é redesenhada.",
+    "en": "Read and build the widget tree and know why a screen gets redrawn."
+   }
+  },
+  {
+   "n": 5,
+   "nome": "State",
+   "ato": 2,
+   "icone": "pulso",
+   "comp": {
+    "pt": "Estado e eventos",
+    "en": "State and events"
+   },
+   "missao": {
+    "pt": "Fazer o contador do carrinho reagir a cada toque.",
+    "en": "Make the cart counter react to every tap."
+   },
+   "sabe": {
+    "pt": "Guardar estado no lugar certo e atualizar a tela quando algo acontece.",
+    "en": "Keep state in the right place and update the screen when something happens."
+   }
+  },
+  {
+   "n": 6,
+   "nome": "Routes",
+   "ato": 2,
+   "icone": "ida-volta",
+   "comp": {
+    "pt": "Navegação e fluxos",
+    "en": "Navigation and flows"
+   },
+   "missao": {
+    "pt": "Levar a pessoa da lista ao detalhe e de volta sem perder o filtro.",
+    "en": "Take people from the list to the detail and back without losing the filter."
+   },
+   "sabe": {
+    "pt": "Desenhar fluxos de navegação e passar dados entre telas.",
+    "en": "Design navigation flows and pass data between screens."
+   }
+  },
+  {
+   "n": 7,
+   "nome": "Forms",
+   "ato": 3,
+   "icone": "escudo-ok",
+   "comp": {
+    "pt": "Formulários e validação",
+    "en": "Forms and validation"
+   },
+   "missao": {
+    "pt": "Validar o cadastro na farmácia com mensagens claras.",
+    "en": "Validate the pharmacy sign-up with clear messages."
+   },
+   "sabe": {
+    "pt": "Criar formulários que validam na hora certa e explicam o erro.",
+    "en": "Build forms that validate at the right time and explain the error."
+   }
+  },
+  {
+   "n": 8,
+   "nome": "Storage",
+   "ato": 3,
+   "icone": "banco",
+   "comp": {
+    "pt": "Persistência local",
+    "en": "Local persistence"
+   },
+   "missao": {
+    "pt": "Guardar a lista de compras para quando o app abrir de novo.",
+    "en": "Save the shopping list for when the app opens again."
+   },
+   "sabe": {
+    "pt": "Guardar dados no aparelho e escolher a forma certa para cada caso.",
+    "en": "Store data on the device and pick the right way for each case."
+   }
+  },
+  {
+   "n": 9,
+   "nome": "Network",
+   "ato": 3,
+   "icone": "sino",
+   "comp": {
+    "pt": "APIs e tratamento de erro",
+    "en": "APIs and error handling"
+   },
+   "missao": {
+    "pt": "Mostrar os horários do ônibus e um aviso útil quando a rede cair.",
+    "en": "Show the bus times and a helpful notice when the network drops."
+   },
+   "sabe": {
+    "pt": "Consumir uma API e tratar carregamento, erro e falta de conexão.",
+    "en": "Consume an API and handle loading, errors and no connection."
+   }
+  },
+  {
+   "n": 10,
+   "nome": "Permissions",
+   "ato": 4,
+   "icone": "cadeado",
+   "comp": {
+    "pt": "Permissões e privacidade",
+    "en": "Permissions and privacy"
+   },
+   "missao": {
+    "pt": "Pedir a localização só quando a pessoa usa o mapa.",
+    "en": "Ask for location only when the person uses the map."
+   },
+   "sabe": {
+    "pt": "Pedir permissões no momento certo e coletar só o que é preciso.",
+    "en": "Ask for permissions at the right moment and collect only what's needed."
+   }
+  },
+  {
+   "n": 11,
+   "nome": "Inclusive",
+   "ato": 4,
+   "icone": "balao",
+   "comp": {
+    "pt": "Acessibilidade e adaptação",
+    "en": "Accessibility and adaptation"
+   },
+   "missao": {
+    "pt": "Deixar o app usável com leitor de tela e letra grande.",
+    "en": "Make the app usable with a screen reader and large text."
+   },
+   "sabe": {
+    "pt": "Testar com leitor de tela, texto ampliado e contraste, e corrigir o que falha.",
+    "en": "Test with a screen reader, larger text and contrast, and fix what fails."
+   }
+  },
+  {
+   "n": 12,
+   "nome": "Release",
+   "ato": 4,
+   "icone": "pacote",
+   "comp": {
+    "pt": "Testes, distribuição e alternativas nativas",
+    "en": "Testing, distribution and native alternatives"
+   },
+   "missao": {
+    "pt": "Preparar o app de serviços da vila para publicar.",
+    "en": "Get the village services app ready to ship."
+   },
+   "sabe": {
+    "pt": "Testar, empacotar e saber quando vale a pena ir para o nativo.",
+    "en": "Test, package and know when going native is worth it."
+   }
+  }
+ ],
+ "ciclo": [
+  {
+   "nome": {
+    "pt": "Observar",
+    "en": "Observe"
+   },
+   "desc": {
+    "pt": "Ler o caso e achar o problema.",
+    "en": "Read the case and spot the problem."
+   }
+  },
+  {
+   "nome": {
+    "pt": "Prever",
+    "en": "Predict"
+   },
+   "desc": {
+    "pt": "Dizer o que deve acontecer.",
+    "en": "Say what should happen."
+   }
+  },
+  {
+   "nome": {
+    "pt": "Experimentar",
+    "en": "Experiment"
+   },
+   "desc": {
+    "pt": "Mexer na prévia em duas larguras.",
+    "en": "Try it in the preview at two widths."
+   }
+  },
+  {
+   "nome": {
+    "pt": "Interpretar",
+    "en": "Interpret"
+   },
+   "desc": {
+    "pt": "Explicar o resultado e o limite.",
+    "en": "Explain the result and the limit."
+   }
+  },
+  {
+   "nome": {
+    "pt": "Transferir",
+    "en": "Transfer"
+   },
+   "desc": {
+    "pt": "Resolver um caso novo com menos ajuda.",
+    "en": "Solve a new case with less help."
+   }
+  }
+ ],
+ "missao_demo": {
+  "titulo": {
+   "pt": "A lista que não podia ficar vazia",
+   "en": "The list that couldn't stay empty"
+  },
+  "cena": {
+   "pt": "A vila quer uma lista de tarefas com filtro. Quando não há nada, a tela fica em branco; quando a rede cai, o app trava.",
+   "en": "The village wants a task list with a filter. When there's nothing, the screen goes blank; when the network drops, the app freezes."
+  },
+  "acao": {
+   "pt": "Você cria a lista com filtro, um estado vazio que convida a agir e uma recuperação de erro com “tentar de novo”.",
+   "en": "You build the list with a filter, an empty state that invites action and error recovery with “try again”."
+  },
+  "criterio": {
+   "pt": "Funciona em duas larguras de tela e só com o teclado, e você explica pelo menos uma limitação da solução.",
+   "en": "It works at two screen widths and with the keyboard alone, and you explain at least one limitation of the solution."
+  },
+  "transferencia": {
+   "pt": "Agora a lista tem 2.000 itens e a pessoa usa letra grande. O que muda no layout e no desempenho?",
+   "en": "Now the list has 2,000 items and the person uses large text. What changes in layout and performance?"
+  }
+ },
+ "personagens_titulo": {
+  "pt": "Quem está com você em Kora",
+  "en": "Who is with you in Kora"
+ },
+ "personagens": [
+  {
+   "nome": "Koala",
+   "arte": "p-koala",
+   "cor": "#2f6fd6",
+   "papel": {
+    "pt": "Guia · desenvolvedora de apps",
+    "en": "Guide · app developer"
+   },
+   "desc": {
+    "pt": "Sem pressa e com o celular sempre na mão. Testa tudo no aparelho mais simples da vila e pergunta: e se a pessoa não enxergar bem?",
+    "en": "Unhurried, phone always in hand. She tests everything on the village's most basic device and asks: what if the person can't see well?"
+   }
+  },
+  {
+   "nome": "Pipo",
+   "arte": "p-aprendiz",
+   "cor": "#d9583f",
+   "papel": {
+    "pt": "Aprendiz · primeiro app",
+    "en": "Apprentice · first app"
+   },
+   "desc": {
+    "pt": "Faz telas lindas no celular dele e esquece de todos os outros. Os apps pela metade dele são o ponto de partida das missões.",
+    "en": "Makes beautiful screens on his own phone and forgets everyone else's. His half-built apps are where missions start."
+   }
+  },
+  {
+   "nome": "Dona Lurdes",
+   "arte": "p-mentora",
+   "cor": "#3d9a7a",
+   "papel": {
+    "pt": "Mentora de campo · dona da padaria",
+    "en": "Field mentor · bakery owner"
+   },
+   "desc": {
+    "pt": "Usa o celular com letra enorme e pouca paciência. Questiona cada tela: onde eu toco? Por que sumiu meu pedido?",
+    "en": "Uses her phone with huge text and little patience. She questions every screen: where do I tap? Why did my order disappear?"
+   }
+  }
+ ],
+ "projeto": {
+  "titulo": {
+   "pt": "O app de serviços da vila",
+   "en": "The village services app"
+  },
+  "texto": {
+   "pt": "Um aplicativo de serviços da vila com navegação, dados locais, acessibilidade e consumo de uma API de demonstração.",
+   "en": "A village services app with navigation, local data, accessibility and a demo API."
+  }
+ },
+ "rubrica": [
+  {
+   "nome": {
+    "pt": "Reconhecer",
+    "en": "Recognise"
+   },
+   "ev": {
+    "pt": "Identifica o conceito certo e separa exemplos de contraexemplos.",
+    "en": "Identifies the right concept and tells examples from counterexamples."
+   }
+  },
+  {
+   "nome": {
+    "pt": "Aplicar",
+    "en": "Apply"
+   },
+   "ev": {
+    "pt": "Resolve um problema guiado e confere o resultado.",
+    "en": "Solves a guided problem and checks the result."
+   }
+  },
+  {
+   "nome": {
+    "pt": "Transferir",
+    "en": "Transfer"
+   },
+   "ev": {
+    "pt": "Resolve uma situação inédita com critérios explícitos.",
+    "en": "Solves a new situation with explicit criteria."
+   }
+  },
+  {
+   "nome": {
+    "pt": "Avaliar",
+    "en": "Evaluate"
+   },
+   "ev": {
+    "pt": "Justifica escolhas, limites, evidências e alternativas.",
+    "en": "Justifies choices, limits, evidence and alternatives."
+   }
+  }
+ ],
+ "rubrica_nota": {
+  "pt": "O certificado depende das competências essenciais, e XP não substitui domínio. Não equivale a uma qualificação profissional regulamentada.",
+  "en": "The certificate depends on the essential competencies, and XP never replaces mastery. It is not a regulated professional qualification."
+ },
+ "mvp": {
+  "texto": {
+   "pt": "O primeiro recorte traz quatro mundos com Flutter e Dart como caminho prático, com diagnóstico inicial, revisão espaçada e feedback em português e inglês.",
+   "en": "The first slice brings four worlds with Flutter and Dart as the hands-on path, with an initial diagnostic, spaced review and feedback in Portuguese and English."
+  },
+  "mundos": [
+   "Pocket",
+   "Screens",
+   "Dart",
+   "State"
+  ]
+ },
+ "principios_titulo": {
+  "pt": "Prévia honesta, app para todos",
+  "en": "Honest preview, apps for everyone"
+ },
+ "principios": [
+  {
+   "t": {
+    "pt": "Prévia não é aparelho",
+    "en": "A preview isn't a device"
+   },
+   "d": {
+    "pt": "O jogo deixa claro o que é prévia na web e o que só acontece no aparelho de verdade. Sem prometer emulador completo no navegador.",
+    "en": "The game makes clear what is a web preview and what only happens on a real device. No promise of a full emulator in the browser."
+   }
+  },
+  {
+   "t": {
+    "pt": "Celular simples primeiro",
+    "en": "Basic phones first"
+   },
+   "d": {
+    "pt": "Os desafios pensam em aparelhos modestos, rede fraca e telas pequenas.",
+    "en": "Challenges assume modest devices, weak networks and small screens."
+   }
+  },
+  {
+   "t": {
+    "pt": "Sem pressa artificial",
+    "en": "No artificial rush"
+   },
+   "d": {
+    "pt": "Sem cronômetro obrigatório, sem ranking, sem perder progresso por ficar dias fora.",
+    "en": "No mandatory timer, no ranking, no lost progress for being away for days."
+   }
+  },
+  {
+   "t": {
+    "pt": "Acessível",
+    "en": "Accessible"
+   },
+   "d": {
+    "pt": "Teclado e foco visível, diagramas com alternativa em texto, movimento reduzido e feedback que não depende só de cor ou som.",
+    "en": "Keyboard and visible focus, diagrams with a text alternative, reduced motion and feedback that never relies on colour or sound alone."
+   }
+  }
+ ]
+}
