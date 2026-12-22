@@ -53,5 +53,15 @@ h1 { font-weight: 800; letter-spacing: -.03em; }
 @keyframes carimbo { 0%, 50% { transform: translate(130px, 176px) scale(0); } 60% { transform: translate(130px, 176px) scale(1.15); } 66%, 100% { transform: translate(130px, 176px) scale(1); } }
 
 /* cartões da ementa com cantos de aplicativo */
-.mundo details { border-radius: 20px; }
-.atos .num { border-radius: 30%; }
+
+/* ---------- Cenário (v2) ---------- */
+:root { --mapa-fundo: #dfeedd; --trilha-base: rgba(47, 111, 214, .18); --trilha-luz: #2f6fd6; --trilha-larg: 6; --trilha-dash: .012 .014;
+  --pulso: #b8402a; --no-fundo: #ffffff; --no-borda: #2f6fd6; --no-raio: 22px; --no-icone: #13223a; --rodape: #dde8f6; --vidro: 88%; --raio-mapa: 32px; }
+.ka-nuvem { animation: ka-nuvem 30s linear infinite; }
+@keyframes ka-nuvem { from { transform: translateX(-120px); } to { transform: translateX(240px); } }
+.ka-bal { animation: ka-bal 6s ease-in-out infinite; }
+@keyframes ka-bal { 0%, 100% { transform: translateY(0); opacity: .95; } 50% { transform: translateY(-14px); opacity: 1; } }
+.no { box-shadow: 0 8px 0 #c9d8ee; }
+.no[aria-pressed="true"] { background: #2f6fd6; color: #fff; box-shadow: 0 0 0 8px rgba(47, 111, 214, .22), 0 8px 0 #1f58b8; }
+.placa { border-radius: 36px; box-shadow: 0 24px 60px rgba(19, 34, 58, .14), inset 0 0 0 1px rgba(19, 34, 58, .08); background: #fff; }
+.hero-txt { border-radius: 32px; }
