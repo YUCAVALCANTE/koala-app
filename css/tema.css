@@ -65,3 +65,4 @@ h1 { font-weight: 800; letter-spacing: -.03em; }
 .no[aria-pressed="true"] { background: #2f6fd6; color: #fff; box-shadow: 0 0 0 8px rgba(47, 111, 214, .22), 0 8px 0 #1f58b8; }
 .placa { border-radius: 36px; box-shadow: 0 24px 60px rgba(19, 34, 58, .14), inset 0 0 0 1px rgba(19, 34, 58, .08); background: #fff; }
 .hero-txt { border-radius: 32px; }
+.pers li:nth-child(3) .p-rosto { width: min(250px, 100%); } /* bicho comprido: quadro mais largo */
