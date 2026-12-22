@@ -476,8 +476,8 @@
    "arte": "p-aprendiz",
    "cor": "#d9583f",
    "papel": {
-    "pt": "Aprendiz · primeiro app",
-    "en": "Apprentice · first app"
+    "pt": "Aprendiz · petauro-do-açúcar, primeiro app",
+    "en": "Apprentice · sugar glider, first app"
    },
    "desc": {
     "pt": "Faz telas lindas no celular dele e esquece de todos os outros. Os apps pela metade dele são o ponto de partida das missões.",
@@ -489,8 +489,8 @@
    "arte": "p-mentora",
    "cor": "#3d9a7a",
    "papel": {
-    "pt": "Mentora de campo · dona da padaria",
-    "en": "Field mentor · bakery owner"
+    "pt": "Mentora de campo · vombate, dona da padaria",
+    "en": "Field mentor · wombat, bakery owner"
    },
    "desc": {
     "pt": "Usa o celular com letra enorme e pouca paciência. Questiona cada tela: onde eu toco? Por que sumiu meu pedido?",
