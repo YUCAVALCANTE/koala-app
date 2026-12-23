@@ -40,7 +40,7 @@
    "en": "Mobile development"
   },
   "lead": {
-   "pt": "A vila de Kora precisa de aplicativos para o dia a dia: marcar consulta, achar o ônibus, pedir o pão. Com o coala Koala, você começa numa tela parada e chega a um app de verdade, com estado, dados e acessível para todo mundo.",
+   "pt": "A vila de Kora precisa de aplicativos para o dia a dia: marcar consulta, achar o ônibus, pedir o pão. Com a coala Koala, você começa numa tela parada e chega a um app de verdade, com estado, dados e acessível para todo mundo.",
    "en": "The village of Kora needs apps for everyday life: book an appointment, find the bus, order bread. With Koala the koala, you start from a static screen and get to a real app, with state, data and accessible to everyone."
   }
  },
@@ -494,8 +494,8 @@
    "arte": "p-koala",
    "cor": "#2f6fd6",
    "papel": {
-    "pt": "Guia · desenvolvedora de apps",
-    "en": "Guide · app developer"
+    "pt": "Guia · coala, desenvolvedora de apps",
+    "en": "Guide · koala, app developer"
    },
    "desc": {
     "pt": "Sem pressa e com o celular sempre na mão. Testa tudo no aparelho mais simples da vila e pergunta: e se a pessoa não enxergar bem?",
