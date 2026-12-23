@@ -6,7 +6,7 @@
  "slogan": "Create for a mobile world.",
  "num": 11,
  "linha": "Core Learning Games",
- "versao_css": 1,
+ "versao_css": 2,
  "esquema": "light",
  "cores": {
   "fundo": "#eaf1fa"
@@ -53,28 +53,43 @@
   "linhas": [
    {
     "t": "360px",
-    "rotulo": "TELA",
+    "rotulo": {
+     "pt": "TELA",
+     "en": "SCREEN"
+    },
     "nivel": "info",
     "pt": "Lista de tarefas · 3 itens",
     "en": "Task list · 3 items"
    },
    {
     "t": "360px",
-    "rotulo": "TOQUE",
+    "rotulo": {
+     "pt": "TOQUE",
+     "en": "TAP"
+    },
     "nivel": "ok",
     "pt": "filtro “feitas” · estado atualizado",
     "en": "“done” filter · state updated"
    },
    {
     "t": "360px",
-    "rotulo": "VAZIO",
+    "rotulo": {
+     "pt": "VAZIO",
+     "en": "EMPTY"
+    },
     "nivel": "info",
     "pt": "nada aqui ainda · mostra convite",
     "en": "nothing here yet · shows a prompt"
    },
    {
-    "t": "rede",
-    "rotulo": "ERRO",
+    "t": {
+     "pt": "rede",
+     "en": "net"
+    },
+    "rotulo": {
+     "pt": "ERRO",
+     "en": "ERROR"
+    },
     "nivel": "alerta",
     "pt": "sem conexão · botão “tentar de novo”",
     "en": "offline · “try again” button"
@@ -105,8 +120,8 @@
    "en": "People with basic programming logic. There's an introductory track for those starting from zero."
   },
   "lugar": {
-   "pt": "Trilha de Engenharia de Software, depois do Heron.arch, fechando a trilha.",
-   "en": "Software Engineering track, after Heron.arch, closing the track."
+   "pt": "Trilha de Programação, depois do Ant.api, fechando a trilha.",
+   "en": "Programming track, after Ant.api, closing the track."
   }
  },
  "jornada": {
@@ -611,5 +626,14 @@
     "en": "Keyboard and visible focus, diagrams with a text alternative, reduced motion and feedback that never relies on colour or sound alone."
    }
   }
- ]
+ ],
+ "enquanto": {
+  "slug": "silk-web",
+  "nome": "Silk.web",
+  "texto": {
+   "pt": "O Silk.web já está no ar e é gratuito: HTML, CSS e JavaScript, direto no navegador.",
+   "en": "Silk.web is already live and free: HTML, CSS and JavaScript, right in the browser."
+  }
+ },
+ "nivel": "Iniciante"
 }
