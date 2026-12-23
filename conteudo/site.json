@@ -6,7 +6,7 @@
  "slogan": "Create for a mobile world.",
  "num": 11,
  "linha": "Core Learning Games",
- "versao_css": 2,
+ "versao_css": 3,
  "esquema": "light",
  "cores": {
   "fundo": "#eaf1fa"
@@ -126,12 +126,16 @@
  },
  "jornada": {
   "titulo": {
-   "pt": "Quatro atos, da tela parada ao app na loja",
-   "en": "Four acts, from a static screen to an app in the store"
+   "pt": "Quatro árvores, da tela parada ao app na loja",
+   "en": "Four trees, from a static screen to an app in the store"
   },
   "texto": {
-   "pt": "A ordem é sugerida e um diagnóstico pode indicar por onde começar. Cada ato termina com um desafio em que você explica o seu raciocínio.",
-   "en": "The order is a suggestion and a diagnostic can point you to a starting place. Each act ends with a challenge where you explain your reasoning."
+   "pt": "A ordem é sugerida, e um diagnóstico pode indicar em que árvore começar. Cada uma termina com um desafio em que você explica o seu raciocínio.",
+   "en": "The order is a suggestion, and a diagnostic can point you to a starting tree. Each one ends with a challenge where you explain your reasoning."
+  },
+  "toque": {
+   "pt": "Toque numa plataforma do bosque",
+   "en": "Tap a platform in the grove"
   }
  },
  "atos": [
@@ -193,7 +197,8 @@
    "sabe": {
     "pt": "Comparar Android, iOS e multiplataforma e transformar um pedido em requisitos.",
     "en": "Compare Android, iOS and cross-platform and turn a request into requirements."
-   }
+   },
+   "nome_pt": "Bolso"
   },
   {
    "n": 2,
@@ -211,7 +216,8 @@
    "sabe": {
     "pt": "Montar telas com componentes que se adaptam ao tamanho do aparelho.",
     "en": "Build screens from components that adapt to the device size."
-   }
+   },
+   "nome_pt": "Telas"
   },
   {
    "n": 3,
@@ -229,7 +235,8 @@
    "sabe": {
     "pt": "Escrever código Dart com tipos, funções e listas sem tropeçar em nulos.",
     "en": "Write Dart code with types, functions and lists without tripping over nulls."
-   }
+   },
+   "nome_pt": "Dart"
   },
   {
    "n": 4,
@@ -247,7 +254,8 @@
    "sabe": {
     "pt": "Ler e montar a árvore de widgets e saber por que uma tela é redesenhada.",
     "en": "Read and build the widget tree and know why a screen gets redrawn."
-   }
+   },
+   "nome_pt": "Widgets"
   },
   {
    "n": 5,
@@ -265,7 +273,8 @@
    "sabe": {
     "pt": "Guardar estado no lugar certo e atualizar a tela quando algo acontece.",
     "en": "Keep state in the right place and update the screen when something happens."
-   }
+   },
+   "nome_pt": "Estado"
   },
   {
    "n": 6,
@@ -283,7 +292,8 @@
    "sabe": {
     "pt": "Desenhar fluxos de navegação e passar dados entre telas.",
     "en": "Design navigation flows and pass data between screens."
-   }
+   },
+   "nome_pt": "Rotas"
   },
   {
    "n": 7,
@@ -301,7 +311,8 @@
    "sabe": {
     "pt": "Criar formulários que validam na hora certa e explicam o erro.",
     "en": "Build forms that validate at the right time and explain the error."
-   }
+   },
+   "nome_pt": "Formulários"
   },
   {
    "n": 8,
@@ -319,7 +330,8 @@
    "sabe": {
     "pt": "Guardar dados no aparelho e escolher a forma certa para cada caso.",
     "en": "Store data on the device and pick the right way for each case."
-   }
+   },
+   "nome_pt": "Guardar"
   },
   {
    "n": 9,
@@ -337,7 +349,8 @@
    "sabe": {
     "pt": "Consumir uma API e tratar carregamento, erro e falta de conexão.",
     "en": "Consume an API and handle loading, errors and no connection."
-   }
+   },
+   "nome_pt": "Rede"
   },
   {
    "n": 10,
@@ -355,7 +368,8 @@
    "sabe": {
     "pt": "Pedir permissões no momento certo e coletar só o que é preciso.",
     "en": "Ask for permissions at the right moment and collect only what's needed."
-   }
+   },
+   "nome_pt": "Permissões"
   },
   {
    "n": 11,
@@ -373,7 +387,8 @@
    "sabe": {
     "pt": "Testar com leitor de tela, texto ampliado e contraste, e corrigir o que falha.",
     "en": "Test with a screen reader, larger text and contrast, and fix what fails."
-   }
+   },
+   "nome_pt": "Para todos"
   },
   {
    "n": 12,
@@ -391,7 +406,8 @@
    "sabe": {
     "pt": "Testar, empacotar e saber quando vale a pena ir para o nativo.",
     "en": "Test, package and know when going native is worth it."
-   }
+   },
+   "nome_pt": "Lançamento"
   }
  ],
  "ciclo": [
@@ -635,5 +651,194 @@
    "en": "Silk.web is already live and free: HTML, CSS and JavaScript, right in the browser."
   }
  },
- "nivel": "Iniciante"
+ "nivel": "Iniciante",
+ "slogan_par": {
+  "pt": "Crie para um mundo em movimento.",
+  "en": "Create for a mobile world."
+ },
+ "pergunta": {
+  "tipo": "rodadas",
+  "amigo": "p-aprendiz",
+  "nome_rodada": {
+   "pt": "Tela",
+   "en": "Screen"
+  },
+  "aviso": {
+   "pt": "App da vila, simulado",
+   "en": "Village app, simulated"
+  },
+  "convite": {
+   "pt": "No celular do Pipo, a lista de tarefas funciona. No resto da vila, nem sempre. Conserte três telas.",
+   "en": "On Pipo's phone the to-do list works. In the rest of the village, not always. Fix three screens."
+  },
+  "comeco": {
+   "pt": "Olhe a tela como quem nunca viu o app. Dá para saber o que aconteceu e o que fazer?",
+   "en": "Look at the screen as if you had never seen the app. Can you tell what happened and what to do?"
+  },
+  "rodadas": [
+   {
+    "arte": "leitura-1",
+    "arte_fim": "leitura-1b",
+    "situacao": {
+     "pt": "Dona Lurdes tocou no filtro “feitas”. Ela ainda não terminou nenhuma tarefa, e a tela ficou em branco.",
+     "en": "Dona Lurdes tapped the “done” filter. She has not finished any task yet, and the screen went blank."
+    },
+    "situacao_fim": {
+     "pt": "Agora Dona Lurdes sabe que não terminou nada ainda e tem um botão para voltar à lista toda.",
+     "en": "Now Dona Lurdes knows nothing is done yet and has a button to go back to the full list."
+    },
+    "pergunta": {
+     "pt": "O que a tela deve mostrar?",
+     "en": "What should the screen show?"
+    },
+    "opcoes": [
+     {
+      "texto": {
+       "pt": "“Nada feito ainda” e um botão para ver todas",
+       "en": "“Nothing done yet” and a button to see all"
+      },
+      "certa": true,
+      "porque": {
+       "pt": "Isso, veja a tela consertada. O estado vazio explica o que aconteceu e oferece o próximo passo.",
+       "en": "That's it. The empty state explains what happened and offers the next step."
+      }
+     },
+     {
+      "texto": {
+       "pt": "Nada, porque a lista está mesmo vazia",
+       "en": "Nothing, because the list really is empty"
+      },
+      "certa": false,
+      "porque": {
+       "pt": "Quem vê uma tela em branco acha que o app quebrou. Tente outra saída.",
+       "en": "People who see a blank screen think the app is broken. Try another way."
+      }
+     },
+     {
+      "texto": {
+       "pt": "Uma tarefa de mentira, para não ficar feio",
+       "en": "A fake task, so it does not look bad"
+      },
+      "certa": false,
+      "porque": {
+       "pt": "Aí ela vai procurar uma tarefa que não existe. Tente outra saída.",
+       "en": "Then she will look for a task that does not exist. Try another way."
+      }
+     }
+    ]
+   },
+   {
+    "arte": "leitura-2",
+    "arte_fim": "leitura-2b",
+    "situacao": {
+     "pt": "No ponto de ônibus, a rede caiu. A lista fica carregando para sempre.",
+     "en": "At the bus stop, the network dropped. The list keeps loading forever."
+    },
+    "situacao_fim": {
+     "pt": "Mesmo sem rede, a lista salva aparece, com a hora em que foi guardada.",
+     "en": "Even offline, the saved list shows up, with the time it was stored."
+    },
+    "pergunta": {
+     "pt": "Como o app se recupera?",
+     "en": "How does the app recover?"
+    },
+    "opcoes": [
+     {
+      "texto": {
+       "pt": "Fechar o app sozinho",
+       "en": "Close the app by itself"
+      },
+      "certa": false,
+      "porque": {
+       "pt": "Fechar sem explicar é o pior dos sustos. Tente outra saída.",
+       "en": "Closing without a word is the worst surprise. Try another way."
+      }
+     },
+     {
+      "texto": {
+       "pt": "Mostrar o código do erro, em letras vermelhas",
+       "en": "Show the error code in red letters"
+      },
+      "certa": false,
+      "porque": {
+       "pt": "O código ajuda quem programa, não quem espera o ônibus. Tente outra saída.",
+       "en": "The code helps the developer, not the person waiting for the bus. Try another way."
+      }
+     },
+     {
+      "texto": {
+       "pt": "Avisar que está sem rede, mostrar a última lista salva e “tentar de novo”",
+       "en": "Say there is no network, show the last saved list and “try again”"
+      },
+      "certa": true,
+      "porque": {
+       "pt": "Isso. A pessoa entende, continua usando o que já tinha e decide quando tentar.",
+       "en": "That's it. The person understands, keeps using what they had and decides when to retry."
+      }
+     }
+    ]
+   },
+   {
+    "arte": "leitura-3",
+    "arte_fim": "leitura-3b",
+    "situacao": {
+     "pt": "Dona Lurdes usa a letra bem grande. As palavras são cortadas no meio, e o fim da tarefa some.",
+     "en": "Dona Lurdes uses very large text. Words are cut in half, and the end of each task disappears."
+    },
+    "situacao_fim": {
+     "pt": "Agora cada tarefa aparece inteira, e a barra ao lado mostra que a lista rola.",
+     "en": "Now each task shows in full, and the bar on the side shows that the list scrolls."
+    },
+    "pergunta": {
+     "pt": "Qual é o conserto?",
+     "en": "What's the fix?"
+    },
+    "opcoes": [
+     {
+      "texto": {
+       "pt": "Travar o tamanho da letra do app",
+       "en": "Lock the app's text size"
+      },
+      "certa": false,
+      "porque": {
+       "pt": "Assim fica bonito para você e ilegível para ela. Tente outra saída.",
+       "en": "Then it looks nice to you and is unreadable to her. Try another way."
+      }
+     },
+     {
+      "texto": {
+       "pt": "Deixar o cartão crescer e a frase quebrar entre as palavras",
+       "en": "Let the card grow and the sentence wrap between words"
+      },
+      "certa": true,
+      "porque": {
+       "pt": "Isso. O layout se adapta à pessoa, e a lista rola se precisar de mais espaço.",
+       "en": "That's it. The layout adapts to the person, and the list scrolls if it needs more room."
+      }
+     },
+     {
+      "texto": {
+       "pt": "Escrever tarefas mais curtas",
+       "en": "Write shorter tasks"
+      },
+      "certa": false,
+      "porque": {
+       "pt": "O app não manda no que as pessoas escrevem. Tente outra saída.",
+       "en": "The app does not control what people write. Try another way."
+      }
+     }
+    ]
+   }
+  ],
+  "fim": {
+   "titulo": {
+    "pt": "A lista funciona na vila inteira",
+    "en": "The list works all over the village"
+   },
+   "texto": {
+    "pt": "Vazio, sem rede e letra grande não são casos raros: são o dia a dia. O Pipo agora testa no celular dos outros antes de comemorar.",
+    "en": "Empty, offline and large text are not rare cases: they are everyday life. Pipo now tests on other people's phones before celebrating."
+   }
+  }
+ }
 }
