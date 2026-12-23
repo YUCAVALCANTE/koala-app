@@ -66,3 +66,21 @@ h1 { font-weight: 800; letter-spacing: -.03em; }
 .placa { border-radius: 36px; box-shadow: 0 24px 60px rgba(19, 34, 58, .14), inset 0 0 0 1px rgba(19, 34, 58, .08); background: #fff; }
 .hero-txt { border-radius: 32px; }
 .pers li:nth-child(3) .p-rosto { width: min(250px, 100%); } /* bicho comprido: quadro mais largo */
+
+/* ---------- Mapa, pergunta e personagens deste curso ---------- */
+/* bosque: plataformas nos galhos, nome em pílula branca, sem trilha desenhada por cima */
+.trilha { display: none; }
+.com-lugares .no { width: 124px; background: none; box-shadow: none !important; } .com-lugares .no .lugar { width: 86px; filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff); }
+.com-lugares .no-nome { font: 700 1rem var(--fonte); padding: 3px 12px; background: #fff; color: #13223a; border-radius: 99px; box-shadow: 0 0 0 2px #2f6fd6; }
+.com-lugares .no-n { z-index: 2; min-width: 27px; height: 27px; font: 700 .86rem var(--fonte); background: #1f4fa3; color: #fff; right: 4px; box-shadow: 0 0 0 2px #fff; }
+.com-lugares .no[aria-pressed="true"] { color: #13223a; } .com-lugares .no[aria-pressed="true"] .no-nome { background: #b8402a; color: #fff; box-shadow: 0 0 0 3px #fff, 0 0 0 6px #b8402a; } .com-lugares .no[aria-pressed="true"] .no-n { background: #b8402a; color: #fff; box-shadow: 0 0 0 2px #fff; }
+.atos-rot .ato-rot { background: #13223a; border-radius: 18px; padding: 7px 18px; color: #fff; } .atos-rot .ato-rot b { color: #ffd3c6; } .atos-rot .ato-nome { color: #fff; font-weight: 700; }
+/* o celular do Pipo de verdade, e as saídas ao lado */
+.pg-rodada { grid-template-columns: minmax(0, 560px) minmax(0, 1fr); } .pg-tela { background: #fff; border: 0; border-radius: 32px; display: grid; grid-template: "arte aviso" auto "arte sit" 1fr / 250px 1fr; gap: 6px 26px; padding: 26px; box-shadow: 0 14px 40px rgba(19, 34, 58, .1); }
+.pg-aviso { grid-area: aviso; text-align: left; margin: 0; } .pg-arte { grid-area: arte; } .pg-situacao { grid-area: sit; margin: 6px 0 0; font-size: 1.2rem; }
+.pg-op { border-radius: 20px; } .pg-balao { background: #fff; }
+/* personagens em cartões de app, cada um com a sua cor */
+.palco-arte { display: none; } .p-desc { background: none; } .pers .p-papel { color: #1f4fa3; }
+.pers li .p-rosto { width: 100% !important; max-width: 300px; height: 230px; box-sizing: border-box; padding: 22px 20px 0; border-radius: 44px; background: radial-gradient(circle at 78% 22%, #fff9 0 34px, transparent 35px), linear-gradient(#bcd4f7 74%, #93c9ad 74%); filter: none; animation: none; display: flex; align-items: flex-end; }
+.pers li:nth-child(2) .p-rosto { background: radial-gradient(circle at 20% 24%, #fff9 0 30px, transparent 31px), linear-gradient(#ffd3c6 74%, #93c9ad 74%); } .pers li:nth-child(3) .p-rosto { background: radial-gradient(circle at 80% 20%, #fff9 0 26px, transparent 27px), linear-gradient(#ffe3a3 74%, #93c9ad 74%); }
+@media (max-width: 880px) { .com-lugares .no { width: 132px; } .com-lugares .no .lugar { width: 92px; } .pg-rodada { grid-template-columns: minmax(0, 1fr); } .pg-tela { grid-template: "aviso" auto "arte" auto "sit" auto / minmax(0, 1fr); padding: 20px; } .pg-arte { width: 230px; margin: 0 auto; } .pers .p-papel { background: none; box-shadow: none; padding: 0; } }
