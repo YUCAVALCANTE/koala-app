@@ -1,0 +1,24 @@
+name: kora_servicos
+description: "App de serviços da vila de Kora: padaria, farmácia, ônibus 110 e posto de saúde. Projeto da bancada do Koala.app."
+publish_to: 'none'
+
+# versão de quem usa (1.0.0) + número do build (1), que precisa subir a cada envio para as lojas
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # desde o Flutter 3.50 os widgets Material vêm deste pacote (flutter/material.dart está obsoleto)
+  material_ui: ^1.14.0
+  cupertino_icons: ^1.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

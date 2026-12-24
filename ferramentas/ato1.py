@@ -16,6 +16,18 @@ bool criterioCumprido(List<int> temposMs, {int limiteMs = 2000, double fracao = 
   return dentro / temposMs.length > fracao;
 }
 """
+COLA_DART = codigo(r"""// Cola de Dart mínimo (o mundo Dart aprofunda tudo isto)
+bool maiorDeIdade(int idade) {      // função: tipo de retorno, nome, parâmetros
+  if (idade < 0) return false;      // if com comparação: < <= > >= == !=
+  return idade >= 18;               // devolve um bool
+}
+
+final tempos = [1800, 2100, 900];          // uma List<int>
+final rapidos = tempos.where((t) => t <= 2000); // filtra: (1800, 900)
+final n = rapidos.length;                  // 2
+final fracao = n / tempos.length;          // / sempre dá double: 0.666...
+final vazio = tempos.isEmpty;              // false""", titulo=L("Cola de Dart mínimo", "Minimal Dart cheat sheet"))
+
 CRITERIO_SOL = r"""/// Critério de aceite da enfermeira:
 /// "a lista de horários aparece em até 2 s em pelo menos 9 de cada 10 tentativas".
 /// temposMs = o que o teste mediu em cada tentativa, em milissegundos.
@@ -98,7 +110,8 @@ M.append(missao("m01a", 1, L("O pedido do posto de saúde", "The health centre's
      L("Dois erros de fronteira, os mais comuns em código de critério: **“até 2 s” inclui 2000** (é `<=`, não `<`) e **“pelo menos 9 de 10” inclui 90%** (é `>=`, não `>`). Com `<` e `>`, uma medição perfeitamente aceitável reprova e alguém “afrouxa” o critério sem perceber o bug. E lista vazia precisa de resposta explícita: 0 dividido por 0 dá `NaN` em Dart, e qualquer comparação com `NaN` é falsa, o que aqui acerta por acaso.",
        "Two boundary bugs, the most common in criterion code: **“within 2 s” includes 2000** (it's `<=`, not `<`) and **“at least 9 out of 10” includes 90%** (it's `>=`, not `>`). With `<` and `>`, a perfectly acceptable measurement fails and someone “relaxes” the criterion without noticing the bug. And an empty list needs an explicit answer: 0 divided by 0 is `NaN` in Dart, and any comparison with `NaN` is false, which only works here by luck."),
      [L("Leia o critério palavra por palavra: “até” e “pelo menos” incluem o limite?", "Read the criterion word by word: do “within” and “at least” include the limit?"),
-      L("Troque `<` por `<=` e `>` por `>=`, e trate a lista vazia antes de dividir.", "Change `<` to `<=` and `>` to `>=`, and handle the empty list before dividing.")])],
+      L("Rode o teste dos 2000 ms e o dos 18 de 20: quais comparações deixam o próprio limite de fora? E o que acontece ao dividir por uma lista sem itens?", "Run the 2000 ms test and the 18-of-20 test: which comparisons leave the limit itself out? And what happens when you divide by a list with no items?")],
+     contexto=COLA_DART)],
   escolha(L("A farmácia pede: “o app tem que funcionar para todo mundo”. Qual reescrita vira requisito verificável?", "The pharmacy asks: “the app has to work for everyone”. Which rewrite becomes a checkable requirement?"),
      [(L("As telas passam no teste automático de acessibilidade e funcionam com TalkBack e letra a 200%", "Every screen passes the automated accessibility test and works with TalkBack and text at 200%"), True, L("Isso: diz como verificar e em que condições.", "Yes: it says how to check and under which conditions.")),
       (L("Todas as telas seguem as diretrizes do Material 3 e foram revisadas por uma designer experiente", "Every screen follows the Material 3 guidelines and was reviewed by an experienced UX designer"), False, L("Seguir diretrizes ajuda, mas não diz em que condição a pessoa consegue usar.", "Following guidelines helps, but it doesn't say under which condition the person can use it.")),
@@ -109,47 +122,69 @@ M.append(missao("m01a", 1, L("O pedido do posto de saúde", "The health centre's
       L("Procure TalkBack e um número.", "Look for TalkBack and a number.")]),
   L("Requisito bom tem **condição, limite e frequência**; “rápido” e “fácil” só valem quando viram número, e o critério vira um teste que diz sim ou não.", "A good requirement has **a condition, a limit and a frequency**; “fast” and “easy” only count once they become numbers, and the criterion becomes a test that says yes or no."),
   [escolha(L("A recepção pede: “o app não pode travar”. Qual reescrita a Koala aprova?", "The front desk asks: “the app must not freeze”. Which rewrite does Koala approve?"),
-     [(L("Menos de 0,47% das sessões com ANR no Android vitals, medido nos aparelhos dos pacientes", "Fewer than 0.47% of sessions with an ANR in Android vitals, measured on patients' phones"), True, L("Isso: métrica, limite e fonte da medição; é o limiar que o Google Play usa.", "Yes: a metric, a limit and a measurement source; it's the threshold Google Play uses.")),
+     [(L("Taxa de ANR percebida abaixo de 0,47% dos usuários ativos por dia, no Android vitals", "User-perceived ANR rate below 0.47% of daily active users, in Android vitals"), True, L("Isso: métrica, limite e fonte da medição; é o limiar geral que o Google Play usa.", "Yes: a metric, a limit and a measurement source; it's the overall threshold Google Play uses.")),
       (L("O app não trava em nenhum aparelho, testado pela equipe antes de cada nova versão", "The app doesn't freeze on any phone, tested by the team before each new release"), False, L("“Nenhum aparelho” não se prova, e a equipe não tem os aparelhos dos pacientes.", "“Any phone” can't be proven, and the team doesn't have the patients' phones.")),
       (L("O app responde rápido a cada toque, sem travar, mesmo quando a internet do posto estiver lenta", "The app responds quickly to every tap, without freezing, even when the centre's internet is slow"), False, L("Boa intenção, sem número nem forma de medir.", "Good intention, with no number or way to measure."))],
-     L("No Android, “travar” tem nome e medida: **ANR** (a tela fica 5 s sem responder) e taxa de falhas. O Play Console mostra essas taxas por aparelho e sinaliza quando passam do limite.",
-       "On Android, “freezing” has a name and a measure: an **ANR** (the screen stays unresponsive for 5 s) and the crash rate. Play Console shows these rates per device and flags them when they cross the threshold."),
+     L("No Android, “travar” tem nome e medida: **ANR** (a tela fica 5 s sem responder a um toque). O Android vitals conta a **porcentagem de usuários ativos por dia** que viram um ANR, não de sessões: o limite geral é **0,47%**, e **8%** em um modelo de aparelho específico. Para falhas percebidas, o limite geral é **1,09%**. Passou, o Play pode reduzir a visibilidade do app na loja.",
+       "On Android, “freezing” has a name and a measure: an **ANR** (the screen stays unresponsive to a tap for 5 s). Android vitals counts the **percentage of daily active users** who saw an ANR, not of sessions: the overall threshold is **0.47%**, and **8%** on a single device model. For user-perceived crashes, the overall threshold is **1.09%**. Cross it, and Play may reduce the app's visibility in the store."),
      [L("Qual opção tem uma métrica com nome e um limite?", "Which option has a named metric and a limit?"), L("ANR é a palavra do Android para app travado.", "ANR is Android's word for a frozen app.")]),
    escolha(L("No meio do projeto, a enfermeira lembra: “na zona rural a pessoa precisa ver a consulta marcada sem sinal”. O Pipo diz que põe isso na versão 2. Por que a Koala discorda?", "Midway through the project, the nurse remembers: “in the countryside people need to see their booked appointment with no signal”. Pipo says he'll add it in version 2. Why does Koala disagree?"),
      [(L("Porque uso offline muda a arquitetura: dados guardados no aparelho e sincronização desde o início", "Because offline use changes the architecture: data stored on the device and syncing from the start"), True, L("Isso: decidir isso tarde custa reescrever as telas que leem direto da rede.", "Yes: deciding it late means rewriting the screens that read straight from the network.")),
-      (L("Porque o Android exige que todo app de saúde funcione sem internet para entrar na Play Store", "Because Android requires every health app to work offline to be accepted on the Play Store"), False, L("Não existe essa regra da loja; o motivo é técnico e vem dos pacientes.", "There's no such store rule; the reason is technical and comes from the patients.")),
+      (L("Porque a LGPD exige que dado de saúde fique só no aparelho e nunca vá para um servidor", "Because the LGPD requires health data to stay on the device and never reach a server"), False, L("A LGPD trata dado de saúde como sensível e pede cuidado redobrado, mas não proíbe servidor; o motivo aqui é técnico e vem dos pacientes.", "The LGPD treats health data as sensitive and demands extra care, but doesn't ban servers; the reason here is technical and comes from the patients.")),
       (L("Porque o requisito novo é funcional, e todo requisito funcional precisa entrar já na primeira versão", "Because the new requirement is functional, and every functional requirement must be in the very first version"), False, L("É não funcional, e nem todo requisito entra na primeira versão: o problema é o custo de adiar este.", "It's non-functional, and not every requirement makes version one: the problem is the cost of postponing this one."))],
      L("Requisitos não funcionais decidem a arquitetura; alguns ficam caros se chegarem tarde.", "Non-functional requirements shape the architecture; some get expensive if they arrive late."),
-     [L("O que precisa existir no aparelho para funcionar sem rede?", "What must exist on the device to work offline?"), L("Dados guardados e sincronização.", "Stored data and syncing.")])],
+     [L("O que precisa existir no aparelho para funcionar sem rede?", "What must exist on the device to work offline?"), L("Dados guardados e sincronização.", "Stored data and syncing.")]),
+   linha(L("O critério da farmácia é “o remédio aparece em **no máximo** 3 s”. O teste abaixo reprova uma medição de exatamente 3000 ms. Qual linha está errada?", "The pharmacy's criterion is “the medicine shows up in **at most** 3 s”. The test below fails a measurement of exactly 3000 ms. Which line is wrong?"),
+     "bool aparecerRapido(List<int> temposMs) {\n  if (temposMs.isEmpty) return false;\n  for (final t in temposMs) {\n    if (t >= 3000) return false;\n  }\n  return true;\n}",
+     4,
+     L("“No máximo 3 s” **inclui** 3000. A linha 4 reprova o próprio limite: o certo é `if (t > 3000) return false;`. O mesmo erro de fronteira da missão, agora do outro lado da comparação.",
+       "“At most 3 s” **includes** 3000. Line 4 fails the limit itself: it should be `if (t > 3000) return false;`. The same boundary bug as in the mission, now on the other side of the comparison."),
+     [L("Qual linha decide o que reprova?", "Which line decides what fails?"), L("3000 está dentro ou fora de “no máximo 3 s”?", "Is 3000 inside or outside “at most 3 s”?")],
+     porques={2: L("Lista vazia reprovar está certo: sem medição não há aceite.", "Failing an empty list is right: no measurements, no acceptance.")})],
   resumo=L("O posto pediu um app “rápido e fácil”, e isso ainda não diz nada.", "The health centre asked for a “fast and easy” app, and that doesn't say anything yet.")))
 
 SEMVER_INI = r"""/// O pubspec.yaml do app diz:  http: ^1.4.2
 /// Escreva a regra que o pub usa para decidir se uma versão publicada serve.
 /// Versões no formato MAIOR.MENOR.CORREÇÃO, sem sufixos.
-bool aceita(String restricao, String versao) {
-  final base = restricao.substring(1).split('.').map(int.parse).toList();
-  final v = versao.split('.').map(int.parse).toList();
-  return v[0] == base[0];
-}
-"""
-SEMVER_SOL = r"""/// O pubspec.yaml do app diz:  http: ^1.4.2
-/// Escreva a regra que o pub usa para decidir se uma versão publicada serve.
-/// Versões no formato MAIOR.MENOR.CORREÇÃO, sem sufixos.
-List<int> _partes(String s) => s.split('.').map(int.parse).toList();
 
-int _comparar(List<int> a, List<int> b) {
+/// Pronto para usar: '1.10.0' vira [1, 10, 0].
+List<int> partes(String s) => s.split('.').map(int.parse).toList();
+
+/// Pronto para usar: negativo se a < b, zero se iguais, positivo se a > b (compara como números).
+int comparar(List<int> a, List<int> b) {
   for (var i = 0; i < 3; i++) {
-    if (a[i] != b[i]) return a[i].compareTo(b[i]);
+    if (a[i] != b[i]) return a[i] - b[i];
   }
   return 0;
 }
 
 bool aceita(String restricao, String versao) {
-  final base = _partes(restricao.substring(1));
-  final v = _partes(versao);
+  final base = partes(restricao.substring(1)); // tira o ^
+  final v = partes(versao);
+  return v[0] == base[0]; // errado: esquece a base e a regra antes do 1.0
+}
+"""
+SEMVER_SOL = r"""/// O pubspec.yaml do app diz:  http: ^1.4.2
+/// Escreva a regra que o pub usa para decidir se uma versão publicada serve.
+/// Versões no formato MAIOR.MENOR.CORREÇÃO, sem sufixos.
+
+/// Pronto para usar: '1.10.0' vira [1, 10, 0].
+List<int> partes(String s) => s.split('.').map(int.parse).toList();
+
+/// Pronto para usar: negativo se a < b, zero se iguais, positivo se a > b (compara como números).
+int comparar(List<int> a, List<int> b) {
+  for (var i = 0; i < 3; i++) {
+    if (a[i] != b[i]) return a[i] - b[i];
+  }
+  return 0;
+}
+
+bool aceita(String restricao, String versao) {
+  final base = partes(restricao.substring(1)); // tira o ^
+  final v = partes(versao);
   // ^1.4.2 = >=1.4.2 <2.0.0; antes do 1.0, a menor é que quebra: ^0.3.1 = >=0.3.1 <0.4.0
   final teto = base[0] > 0 ? [base[0] + 1, 0, 0] : [0, base[1] + 1, 0];
-  return _comparar(v, base) >= 0 && _comparar(v, teto) < 0;
+  return comparar(v, base) >= 0 && comparar(v, teto) < 0;
 }
 """
 
@@ -184,8 +219,8 @@ M.append(missao("m01b", 1, L("Onde o app vai rodar, e como ele é montado", "Whe
       (L("Com o JNIgen, o Dart chama APIs Java e Kotlin direto, sem escrever canal de plataforma", "With JNIgen, Dart calls Java and Kotlin APIs directly, without writing a platform channel"), True),
       (L("O sensor só fica acessível se a tela for escrita em Compose dentro do app Flutter", "The sensor is only reachable if the screen is written in Compose inside the Flutter app"), False),
       (L("O app continua precisando pedir a permissão de atividade física ao sistema", "The app still has to ask the system for the physical activity permission"), True)],
-     L("O Flutter conversa com o sistema por **plugins** (canais de plataforma) e por interop direto (**FFIgen** para C e Objective-C/Swift, **JNIgen** para Java e Kotlin), estável no Flutter 3.50. Ler um sensor não depende de quem desenha a tela. E permissão é regra do sistema operacional: vale para qualquer tecnologia.",
-       "Flutter talks to the system through **plugins** (platform channels) and through direct interop (**FFIgen** for C and Objective-C/Swift, **JNIgen** for Java and Kotlin), stable in Flutter 3.50. Reading a sensor doesn't depend on who draws the screen. And permissions are an operating system rule: they apply to any technology."),
+     L("O Flutter conversa com o sistema por **plugins** (canais de plataforma) e por interop direto (**FFIgen** para C e Objective-C/Swift, **JNIgen** para Java e Kotlin). FFIgen e JNIgen são pacotes do Dart no pub.dev, com versão própria: confira o changelog de cada um antes de usar. Ler um sensor não depende de quem desenha a tela. E permissão é regra do sistema operacional: vale para qualquer tecnologia.",
+       "Flutter talks to the system through **plugins** (platform channels) and through direct interop (**FFIgen** for C and Objective-C/Swift, **JNIgen** for Java and Kotlin). FFIgen and JNIgen are Dart packages on pub.dev, versioned on their own: check each one's changelog before using it. Reading a sensor doesn't depend on who draws the screen. And permissions are an operating system rule: they apply to any technology."),
      [L("Desenhar a tela sozinho não impede de chamar o sistema.", "Drawing the screen yourself doesn't stop you from calling the system."),
       L("Só uma das quatro é falsa.", "Only one of the four is false.")]),
    classificar(L("O Pipo está com o app aberto no celular, em debug. Para cada mudança, o que basta para ver o efeito?", "Pipo has the app open on his phone, in debug. For each change, what's enough to see the effect?"),
@@ -208,8 +243,8 @@ M.append(missao("m01b", 1, L("Onde o app vai rodar, e como ele é montado", "Whe
        "**Debug** is for developing (JIT, asserts, hot reload) and is slow on purpose. **Release** is what goes to the store, with no tools. **Profile** sits in between: AOT code, with the DevTools timeline switched on. And you measure on the audience's **weakest real device**, not on the emulator."),
      [L("Qual modo é compilado como o release mas ainda deixa medir?", "Which mode is compiled like release but still lets you measure?"),
       L("flutter run --profile, no aparelho.", "flutter run --profile, on the device.")]),
-   dart(L("O pubspec.yaml do app diz `http: ^1.4.2`. Escreva **aceita(restricao, versao)** com a regra do circunflexo que o pub usa: aceita da versão base até antes da próxima versão que quebra a API. Antes do 1.0, quem quebra é a versão **menor**: `^0.3.1` aceita até antes de 0.4.0. Cuidado: 1.10.0 é maior que 1.9.0.",
-          "The app's pubspec.yaml says `http: ^1.4.2`. Write **aceita(restricao, versao)** with the caret rule pub uses: it accepts from the base version up to before the next API-breaking version. Before 1.0, the **minor** version is the breaking one: `^0.3.1` accepts up to before 0.4.0. Careful: 1.10.0 is greater than 1.9.0."),
+   dart(L("O pubspec.yaml do app diz `http: ^1.4.2`. Escreva **aceita(restricao, versao)** com a regra do circunflexo que o pub usa: aceita da versão base até antes da próxima versão que quebra a API. Antes do 1.0, quem quebra é a versão **menor**: `^0.3.1` aceita até antes de 0.4.0. As funções **partes** e **comparar** já estão prontas (comparam como números, então 1.10.0 > 1.9.0); você só muda **aceita**.",
+          "The app's pubspec.yaml says `http: ^1.4.2`. Write **aceita(restricao, versao)** with the caret rule pub uses: it accepts from the base version up to before the next API-breaking version. Before 1.0, the **minor** version is the breaking one: `^0.3.1` accepts up to before 0.4.0. The functions **partes** and **comparar** are ready (they compare as numbers, so 1.10.0 > 1.9.0); you only change **aceita**."),
      SEMVER_INI,
      [teste(L("^1.4.2 aceita 1.9.0", "^1.4.2 accepts 1.9.0"), "aceita('^1.4.2', '1.9.0')", "true"),
       teste(L("^1.4.2 aceita 1.10.0 (número, não texto)", "^1.4.2 accepts 1.10.0 (numbers, not text)"), "aceita('^1.4.2', '1.10.0')", "true"),
@@ -220,8 +255,10 @@ M.append(missao("m01b", 1, L("Onde o app vai rodar, e como ele é montado", "Whe
      SEMVER_SOL,
      L("`^1.4.2` significa **>=1.4.2 <2.0.0**: correções e funções novas entram, mudança que quebra não. Antes do 1.0 o pub trata a **menor** como a que quebra (`^0.3.1` = >=0.3.1 <0.4.0). Comparar versões como texto erra (\"1.10.0\" < \"1.9.0\" em ordem alfabética); compare parte por parte, como número. É essa regra que decide o que `flutter pub upgrade` pode trazer sem você editar o pubspec, e o pubspec.lock grava a versão exata escolhida para todo mundo da equipe usar a mesma.",
        "`^1.4.2` means **>=1.4.2 <2.0.0**: fixes and new features come in, breaking changes don't. Before 1.0, pub treats the **minor** as the breaking one (`^0.3.1` = >=0.3.1 <0.4.0). Comparing versions as text gets it wrong (\"1.10.0\" < \"1.9.0\" alphabetically); compare part by part, as numbers. This rule decides what `flutter pub upgrade` can bring in without you editing pubspec, and pubspec.lock records the exact version chosen so the whole team uses the same one."),
-     [L("Calcule o teto: se a maior é 1 ou mais, o teto é maior+1.0.0; se é 0, o teto é 0.(menor+1).0.", "Work out the ceiling: if the major is 1 or more, it's (major+1).0.0; if it's 0, it's 0.(minor+1).0."),
-      L("Compare as três partes em ordem, como números: versão >= base e versão < teto.", "Compare the three parts in order, as numbers: version >= base and version < ceiling.")]),
+     [L("Uma versão serve quando fica entre dois limites: um embaixo (a base) e um em cima (o teto). Qual é o teto de ^1.4.2? E o de ^0.3.1?", "A version fits when it sits between two limits: one below (the base) and one above (the ceiling). What's the ceiling for ^1.4.2? And for ^0.3.1?"),
+      L("O teto depende de a parte maior ser zero ou não. Depois, use comparar duas vezes: uma com a base, outra com o teto, e pense se cada limite entra ou fica de fora.", "The ceiling depends on whether the major part is zero. Then use comparar twice: once with the base, once with the ceiling, and think about whether each limit is in or out.")],
+     contexto=nota(L("Uma `List<int>` se escreve `[1, 0, 0]` e se lê com `lista[0]`. O ternário `cond ? a : b` escolhe um dos dois valores. `&&` é “e”.", "A `List<int>` is written `[1, 0, 0]` and read with `list[0]`. The ternary `cond ? a : b` picks one of two values. `&&` means “and”."),
+                   L("Dart que este exercício usa", "Dart this exercise uses"))),
    escolha(L("O Pipo rodou `flutter pub outdated` no app da vila. O que um `flutter pub upgrade` simples (sem opções) vai fazer?", "Pipo ran `flutter pub outdated` on the village app. What will a plain `flutter pub upgrade` (no options) do?"),
      [(L("Subir só o http para 1.2.2; o go_router pede mudar a restrição e ler o que quebrou", "Bump only http to 1.2.2; go_router needs a constraint change and a read of what broke"), True, L("Isso: Upgradable é o que cabe nas restrições atuais; o resto exige decisão.", "Yes: Upgradable is what fits the current constraints; the rest needs a decision.")),
       (L("Subir os três para a coluna Latest, porque é para isso que o upgrade existe", "Bump all three to the Latest column, because that's what upgrade is for"), False, L("Sem --major-versions, o upgrade respeita as restrições do pubspec: go_router 17 não cabe em ^14.", "Without --major-versions, upgrade respects pubspec constraints: go_router 17 doesn't fit ^14.")),
@@ -256,8 +293,163 @@ M.append(missao("m01b", 1, L("Onde o app vai rodar, e como ele é montado", "Whe
       (L("O hot reload só funciona com StatelessWidget; com State é preciso parar e compilar de novo", "Hot reload only works with StatelessWidget; with State you must stop and build again"), False, L("Funciona com State, e é justamente por preservá-lo que o valor não mudou.", "It works with State, and it's precisely because it preserves it that the value didn't change.")),
       (L("O arquivo não foi salvo, porque o hot reload sempre aplica toda mudança feita em Dart", "The file wasn't saved, because hot reload always applies every change made in Dart"), False, L("Nem toda mudança em Dart aparece no reload: o que já rodou uma vez fica como estava.", "Not every Dart change shows on reload: what already ran once stays as it was."))],
      L("Reload preserva o estado; o que roda uma vez pede restart.", "Reload preserves state; what runs once needs a restart."),
-     [L("Quando o initState roda?", "When does initState run?"), L("Uma vez, quando o State nasce.", "Once, when the State is created.")])],
+     [L("Quando o initState roda?", "When does initState run?"), L("Uma vez, quando o State nasce.", "Once, when the State is created.")]),
+   linha(L("O build de ontem passou e o de hoje quebrou, sem ninguém mexer no código. O pubspec.lock não está no git. Qual linha do pubspec.yaml deixou isso acontecer?", "Yesterday's build passed and today's broke, with nobody touching the code. pubspec.lock isn't in git. Which pubspec.yaml line let that happen?"),
+     "name: kora_servicos\nenvironment:\n  sdk: ^3.14.0\ndependencies:\n  flutter:\n    sdk: flutter\n  http: any\n  go_router: ^14.8.1\n  shared_preferences: ^2.5.3",
+     7,
+     L("`http: any` aceita **qualquer** versão, inclusive uma 2.0 que quebra a API. Sem o pubspec.lock no git, cada máquina resolve de novo e pega a mais nova. Duas correções: restrição com `^` e o **pubspec.lock no repositório** de todo app (pacote publicado é que não versiona o lock).",
+       "`http: any` accepts **any** version, including a 2.0 that breaks the API. Without pubspec.lock in git, each machine resolves again and picks the newest. Two fixes: a `^` constraint and **pubspec.lock in the repository** for every app (only published packages leave the lock out)."),
+     [L("Qual restrição não tem teto?", "Which constraint has no ceiling?"), L("As outras usam ^, que para antes da próxima versão que quebra.", "The others use ^, which stops before the next breaking version.")],
+     porques={3: L("`^3.14.0` limita o SDK do Dart; não é o que mudou de ontem para hoje.", "`^3.14.0` limits the Dart SDK; that's not what changed since yesterday."),
+              8: L("`^14.8.1` não deixa passar a 15, que quebraria.", "`^14.8.1` won't let 15 through, which would break.")})],
   resumo=L("O protótipo do Pipo é só para iPhone, e a vila usa quase toda Android.", "Pipo's prototype is iPhone-only, and nearly all the village uses Android.")))
+
+FLAVOR_INI = r"""/// Confere o arquivo de flavor que vai em --dart-define-from-file (ex.: config/prod.json).
+/// Devolve a lista de problemas, na ordem: faltas, flavor, http, segredos.
+///   'falta:FLAVOR' / 'falta:API_URL'  chave obrigatória ausente
+///   'flavor'      FLAVOR não é dev, staging nem prod
+///   'http'        API_URL não começa com https://
+///   'segredo:X'   chave X parece segredo (tem SECRET ou SENHA no nome): não pode ir para o app
+List<String> problemas(Map<String, String> cfg) {
+  final p = <String>[];
+  if (!cfg.containsKey('API_URL')) p.add('falta:API_URL');
+  if (cfg['API_URL']!.startsWith('http')) {
+    // tudo certo?
+  } else {
+    p.add('http');
+  }
+  return p;
+}
+"""
+FLAVOR_SOL = r"""/// Confere o arquivo de flavor que vai em --dart-define-from-file (ex.: config/prod.json).
+/// Devolve a lista de problemas, na ordem: faltas, flavor, http, segredos.
+///   'falta:FLAVOR' / 'falta:API_URL'  chave obrigatória ausente
+///   'flavor'      FLAVOR não é dev, staging nem prod
+///   'http'        API_URL não começa com https://
+///   'segredo:X'   chave X parece segredo (tem SECRET ou SENHA no nome): não pode ir para o app
+List<String> problemas(Map<String, String> cfg) {
+  final p = <String>[];
+  for (final k in ['FLAVOR', 'API_URL']) {
+    if (!cfg.containsKey(k)) p.add('falta:$k');
+  }
+  final flavor = cfg['FLAVOR'];
+  if (flavor != null && !['dev', 'staging', 'prod'].contains(flavor)) p.add('flavor');
+  final url = cfg['API_URL'];
+  if (url != null && !url.startsWith('https://')) p.add('http');
+  for (final k in cfg.keys) {
+    final nome = k.toUpperCase();
+    if (nome.contains('SECRET') || nome.contains('SENHA')) p.add('segredo:$k');
+  }
+  return p;
+}
+"""
+COLA_MAPA = nota(L("`Map<String, String>` guarda pares chave e valor: `cfg['API_URL']` lê (dá `null` se não existir), `cfg.containsKey('X')` pergunta se a chave existe e `for (final k in cfg.keys)` percorre as chaves. Texto tem `startsWith`, `contains` e `toUpperCase()`. `lista.add(x)` acrescenta no fim. `!` em `x!` diz “confie, não é nulo”, e quebra o programa se for.",
+                   "`Map<String, String>` stores key and value pairs: `cfg['API_URL']` reads (gives `null` if missing), `cfg.containsKey('X')` asks whether the key exists and `for (final k in cfg.keys)` walks the keys. Strings have `startsWith`, `contains` and `toUpperCase()`. `list.add(x)` appends at the end. `!` in `x!` says “trust me, it's not null”, and crashes the program if it is."),
+                 L("Dart que este exercício usa", "Dart this exercise uses"))
+
+M.append(missao("m01c", 1, L("Da bancada ao aparelho", "From the workbench to the phone"), "pipo",
+  L("O Pipo já sabe que o app vai ser em Flutter. Abriu o terminal, digitou `flutter create app` e o projeto nasceu como **com.example.app**. A Koala para tudo: esse nome vai para a loja e não muda mais. Antes da primeira tela, a bancada precisa ficar de pé: identidade do app, ícone, ambientes de teste e produção, regras de estilo e o app rodando no celular da enfermeira.",
+    "Pipo already knows the app will be built in Flutter. He opened the terminal, typed `flutter create app` and the project was born as **com.example.app**. Koala stops everything: that name goes to the store and never changes again. Before the first screen, the workbench has to be set up: the app's identity, icon, test and production environments, style rules and the app running on the nurse's phone."),
+  L("`flutter create --org br.gov.kora kora_servicos` cria o projeto com a identidade certa: **applicationId** no Android e **bundle id** no iOS, que a loja usa para reconhecer o app para sempre. O código Dart mora em **lib/**, os testes em **test/**, e **android/** e **ios/** são projetos nativos de verdade (manifesto, Info.plist, assinatura). O **pubspec.yaml** declara dependências, **assets** e fontes; ícone e tela de abertura saem de pacotes como **flutter_launcher_icons** e **flutter_native_splash**. **Flavors** separam dev e produção, e `--dart-define-from-file=config/prod.json` passa configuração ao Dart, mas **não guarda segredo**: tudo que vai no app pode ser lido por quem o instala. **analysis_options.yaml** com **flutter_lints** e `dart format` acabam com briga de estilo. No celular: modo desenvolvedor, depuração USB ou Wi-Fi e `flutter devices`.",
+    "`flutter create --org br.gov.kora kora_servicos` creates the project with the right identity: the **applicationId** on Android and the **bundle id** on iOS, which the store uses to recognise the app forever. Dart code lives in **lib/**, tests in **test/**, and **android/** and **ios/** are real native projects (manifest, Info.plist, signing). **pubspec.yaml** declares dependencies, **assets** and fonts; the icon and launch screen come from packages like **flutter_launcher_icons** and **flutter_native_splash**. **Flavors** separate dev and production, and `--dart-define-from-file=config/prod.json` passes configuration to Dart, but **keeps no secrets**: anything shipped in the app can be read by whoever installs it. **analysis_options.yaml** with **flutter_lints** and `dart format` end style arguments. On the phone: developer mode, USB or Wi-Fi debugging and `flutter devices`."),
+  [termo(L("applicationId e bundle id", "applicationId and bundle id"), L("O nome único do app na loja (ex.: br.gov.kora.servicos). Trocar depois de publicar é publicar outro app.", "The app's unique store name (e.g. br.gov.kora.servicos). Changing it after publishing means publishing another app.")),
+   termo(L("Flavor", "Flavor"), L("Variante do mesmo app (dev, staging, prod) com id, nome e configuração próprios.", "A variant of the same app (dev, staging, prod) with its own id, name and configuration.")),
+   termo(L("Lint", "Lint"), L("Regra automática que o `flutter analyze` confere no código, como “use const quando der”.", "An automatic rule `flutter analyze` checks in the code, like “use const when you can”."))],
+  [ordenar(L("Ponha em ordem o caminho do zero até o app rodando no celular da enfermeira.", "Put in order the path from scratch to the app running on the nurse's phone."),
+     [L("Criar o projeto com flutter create --org br.gov.kora kora_servicos", "Create the project with flutter create --org br.gov.kora kora_servicos"),
+      L("Acertar o pubspec: dependências, assets, ícone e tela de abertura", "Set up pubspec: dependencies, assets, icon and launch screen"),
+      L("Ligar o modo desenvolvedor e a depuração USB no celular", "Turn on developer mode and USB debugging on the phone"),
+      L("Conectar o cabo e conferir que ele aparece em flutter devices", "Plug in the cable and check that it shows up in flutter devices"),
+      L("Rodar flutter run com o flavor dev naquele aparelho", "Run flutter run with the dev flavor on that device")],
+     L("A identidade vem primeiro porque não muda depois. O pubspec define o que o app leva. O celular só aceita o app depois de liberar a depuração, e o `flutter devices` confirma que o computador o enxerga (se não aparecer, é cabo, driver ou a autorização na tela do celular). Por último, `flutter run --flavor dev` instala a versão de teste.",
+       "Identity comes first because it doesn't change later. The pubspec defines what the app carries. The phone only accepts the app after debugging is enabled, and `flutter devices` confirms the computer sees it (if it doesn't, it's the cable, the driver or the authorisation prompt on the phone). Finally, `flutter run --flavor dev` installs the test build."),
+     [L("O que não dá para mudar depois vem antes de tudo.", "What can't change later comes before everything."),
+      L("O computador só enxerga o celular depois que ele libera a depuração.", "The computer only sees the phone after it allows debugging.")]),
+   escolha(L("O app foi para o teste interno do Play como com.example.app. O Pipo quer trocar para br.gov.kora.servicos antes de abrir para o público. O que muda?", "The app went to Play internal testing as com.example.app. Pipo wants to switch to br.gov.kora.servicos before opening it to the public. What changes?"),
+     [(L("A loja trata como outro app: cria uma ficha nova, e quem testou não recebe a atualização", "The store treats it as another app: a new listing, and testers won't get the update"), True, L("Isso: o id é a identidade do app. Ainda dá para trocar agora, porque só a equipe instalou; depois do público, não.", "Yes: the id is the app's identity. It can still be changed now, since only the team installed it; after going public, it can't.")),
+      (L("Nada para quem já instalou, porque a loja reconhece o app pela chave de assinatura dele", "Nothing for those who installed it, because the store recognises the app by its signing key"), False, L("A assinatura prova quem publicou, mas quem identifica o app é o applicationId.", "The signature proves who published it, but the applicationId is what identifies the app.")),
+      (L("Só o nome que aparece embaixo do ícone; o id é interno e pode mudar em qualquer versão", "Only the name under the icon; the id is internal and can change in any version"), False, L("O nome embaixo do ícone (label) muda à vontade; o id não.", "The name under the icon (label) can change freely; the id can't."))],
+     L("**applicationId** (Android) e **bundle id** (iOS) são a identidade do app na loja, no sistema e nos dados guardados no aparelho. Trocar depois de publicar = app novo, sem as avaliações, sem os usuários e sem os dados de quem já usa. Por isso o `--org` certo vai no `flutter create`, e o `com.example` nunca chega à loja (o Play recusa esse prefixo).",
+       "The **applicationId** (Android) and **bundle id** (iOS) are the app's identity in the store, in the system and in the data stored on the device. Changing it after publishing = a new app, without the reviews, the users or the existing users' data. That's why the right `--org` goes in `flutter create`, and `com.example` never reaches the store (Play rejects that prefix)."),
+     [L("O que a loja usa para saber que a versão 2 é do mesmo app da versão 1?", "What does the store use to know version 2 belongs to the same app as version 1?"),
+      L("Separe o nome que a pessoa vê do nome que o sistema usa.", "Separate the name the person sees from the name the system uses.")]),
+   linha(L("O logo da padaria não aparece no app: `Image.asset('assets/img/logo.png')` dá “Unable to load asset”. O arquivo existe. Qual linha do pubspec.yaml está no lugar errado?", "The bakery logo doesn't show in the app: `Image.asset('assets/img/logo.png')` gives “Unable to load asset”. The file exists. Which pubspec.yaml line is in the wrong place?"),
+     "name: kora_servicos\nversion: 1.0.0+1\nenvironment:\n  sdk: ^3.14.0\ndependencies:\n  flutter:\n    sdk: flutter\n  http: ^1.4.2\nassets:\n  - assets/img/\nflutter:\n  uses-material-design: true",
+     9,
+     L("`assets:` precisa ficar **dentro** da seção `flutter:`, com recuo (`flutter:` e embaixo `  assets:` e `    - assets/img/`). Na raiz do arquivo, o Flutter simplesmente ignora a chave, e o arquivo não entra no pacote do app. YAML é recuo: dois espaços mudam o significado.",
+       "`assets:` must sit **inside** the `flutter:` section, indented (`flutter:` and below it `  assets:` and `    - assets/img/`). At the file's root, Flutter just ignores the key, and the file isn't bundled into the app. YAML is indentation: two spaces change the meaning."),
+     [L("Em que seção do pubspec o Flutter procura a lista de arquivos do app?", "Which pubspec section does Flutter look in for the app's file list?"),
+      L("Compare o recuo de assets com o de uses-material-design.", "Compare the indentation of assets with that of uses-material-design.")],
+     porques={10: L("A pasta listada está certa; o problema é a chave acima dela.", "The listed folder is right; the problem is the key above it."),
+              11: L("A seção flutter: está certa; o assets é que ficou fora dela.", "The flutter: section is right; it's assets that ended up outside it.")}),
+   classificar(L("O app do posto vai ter flavors dev e prod. O que pode ir no arquivo do --dart-define-from-file e o que nunca vai para o app?", "The health centre app will have dev and prod flavors. What can go in the --dart-define-from-file file and what never goes in the app?"),
+     [("app", L("Pode ir no app", "Can go in the app")), ("servidor", L("Fica só no servidor", "Stays on the server only"))],
+     [(L("O endereço da API de produção", "The production API address"), "app"),
+      (L("O nome do flavor, para mostrar uma faixa “DEV”", "The flavor name, to show a “DEV” banner"), "app"),
+      (L("A chave do Maps restrita ao id do app", "The Maps key restricted to the app's id"), "app"),
+      (L("A senha do banco de dados do posto", "The health centre's database password"), "servidor"),
+      (L("A chave privada da conta de serviço do Firebase", "The Firebase service account private key"), "servidor"),
+      (L("O token da API de SMS que manda os lembretes", "The SMS API token that sends the reminders"), "servidor")],
+     L("Tudo que vai no app pode ser extraído do arquivo instalado em minutos, com dart-define, ofuscação ou não. Configuração pública (URL, nome do flavor, chave de cliente **restrita** ao app no console do serviço) pode ir. Credencial que dá poder (banco, conta de serviço, token que manda SMS e gasta dinheiro) fica no servidor; o app pede ao servidor, que confere quem é a pessoa.",
+       "Anything shipped in the app can be extracted from the installed file in minutes, dart-define, obfuscation or not. Public configuration (URL, flavor name, a client key **restricted** to the app in the service's console) can go in. Credentials that grant power (database, service account, a token that sends SMS and costs money) stay on the server; the app asks the server, which checks who the person is."),
+     [L("Pergunte: se um estranho ler este valor do app instalado, o que ele consegue fazer?", "Ask: if a stranger reads this value from the installed app, what can they do?"),
+      L("Chave restrita ao app no console do serviço é pública por desenho.", "A key restricted to the app in the service's console is public by design.")]),
+   dart(L("Antes de cada build de produção, o CI confere o arquivo de flavor. Corrija **problemas(cfg)** para seguir o comentário: as duas chaves obrigatórias, o FLAVOR válido, a URL com **https://** e nenhuma chave com cara de segredo. Hoje ela quebra quando falta a API_URL e aceita `http://`.",
+          "Before every production build, CI checks the flavor file. Fix **problemas(cfg)** to follow the comment: both required keys, a valid FLAVOR, the URL with **https://** and no key that looks like a secret. Today it crashes when API_URL is missing and accepts `http://`."),
+     FLAVOR_INI,
+     [teste(L("arquivo certo: nenhum problema", "correct file: no problems"), "problemas({'FLAVOR': 'prod', 'API_URL': 'https://api.kora.gov.br'})", "[]"),
+      teste(L("sem a URL: avisa, sem quebrar", "no URL: reports it, without crashing"), "problemas({'FLAVOR': 'dev'})", "[falta:API_URL]"),
+      teste(L("vazio: as duas faltas, na ordem", "empty: both missing, in order"), "problemas({})", "[falta:FLAVOR, falta:API_URL]"),
+      teste(L("http:// não serve", "http:// won't do"), "problemas({'FLAVOR': 'prod', 'API_URL': 'http://api.kora.gov.br'})", "[http]"),
+      teste(L("flavor inventado", "made-up flavor"), "problemas({'FLAVOR': 'producao', 'API_URL': 'https://api.kora.gov.br'})", "[flavor]"),
+      teste(L("segredo no arquivo do app", "secret in the app's file"), "problemas({'FLAVOR': 'prod', 'API_URL': 'https://x.br', 'DB_SENHA': '123', 'stripe_secret': 'sk'})", "[segredo:DB_SENHA, segredo:stripe_secret]")],
+     FLAVOR_SOL,
+     L("Três ideias de bancada num exercício. **Chave pode faltar**: `cfg['API_URL']!` quebra o build com um erro sem explicação; leia como `String?` e trate o nulo. **https** é obrigatório (no Android, tráfego em texto puro é bloqueado por padrão desde o Android 9; no iOS, o ATS faz o mesmo). E **segredo não vai para o app**: o CI recusar o arquivo é o jeito barato de ninguém esquecer.",
+       "Three workbench ideas in one exercise. **A key may be missing**: `cfg['API_URL']!` breaks the build with an unexplained error; read it as `String?` and handle null. **https** is mandatory (on Android, cleartext traffic is blocked by default since Android 9; on iOS, ATS does the same). And **secrets don't go in the app**: CI rejecting the file is the cheap way to make sure nobody forgets."),
+     [L("Leia o comentário como uma lista de conferências e faça uma por vez, na ordem pedida.", "Read the comment as a list of checks and do one at a time, in the order asked."),
+      L("Ler uma chave que pode faltar devolve um valor que pode ser nulo; teste isso antes de perguntar como o texto começa. Para os segredos, percorra todas as chaves e olhe o nome de cada uma sem ligar para maiúsculas.", "Reading a key that may be missing returns a value that may be null; check that before asking how the text starts. For secrets, walk every key and look at each name regardless of case.")],
+     contexto=COLA_MAPA,
+     proibe=[regra_codigo(r"!\.", "Sem `!` para ler uma chave que pode faltar.", "No `!` to read a key that may be missing.")]),
+   escolha(L("A enfermeira quer testar o app no celular dela hoje à tarde. O Pipo rodou flutter build appbundle e mandou o arquivo .aab pelo WhatsApp. Por que não instala?", "The nurse wants to test the app on her phone this afternoon. Pipo ran flutter build appbundle and sent the .aab file over WhatsApp. Why won't it install?"),
+     [(L("O .aab é para a loja montar os APKs de cada aparelho; para instalar direto, gere um APK", "The .aab is for the store to build per-device APKs; to install directly, build an APK"), True, L("Isso: `flutter build apk`, ou melhor, uma faixa de teste interno no Play.", "Yes: `flutter build apk`, or better, an internal testing track on Play.")),
+      (L("Falta assinar o .aab com a chave de upload, e sem assinatura nenhum Android aceita instalar", "The .aab still needs signing with the upload key, and no Android installs anything unsigned"), False, L("Assinatura importa, mas mesmo assinado o .aab não é instalável: ele é formato de publicação.", "Signing matters, but even signed, an .aab isn't installable: it's a publishing format.")),
+      (L("O build saiu em modo debug, e o Android só instala app de fora da loja se for release", "The build came out in debug mode, and Android only sideloads apps built in release"), False, L("`build appbundle` já sai em release; e o Android instala APK debug normalmente.", "`build appbundle` already builds in release; and Android installs a debug APK just fine."))],
+     L("**Android App Bundle (.aab)** é o formato que o Play exige: a loja gera dele APKs otimizados para cada aparelho. Ele não é instalável direto. Para um teste rápido no aparelho: `flutter run` com o cabo, `flutter build apk --debug` (ou `--release` assinado) ou, o mais profissional, o **teste interno** do Play, que entrega o .aab de verdade para até 100 pessoas em minutos.",
+       "The **Android App Bundle (.aab)** is the format Play requires: the store generates per-device optimised APKs from it. It isn't directly installable. For a quick test on a device: `flutter run` with the cable, `flutter build apk --debug` (or a signed `--release`) or, the most professional option, Play **internal testing**, which delivers the real .aab to up to 100 people in minutes."),
+     [L("Quem transforma o .aab em algo que o celular instala?", "Who turns the .aab into something the phone can install?"),
+      L("Existe outro formato que o próprio build sabe gerar.", "There's another format the build itself can produce.")]),
+   escolha(L("Chegou a segunda pessoa na equipe, e os PRs viraram discussão de aspas, vírgula e recuo. O que a Koala propõe?", "A second person joined the team, and pull requests turned into arguments over quotes, commas and indentation. What does Koala propose?"),
+     [(L("analysis_options.yaml com flutter_lints, e o CI rodando flutter analyze e dart format", "analysis_options.yaml with flutter_lints, and CI running flutter analyze and dart format"), True, L("Isso: a máquina decide o estilo e a revisão fala do que importa.", "Yes: the machine settles style and review talks about what matters.")),
+      (L("Um documento de estilo na wiki do projeto, revisado com cuidado em cada pull request", "A style document on the project wiki, carefully reviewed in every pull request"), False, L("Documento sem verificação automática vira a mesma discussão, só que com link.", "A document with no automatic check becomes the same argument, just with a link.")),
+      (L("Desligar as mensagens do analisador no editor, para cada pessoa usar o próprio estilo", "Turn off the analyser messages in the editor, so each person can use their own style"), False, L("Os avisos do analisador pegam bugs também, não só estilo.", "The analyser's warnings catch bugs too, not just style."))],
+     L("`include: package:flutter_lints/flutter.yaml` liga as regras recomendadas; `flutter analyze` confere; `dart format --output=none --set-exit-if-changed .` faz o CI falhar se alguém não formatou. Estilo vira assunto resolvido, e o analisador ainda pega erro de verdade (await esquecido, variável não usada, BuildContext depois de await).",
+       "`include: package:flutter_lints/flutter.yaml` turns on the recommended rules; `flutter analyze` checks; `dart format --output=none --set-exit-if-changed .` makes CI fail if someone didn't format. Style becomes a settled matter, and the analyser still catches real bugs (a forgotten await, an unused variable, BuildContext after an await)."),
+     [L("O que resolve a discussão sem depender de ninguém lembrar?", "What settles the argument without depending on anyone remembering?"),
+      L("Formatação e regras conferidas por uma ferramenta, no CI.", "Formatting and rules checked by a tool, in CI.")])],
+  escolha(L("Caso novo: o app da farmácia tem os flavors dev e prod. A farmacêutica instalou os dois no mesmo celular, e um sempre substitui o outro. Por quê?", "New case: the pharmacy app has dev and prod flavors. The pharmacist installed both on the same phone, and one always replaces the other. Why?"),
+     [(L("Os dois flavors têm o mesmo applicationId; o dev precisa de um sufixo, como .dev", "Both flavors share the same applicationId; dev needs a suffix, like .dev"), True, L("Isso: `applicationIdSuffix \".dev\"` no Android e um bundle id próprio no iOS.", "Yes: `applicationIdSuffix \".dev\"` on Android and a bundle id of its own on iOS.")),
+      (L("O Android só deixa um app de cada desenvolvedor instalado quando ele vem de fora da loja", "Android only allows one app per developer to be installed when it comes from outside the store"), False, L("Não existe esse limite; o sistema compara o id do app.", "There's no such limit; the system compares the app id.")),
+      (L("Os dois usam o mesmo nome embaixo do ícone, e o sistema pensa que são o mesmo app", "Both use the same name under the icon, and the system thinks they're the same app"), False, L("O nome visível não identifica o app; dá até para ter dois com o mesmo nome.", "The visible name doesn't identify the app; you can even have two with the same name."))],
+     L("Para o sistema, app é o **id**. Flavor que deve conviver no mesmo aparelho precisa de id próprio (`br.gov.kora.farmacia.dev`), e de preferência ícone e nome diferentes, para ninguém testar em produção sem querer.",
+       "To the system, an app is its **id**. A flavor meant to coexist on the same device needs its own id (`br.gov.kora.farmacia.dev`), and preferably a different icon and name, so nobody tests in production by mistake."),
+     [L("Como o Android decide que um app novo é atualização de um antigo?", "How does Android decide that a new app is an update to an old one?"),
+      L("Compare os ids dos dois flavors.", "Compare the two flavors' ids.")]),
+  L("A bancada vem antes da tela: **id definitivo** no create, pubspec com assets na seção certa, **flavors** com id próprio, configuração por `--dart-define-from-file` sem **nenhum segredo**, lints e formatação no CI, e o app rodando num aparelho de verdade.", "The workbench comes before the screen: a **final id** at create time, pubspec with assets in the right section, **flavors** with their own id, configuration through `--dart-define-from-file` with **no secrets**, lints and formatting in CI, and the app running on a real device."),
+  [escolha(L("O Pipo pôs a chave do serviço de pagamentos em config/prod.json, passada por --dart-define-from-file, e diz que está seguro porque o arquivo não vai para o git. O que a Koala responde?", "Pipo put the payment service key in config/prod.json, passed through --dart-define-from-file, and says it's safe because the file isn't in git. What does Koala reply?"),
+     [(L("A chave vai compilada dentro do app, e quem instalar consegue extrair; ela mora no servidor", "The key is compiled into the app, and anyone who installs it can extract it; it lives on the server"), True, L("Isso: fora do git não é fora do app.", "Yes: out of git isn't out of the app.")),
+      (L("Está seguro desde que o build de release use --obfuscate, que impede ler os valores", "It's safe as long as the release build uses --obfuscate, which stops the values being read"), False, L("Ofuscar troca nomes de classes e funções; os textos continuam no binário.", "Obfuscation renames classes and functions; the strings stay in the binary.")),
+      (L("Está seguro, porque o --dart-define cifra os valores com a chave de assinatura do app", "It's safe, because --dart-define encrypts the values with the app's signing key"), False, L("O dart-define não cifra nada; os valores viram constantes comuns no código.", "dart-define encrypts nothing; the values become plain constants in the code."))],
+     L("Tirar do git protege o repositório, não o app: o valor é compilado no binário e sai com um extrator de strings.", "Keeping it out of git protects the repository, not the app: the value is compiled into the binary and comes out with a string extractor."),
+     [L("Onde o valor do dart-define está quando o app chega no celular?", "Where is the dart-define value once the app reaches the phone?"), L("Ofuscar nomes não esconde textos.", "Renaming symbols doesn't hide strings.")]),
+   linha(L("Depois que a equipe ligou os lints, o flutter analyze nunca mais acusou nada, nem um await esquecido. Qual linha do analysis_options.yaml explica isso?", "After the team turned on lints, flutter analyze never flagged anything again, not even a forgotten await. Which analysis_options.yaml line explains it?"),
+     "include: package:flutter_lints/flutter.yaml\n\nanalyzer:\n  exclude:\n    - lib/**\n    - build/**\n\nlinter:\n  rules:\n    unawaited_futures: true",
+     5,
+     L("`lib/**` em `exclude` tira **todo o código do app** da análise: o analyze passa porque não olha nada. Excluir `build/**` e arquivos gerados (`**/*.g.dart`) é normal; o código da `lib` nunca.",
+       "`lib/**` under `exclude` removes **all of the app's code** from analysis: analyze passes because it looks at nothing. Excluding `build/**` and generated files (`**/*.g.dart`) is normal; the `lib` code, never."),
+     [L("O que o analisador está deixando de olhar?", "What is the analyser skipping?"), L("Uma das pastas excluídas é onde mora o app.", "One of the excluded folders is where the app lives.")],
+     porques={6: L("Excluir build/ está certo: é tudo gerado.", "Excluding build/ is right: it's all generated."),
+              1: L("Incluir as regras do flutter_lints é o começo certo.", "Including the flutter_lints rules is the right start.")})],
+  resumo=L("O projeto nasceu como com.example.app, e esse nome iria para a loja para sempre.", "The project was born as com.example.app, and that name would go to the store forever.")))
 
 # ======================= Mundo 2 · Screens =======================
 LINHA_INI = r"""import 'package:material_ui/material_ui.dart';
@@ -432,7 +624,10 @@ M.append(missao("m02a", 2, L("A linha que estoura", "The row that overflows"), "
      L("**Expanded** em volta do Text transforma “largura sem limite” em “a largura que sobra”, e aí **maxLines: 2** com **TextOverflow.ellipsis** tem onde cortar. O **tooltip** do IconButton vira o rótulo que o leitor de tela fala (“Adicionar ao carrinho, botão”) e aparece num toque longo. O Padding e o SizedBox de 12 px não consertam nada sozinhos, mas tiram o conteúdo da borda e separam o avatar do texto.",
        "**Expanded** around the Text turns “unbounded width” into “the remaining width”, and then **maxLines: 2** with **TextOverflow.ellipsis** has somewhere to cut. The IconButton's **tooltip** becomes the label the screen reader speaks (“Add to cart, button”) and shows on a long press. The Padding and the 12 px SizedBox don't fix anything on their own, but they keep content off the edge and separate the avatar from the text."),
      [L("O Text precisa de um limite de largura; quem dá esse limite dentro de uma Row?", "The Text needs a width limit; what gives that limit inside a Row?"),
-      L("`Expanded(child: Text(..., maxLines: 2, overflow: TextOverflow.ellipsis))` e `tooltip:` no IconButton.", "`Expanded(child: Text(..., maxLines: 2, overflow: TextOverflow.ellipsis))` and `tooltip:` on the IconButton.")]),
+      L("São três pedidos diferentes: um limite de largura, um jeito de cortar o que sobra e um texto para o leitor de tela. Na oficina você já viu os dois primeiros; o terceiro é um parâmetro do próprio IconButton.", "There are three separate asks: a width limit, a way to cut what's left over and a text for the screen reader. You saw the first two in the workshop; the third is a parameter of the IconButton itself.")],
+     contexto=nota(L("Desde o Flutter 3.50, os widgets do Material moram no pacote **material_ui**: no app, `flutter pub add material_ui` põe a dependência no pubspec e o import vira `package:material_ui/material_ui.dart`. O antigo `package:flutter/material.dart` ainda funciona, mas está obsoleto, e quase todo tutorial e resposta antiga ainda o usa: `dart fix --apply --code=migrate_design_widgets` troca os imports de um projeto inteiro. Os nomes dos widgets não mudaram.",
+                     "Since Flutter 3.50, the Material widgets live in the **material_ui** package: in the app, `flutter pub add material_ui` adds the dependency to pubspec and the import becomes `package:material_ui/material_ui.dart`. The old `package:flutter/material.dart` still works but is deprecated, and almost every tutorial and older answer still uses it: `dart fix --apply --code=migrate_design_widgets` switches the imports across a whole project. The widget names didn't change."),
+                   L("De onde vem o import", "Where the import comes from"))),
    escolha(L("Numa Column dentro de um Scaffold, o Pipo pôs um ListView. Na tela aparece: “Vertical viewport was given unbounded height”. Por quê?", "In a Column inside a Scaffold, Pipo put a ListView. The screen shows: “Vertical viewport was given unbounded height”. Why?"),
      [(L("A Column dá altura sem limite ao ListView, que quer ocupar o espaço todo e não sabe quanto é", "The Column gives the ListView unbounded height, and the list wants to fill all of it"), True, L("Isso: a lista precisa de um limite; Expanded em volta dela resolve.", "Yes: the list needs a limit; wrapping it in Expanded fixes it.")),
       (L("O ListView precisa de shrinkWrap: true sempre que fica dentro de uma Column com outros filhos", "A ListView needs shrinkWrap: true whenever it sits inside a Column with other children"), False, L("shrinkWrap faz o erro sumir, mas obriga a lista a medir todos os itens: com 300 encomendas, trava.", "shrinkWrap makes the error go away, but forces the list to measure every item: with 300 orders, it janks.")),
@@ -453,7 +648,8 @@ M.append(missao("m02a", 2, L("A linha que estoura", "The row that overflows"), "
      L("Dois consertos diferentes. **Expanded** dá ao ListView a altura que sobra embaixo do aviso: sem isso, a Column passa altura infinita e o Flutter recusa. **ListView.builder** com **itemCount** e **itemBuilder** só chama o builder para as linhas visíveis (mais uma margem pequena) e vai construindo enquanto a pessoa rola; o `ListView(children: [...])` cria os 312 ListTile antes de desenhar o primeiro quadro.",
        "Two different fixes. **Expanded** gives the ListView the height left below the notice: without it, the Column passes infinite height and Flutter refuses. **ListView.builder** with **itemCount** and **itemBuilder** only calls the builder for visible rows (plus a small margin) and keeps building as the person scrolls; `ListView(children: [...])` creates all 312 ListTiles before drawing the first frame."),
      [L("Primeiro dê altura à lista; depois troque a lista pronta por uma que constrói sob demanda.", "First give the list a height; then swap the ready-made list for one that builds on demand."),
-      L("`Expanded(child: ListView.builder(itemCount: 312, itemBuilder: (context, i) => ListTile(...)))`.", "`Expanded(child: ListView.builder(itemCount: 312, itemBuilder: (context, i) => ListTile(...)))`.")]),
+      L("A altura vem do mesmo widget que dividiu a sobra na Row, agora no eixo vertical. Para construir sob demanda, a lista precisa saber quantos itens existem e receber uma função que monta o item de número i.", "The height comes from the same widget that split the leftover in the Row, now on the vertical axis. To build on demand, the list needs to know how many items exist and get a function that builds item number i.")],
+     proibe=[regra_codigo(r"shrinkWrap", "Sem shrinkWrap: ele faz a lista medir as 312 linhas.", "No shrinkWrap: it makes the list measure all 312 rows.")]),
    escolha(L("Na linha do pão, o nome às vezes é curto (“Sonho”). A Dona Lurdes quer o botão de mais **logo depois do nome**, e não lá na borda. O que trocar?", "In the bread row, the name is sometimes short (“Sonho”). Dona Lurdes wants the plus button **right after the name**, not out at the edge. What do you change?"),
      [(L("Expanded por Flexible: o texto pode ficar menor que a sobra, e o botão encosta nele", "Swap Expanded for Flexible: the text can stay smaller, and the button sits next to it"), True, L("Isso: Flexible usa FlexFit.loose, ocupa até a sobra mas não é obrigado.", "Yes: Flexible uses FlexFit.loose, taking up to the leftover but not forced to.")),
       (L("Tirar o Expanded e deixar o Text solto na Row, já que o nome curto cabe na tela", "Remove Expanded and leave the Text loose in the Row, since the short name fits on screen"), False, L("Funciona com “Sonho” e volta a estourar com o pão de castanha.", "It works with “Sonho” and overflows again with the nut loaf.")),
@@ -483,7 +679,15 @@ M.append(missao("m02a", 2, L("A linha que estoura", "The row that overflows"), "
       (L("Na tela de detalhe o Text tem softWrap ligado, e na lista ele vem desligado por padrão do Flutter", "On the detail screen the Text has softWrap switched on, and in the list it comes switched off by default"), False, L("softWrap é true nos dois; o que muda é a restrição que o Text recebe.", "softWrap is true in both; what changes is the constraint the Text receives.")),
       (L("A Row desenha os filhos numa linha só e, por isso, nunca deixa um texto ter duas linhas", "A Row draws its children on one line and so never lets a text have two lines"), False, L("Deixa, se o Text estiver num Expanded: a Row é uma linha de filhos, não de texto.", "It does if the Text is in an Expanded: a Row is a line of children, not of text."))],
      L("Quebra de linha depende do limite recebido, não do widget Text.", "Wrapping depends on the limit received, not on the Text widget."),
-     [L("Qual eixo a Column deixa sem limite?", "Which axis does a Column leave unbounded?"), L("O vertical, não o horizontal.", "The vertical one, not the horizontal.")])],
+     [L("Qual eixo a Column deixa sem limite?", "Which axis does a Column leave unbounded?"), L("O vertical, não o horizontal.", "The vertical one, not the horizontal.")]),
+   linha(L("A tela de avisos do posto mostra “Vertical viewport was given unbounded height”. Qual linha precisa de um Expanded em volta?", "The health centre's notices screen shows “Vertical viewport was given unbounded height”. Which line needs an Expanded around it?"),
+     "Column(\n  children: [\n    const Text('Avisos do posto'),\n    const SizedBox(height: 8),\n    ListView.builder(\n      itemCount: avisos.length,\n      itemBuilder: (context, i) => Text(avisos[i]),\n    ),\n  ],\n)",
+     5,
+     L("O **ListView** é filho direto da Column e recebe altura sem limite. `Expanded(child: ListView.builder(...))` entrega a ele a altura que sobra embaixo do título.",
+       "The **ListView** is the Column's direct child and gets unbounded height. `Expanded(child: ListView.builder(...))` gives it the height left under the title."),
+     [L("Quem quer ocupar toda a altura?", "What wants to fill all the height?"), L("O filho que rola.", "The child that scrolls.")],
+     porques={7: L("O item é um Text simples; o problema é a lista em volta dele.", "The item is a plain Text; the problem is the list around it."),
+              4: L("Um SizedBox de 8 px tem altura fixa e não incomoda ninguém.", "An 8 px SizedBox has a fixed height and bothers no one.")})],
   resumo=L("O nome comprido do pão faz a linha estourar no celular da Dona Lurdes.", "The loaf's long name makes the row overflow on Dona Lurdes's phone.")))
 
 JANELA_INI = r"""/// Classes de janela do Material 3, pela LARGURA da janela (dp).
@@ -665,11 +869,13 @@ M.append(missao("m02b", 2, L("A vitrine em cinco larguras", "The shop window at 
      L("As fronteiras são **inclusivas embaixo**: 600 já é média, 840 já é expandida, 1200 grande, 1600 extragrande. Nas colunas, `n` cartões e `n - 1` espaços precisam caber: `n * 240 + (n - 1) * 16 <= largura`, que dá `n = floor((largura + 16) / (240 + 16))`. Com 480 px, a conta ingênua (480 / 240 = 2) entrega dois cartões de 232 px: abaixo do mínimo. E toda regra de layout precisa de piso e teto: 0 colunas quebra o GridView, e 8 colunas num monitor viram tiras ilegíveis.",
        "The boundaries are **inclusive at the bottom**: 600 is already medium, 840 already expanded, 1200 large, 1600 extra-large. For columns, `n` cards and `n - 1` gaps must fit: `n * 240 + (n - 1) * 16 <= width`, which gives `n = floor((width + 16) / (240 + 16))`. At 480 px, the naive sum (480 / 240 = 2) yields two 232 px cards: below the minimum. And every layout rule needs a floor and a ceiling: 0 columns breaks the GridView, and 8 columns on a monitor become unreadable strips."),
      [L("Escreva a desigualdade: n cartões mais (n - 1) espaços cabem na largura. Isole n.", "Write the inequality: n cards plus (n - 1) gaps fit in the width. Solve for n."),
-      L("`((larguraConteudo + espaco) / (minCartao + espaco)).floor()`, depois limite entre 1 e maximo com dois if.", "`((larguraConteudo + espaco) / (minCartao + espaco)).floor()`, then clamp between 1 and maximo with two ifs.")]),
+      L("Some um espaço dos dois lados da desigualdade e ela vira n vezes (cartão + espaço). Depois do arredondamento para baixo, ainda faltam o piso e o teto que o enunciado pede.", "Add one gap to both sides of the inequality and it becomes n times (card + gap). After rounding down, the floor and ceiling the task asks for are still missing.")],
+     contexto=nota(L("`enum` é uma lista fechada de valores (`ClasseJanela.media`), e `.name` dá o nome como texto. `/` entre números dá `double`; `.floor()` arredonda para baixo e devolve `int`. Um `if` com `return` sai da função na hora.", "An `enum` is a closed list of values (`ClasseJanela.media`), and `.name` gives the name as text. `/` between numbers gives a `double`; `.floor()` rounds down and returns an `int`. An `if` with `return` leaves the function right away."),
+                   L("Dart que este exercício usa", "Dart this exercise uses"))),
    escolha(L("Por que o LayoutBuilder é mais confiável que o MediaQuery para decidir as colunas da vitrine?", "Why is LayoutBuilder more reliable than MediaQuery for deciding the shop window's columns?"),
      [(L("Porque mede o espaço que a vitrine recebeu, já descontando menu lateral e painéis vizinhos", "Because it measures the space the display received, already minus side rails and neighbouring panes"), True, L("Isso: o cartão divide a área dele, não a tela.", "Yes: the card shares its area, not the screen.")),
       (L("Porque o MediaQuery dá a largura em pixels físicos da tela, e o LayoutBuilder em pixels lógicos", "Because MediaQuery gives the width in the screen's physical pixels, and LayoutBuilder in logical pixels"), False, L("Os dois usam pixels lógicos; a diferença é janela inteira contra espaço do widget.", "Both use logical pixels; the difference is the whole window versus the widget's space.")),
-      (L("Porque o LayoutBuilder roda uma vez só, quando a tela abre, e por isso economiza bateria", "Because LayoutBuilder runs only once, when the screen opens, and so saves battery"), False, L("Ele roda de novo sempre que as restrições mudam (girar, abrir o dobrável).", "It runs again whenever the constraints change (rotating, unfolding)."))],
+      (L("Porque o LayoutBuilder só reconstrói ao girar a tela, e o MediaQuery a cada quadro desenhado", "Because LayoutBuilder only rebuilds on rotation, and MediaQuery on every frame drawn"), False, L("Ele roda de novo sempre que as restrições mudam (girar, abrir o dobrável).", "It runs again whenever the constraints change (rotating, unfolding)."))],
      L("**MediaQuery.sizeOf** responde “qual o tamanho da janela?”; **LayoutBuilder** responde “quanto espaço eu tenho aqui?”. Para um componente reaproveitável (a vitrine pode ir num painel de detalhe), a segunda pergunta é a certa. MediaQuery serve para decisões da tela inteira, como trocar a barra inferior pelo menu lateral.",
        "**MediaQuery.sizeOf** answers “how big is the window?”; **LayoutBuilder** answers “how much space do I have here?”. For a reusable component (the shop window may go in a detail pane), the second question is the right one. MediaQuery suits whole-screen decisions, like swapping the bottom bar for a side rail."),
      [L("O que o menu lateral faz com a área dos cartões?", "What does the side rail do to the cards' area?"),
@@ -695,7 +901,7 @@ M.append(missao("m02b", 2, L("A vitrine em cinco larguras", "The shop window at 
      L("**GridView.count(crossAxisCount: 2)** divide a largura em duas colunas iguais, seja qual for o celular, e `crossAxisSpacing`/`mainAxisSpacing` põem o respiro entre os cartões. Largura fixa (`SizedBox(width: 150)`) dentro de uma Row é a receita do estouro. O **tooltip com o nome** (“Adicionar Broa de milho”) é o que faz quatro botões iguais deixarem de ser quatro “botão” para o TalkBack. E repare no preço: centavos em `int` e formatação só na hora de mostrar. No app real, as colunas viriam da função **colunas** que você escreveu, dentro de um LayoutBuilder.",
        "**GridView.count(crossAxisCount: 2)** splits the width into two equal columns, whatever the phone, and `crossAxisSpacing`/`mainAxisSpacing` add breathing room between cards. A fixed width (`SizedBox(width: 150)`) inside a Row is the recipe for overflow. The **tooltip with the name** (“Adicionar Broa de milho”) is what turns four identical buttons from four “button”s into something TalkBack can tell apart. And note the price: cents as an `int` and formatting only at display time. In the real app, the columns would come from the **colunas** function you wrote, inside a LayoutBuilder."),
      [L("Troque a Row por uma grade e tire a largura fixa dos cartões.", "Swap the Row for a grid and remove the cards' fixed width."),
-      L("`GridView.count(crossAxisCount: 2, crossAxisSpacing: 12, mainAxisSpacing: 12, children: [...])` e `tooltip: 'Adicionar ${p.nome}'`.", "`GridView.count(crossAxisCount: 2, crossAxisSpacing: 12, mainAxisSpacing: 12, children: [...])` and `tooltip: 'Adicionar ${p.nome}'`.")]),
+      L("A grade pede o número de colunas e aceita espaço nos dois eixos. Para o rótulo, quatro botões iguais só ficam diferentes para o TalkBack se o texto de cada um usar o produto daquele cartão.", "The grid asks for the number of columns and takes spacing on both axes. For the label, four identical buttons only become distinct to TalkBack if each one's text uses that card's product.")]),
    escolha(L("O app abre num dobrável fechado (390 px) e a pessoa abre o aparelho (700 px) com o carrinho pela metade. O que precisa acontecer?", "The app opens on a folded foldable (390 px) and the person unfolds it (700 px) with the cart half-filled. What must happen?"),
      [(L("A vitrine passa para duas colunas e o carrinho fica igual, porque o estado não mora no layout", "The window moves to two columns and the cart stays put, because state doesn't live in the layout"), True, L("Isso: mudar de tamanho reconstrói o layout, não apaga o estado.", "Yes: changing size rebuilds the layout, it doesn't wipe the state.")),
       (L("O app guarda o carrinho em disco e reabre a tela, porque o Android recria a atividade ao dobrar", "The app saves the cart to disk and reopens the screen, because Android recreates the activity on unfolding"), False, L("O Flutter trata a mudança de tamanho sem recriar a tela; salvar em disco é para quando o sistema mata o app.", "Flutter handles resizing without recreating the screen; saving to disk is for when the system kills the app.")),
@@ -724,13 +930,30 @@ M.append(missao("m02b", 2, L("A vitrine em cinco larguras", "The shop window at 
       (L("Uma quebra extra em 1600 px que volta a mostrar uma coluna só, igual à vitrine do celular", "An extra break at 1600 px that goes back to a single column, like on the phone"), False, L("Uma coluna em 1920 px desperdiça a tela e estica as linhas de texto.", "One column at 1920 px wastes the screen and stretches lines of text.")),
       (L("Trocar GridView por ListView, porque grade não serve para telas tão largas", "Swapping GridView for ListView, because grids don't suit such wide screens"), False, L("Grade serve; o que falta é limitar quantas colunas e quão largo.", "Grids suit them; what's missing is limiting how many columns and how wide."))],
      L("Toda regra de layout responsivo precisa de piso e teto.", "Every responsive layout rule needs a floor and a ceiling."),
-     [L("O que a função colunas faz com 1920?", "What does the colunas function do with 1920?"), L("Máximo de 4 e conteúdo centralizado.", "A maximum of 4 and centred content.")])],
+     [L("O que a função colunas faz com 1920?", "What does the colunas function do with 1920?"), L("Máximo de 4 e conteúdo centralizado.", "A maximum of 4 and centred content.")]),
+   dart(L("O painel do posto precisa decidir se mostra lista e detalhe lado a lado. Escreva **doisPaineis(largura)** com a regra do Material 3.", "The health centre's panel must decide whether to show list and detail side by side. Write **doisPaineis(largura)** with the Material 3 rule."),
+     "/// true quando lista e detalhe cabem lado a lado (largura da janela em dp).\nbool doisPaineis(double largura) {\n  return largura > 600;\n}\n",
+     [teste(L("celular em pé, 412: um painel", "phone upright, 412: one pane"), "doisPaineis(412)", "false"),
+      teste(L("dobrável aberto, 700: ainda um", "unfolded foldable, 700: still one"), "doisPaineis(700)", "false"),
+      teste(L("exatamente 840: dois", "exactly 840: two"), "doisPaineis(840)", "true"),
+      teste(L("monitor, 1920: dois", "monitor, 1920: two"), "doisPaineis(1920)", "true")],
+     "/// true quando lista e detalhe cabem lado a lado (largura da janela em dp).\nbool doisPaineis(double largura) {\n  return largura >= 840;\n}\n",
+     L("Dois painéis começam na classe **expandida**, e a fronteira é inclusiva: **840 já conta**. Na média (600 a 839), cada painel ficaria com uns 300 px.",
+       "Two panes start at the **expanded** class, and the boundary is inclusive: **840 already counts**. At medium (600 to 839), each pane would get about 300 px."),
+     [L("Em que classe começa a lista e detalhe lado a lado?", "Which class does side-by-side list-detail start at?"), L("A fronteira entra ou fica de fora?", "Is the boundary in or out?")])],
   resumo=L("Quatro colunas no tablet com menu lateral deixam o preço de fora.", "Four columns on a tablet with a side rail leave the price out.")))
 
 CORES_INI = r"""/// As cores da marca da padaria que o ColorScheme não tem: o coral do pão e o vermelho do selo.
 /// No Flutter, isto é um ThemeExtension<CoresKora>: precisa de copyWith e de lerp,
 /// que o tema usa para animar a troca entre claro e escuro.
 /// Cores em ARGB: 0xAARRGGBB (alfa, vermelho, verde, azul), um byte para cada canal.
+
+/// Pronto para usar: o canal que começa no bit [desloc] (24 alfa, 16 vermelho, 8 verde, 0 azul), de 0 a 255.
+int canal(int cor, int desloc) => (cor >> desloc) & 0xFF;
+
+/// Pronto para usar: põe o valor [c] (0 a 255) no lugar do canal [desloc].
+int encaixar(int c, int desloc) => c << desloc;
+
 class CoresKora {
   final int pao;
   final int selo;
@@ -752,6 +975,13 @@ CORES_SOL = r"""/// As cores da marca da padaria que o ColorScheme não tem: o c
 /// No Flutter, isto é um ThemeExtension<CoresKora>: precisa de copyWith e de lerp,
 /// que o tema usa para animar a troca entre claro e escuro.
 /// Cores em ARGB: 0xAARRGGBB (alfa, vermelho, verde, azul), um byte para cada canal.
+
+/// Pronto para usar: o canal que começa no bit [desloc] (24 alfa, 16 vermelho, 8 verde, 0 azul), de 0 a 255.
+int canal(int cor, int desloc) => (cor >> desloc) & 0xFF;
+
+/// Pronto para usar: põe o valor [c] (0 a 255) no lugar do canal [desloc].
+int encaixar(int c, int desloc) => c << desloc;
+
 class CoresKora {
   final int pao;
   final int selo;
@@ -769,10 +999,9 @@ class CoresKora {
 int _misturar(int a, int b, double t) {
   var cor = 0;
   for (final desloc in [24, 16, 8, 0]) {
-    final ca = (a >> desloc) & 0xFF;
-    final cb = (b >> desloc) & 0xFF;
-    final c = (ca + (cb - ca) * t).round();
-    cor = cor | (c << desloc);
+    final ca = canal(a, desloc);
+    final cb = canal(b, desloc);
+    cor = cor | encaixar((ca + (cb - ca) * t).round(), desloc);
   }
   return cor;
 }
@@ -857,7 +1086,7 @@ M.append(missao("m02c", 2, L("Camadas, tema e movimento", "Layers, theme and mot
    escolha(L("A tela da padaria tem cabeçalho com foto, uma grade de destaques e a lista de 400 produtos, tudo numa rolagem só. O Pipo fez SingleChildScrollView com GridView e ListView dentro, ambos com shrinkWrap: true. Por que a abertura trava?", "The bakery screen has a photo header, a grid of highlights and a list of 400 products, all in one scroll. Pipo used a SingleChildScrollView with a GridView and a ListView inside, both with shrinkWrap: true. Why does opening it freeze?"),
      [(L("O shrinkWrap faz as listas construírem todos os itens; slivers constroem só o visível", "shrinkWrap makes the lists build every item; slivers build only what's visible"), True, L("Isso: slivers mantêm a construção preguiçosa numa rolagem só.", "Yes: slivers keep building lazy within a single scroll.")),
       (L("O SingleChildScrollView só aceita um filho, então a grade e a lista disputam o mesmo espaço", "SingleChildScrollView accepts only one child, so the grid and the list compete for the same space"), False, L("O filho único é uma Column com os dois; o problema é o shrinkWrap construir tudo.", "The single child is a Column holding both; the problem is shrinkWrap building everything.")),
-      (L("Duas rolagens aninhadas brigam pelo gesto, e o Flutter congela a tela até uma delas desistir", "Two nested scrolls fight over the gesture, and Flutter freezes the screen until one gives up"), False, L("Com física desligada não há briga de gesto; o custo está em construir 400 itens de uma vez.", "With physics disabled there's no gesture fight; the cost is building 400 items at once."))],
+      (L("Duas rolagens aninhadas disputam o gesto, e o Flutter resolve esse conflito de novo a cada quadro", "Two nested scrolls compete for the gesture, and Flutter resolves that conflict again on every frame"), False, L("Com física desligada não há briga de gesto; o custo está em construir 400 itens de uma vez.", "With physics disabled there's no gesture fight; the cost is building 400 items at once."))],
      L("**shrinkWrap: true** obriga a lista a medir todos os filhos para saber a própria altura: adeus construção preguiçosa. **CustomScrollView(slivers: [SliverAppBar(...), SliverGrid(...), SliverList.builder(...)])** dá uma rolagem só, com cada parte construindo sob demanda. Bônus: SliverAppBar com `pinned` e `expandedHeight` faz o cabeçalho que encolhe.",
        "**shrinkWrap: true** forces the list to measure every child to know its own height: goodbye lazy building. **CustomScrollView(slivers: [SliverAppBar(...), SliverGrid(...), SliverList.builder(...)])** gives a single scroll, with each part building on demand. Bonus: SliverAppBar with `pinned` and `expandedHeight` makes the shrinking header."),
      [L("O que o shrinkWrap precisa saber para dizer a altura da lista?", "What does shrinkWrap need to know to tell the list's height?"),
@@ -871,8 +1100,8 @@ M.append(missao("m02c", 2, L("Camadas, tema e movimento", "Layers, theme and mot
      [L("Qual cor muda no modo escuro e qual fica igual?", "Which colour changes in dark mode and which stays the same?"),
       L("Procure o número fixo no código.", "Look for the fixed number in the code.")],
      contexto=codigo("final cores = Theme.of(context).colorScheme;\n\nreturn Container(\n  color: const Color(0xFFFFFFFF),\n  padding: const EdgeInsets.all(12),\n  child: Text(\n    produto.nome,\n    style: TextStyle(color: cores.onSurface),\n  ),\n);", arquivo="lib/cartao_produto.dart")),
-   dart(L("A cor coral do pão e o vermelho do selo não são papéis do ColorScheme: vão num **ThemeExtension**. Ao trocar de claro para escuro, o tema anima chamando **lerp** com t de 0 a 1. O lerp do Pipo trata a cor ARGB como um número só e, no meio da animação, aparecem cores que não estão nem numa ponta nem na outra; e quebra quando o outro tema não tem a extensão (outra == null). Conserte **lerp** misturando **canal por canal**.",
-          "The bread's coral and the badge's red aren't ColorScheme roles: they go in a **ThemeExtension**. When switching from light to dark, the theme animates by calling **lerp** with t from 0 to 1. Pipo's lerp treats the ARGB colour as a single number and, midway through the animation, colours appear that are at neither end; and it crashes when the other theme lacks the extension (outra == null). Fix **lerp** by mixing **channel by channel**."),
+   dart(L("A cor coral do pão e o vermelho do selo não são papéis do ColorScheme: vão num **ThemeExtension**. Ao trocar de claro para escuro, o tema anima chamando **lerp** com t de 0 a 1. O lerp do Pipo trata a cor ARGB como um número só e, no meio da animação, aparecem cores que não estão nem numa ponta nem na outra; e quebra quando o outro tema não tem a extensão (outra == null). Conserte **lerp** misturando **canal por canal**: as funções **canal** e **encaixar** já estão prontas.",
+          "The bread's coral and the badge's red aren't ColorScheme roles: they go in a **ThemeExtension**. When switching from light to dark, the theme animates by calling **lerp** with t from 0 to 1. Pipo's lerp treats the ARGB colour as a single number and, midway through the animation, colours appear that are at neither end; and it crashes when the other theme lacks the extension (outra == null). Fix **lerp** by mixing **channel by channel**: the **canal** and **encaixar** functions are ready."),
      CORES_INI,
      [teste(L("de preto a verde, o meio não ganha azul", "from black to green, the midpoint gains no blue"), "hex(const CoresKora(pao: 0xFF000000, selo: 0xFF000000).lerp(const CoresKora(pao: 0xFF00FF00, selo: 0xFF000000), 0.5).pao)", "ff008000"),
       teste(L("no meio, cada canal fica no meio", "halfway, each channel is halfway"), "hex(const CoresKora(pao: 0xFF00C800, selo: 0xFF000000).lerp(const CoresKora(pao: 0xFFC80000, selo: 0xFF000000), 0.5).pao)", "ff646400"),
@@ -884,7 +1113,9 @@ M.append(missao("m02c", 2, L("Camadas, tema e movimento", "Layers, theme and mot
      L("Uma cor ARGB são **quatro números de 0 a 255** guardados lado a lado num int. Interpolar o int inteiro faz a fração de um canal vazar para o vizinho: de preto para verde, o meio do caminho vira `0xFF007F80`, com um azul que não existe em nenhuma ponta. Separe cada canal com `>>` e `& 0xFF`, misture e junte de volta com `<<` e `|`. É o que o `Color.lerp` do Flutter faz por você; num ThemeExtension de verdade, o lerp fica `pao: Color.lerp(pao, outra.pao, t)!`. E **lerp(null)** acontece de verdade quando um dos temas não registrou a extensão: devolver `this` evita a tela vermelha no meio da animação.",
        "An ARGB colour is **four numbers from 0 to 255** stored side by side in an int. Interpolating the whole int lets one channel's fraction leak into its neighbour: from black to green, the midpoint becomes `0xFF007F80`, with a blue found at neither end. Split each channel with `>>` and `& 0xFF`, mix, and join back with `<<` and `|`. That's what Flutter's `Color.lerp` does for you; in a real ThemeExtension, lerp becomes `pao: Color.lerp(pao, outra.pao, t)!`. And **lerp(null)** really happens when one of the themes didn't register the extension: returning `this` avoids the red screen mid-animation."),
      [L("Para cada deslocamento 24, 16, 8 e 0: pegue o canal de cada cor, misture, e encaixe de volta.", "For each shift 24, 16, 8 and 0: take each colour's channel, mix, and slot it back."),
-      L("`final ca = (a >> d) & 0xFF;` ... `cor = cor | ((ca + (cb - ca) * t).round() << d);` e `if (outra == null) return this;`.", "`final ca = (a >> d) & 0xFF;` ... `cor = cor | ((ca + (cb - ca) * t).round() << d);` and `if (outra == null) return this;`.")]),
+      L("A mistura de um canal é a mesma conta do lerp atual, só que com números de 0 a 255. Os quatro canais encaixados não se sobrepõem, então dá para juntá-los com o operador de bits “ou”. E pense no que devolver quando não existe a outra extensão.", "Mixing one channel is the same sum as the current lerp, just with numbers from 0 to 255. The four slotted channels don't overlap, so you can join them with the bitwise “or” operator. And think about what to return when the other extension doesn't exist.")],
+     contexto=nota(L("`for (final d in [24, 16, 8, 0]) { ... }` repete o bloco para cada valor. `|` junta bits (“ou” bit a bit). `.round()` arredonda um `double` para o `int` mais perto. `if (x == null) return this;` sai cedo.", "`for (final d in [24, 16, 8, 0]) { ... }` repeats the block for each value. `|` joins bits (bitwise “or”). `.round()` rounds a `double` to the nearest `int`. `if (x == null) return this;` returns early."),
+                   L("Dart que este exercício usa", "Dart this exercise uses"))),
    linha(L("O número do carrinho deveria deslizar quando muda, mas ele só troca, sem animar. Qual linha precisa mudar?", "The cart number should slide when it changes, but it just switches, with no animation. Which line needs to change?"),
      "AnimatedSwitcher(\n  duration: const Duration(milliseconds: 250),\n  transitionBuilder: (child, animacao) =>\n      ScaleTransition(scale: animacao, child: child),\n  child: Text(\n    '$quantidade',\n    style: Theme.of(context).textTheme.titleLarge,\n  ),\n)",
      5,
@@ -897,7 +1128,7 @@ M.append(missao("m02c", 2, L("Camadas, tema e movimento", "Layers, theme and mot
    tela(L("A faixa de promoção some pela metade com a letra da Dona Lurdes em 200%, e em 320 px o botão “Quero” é empurrado para fora. Conserte a **FaixaPromo**: nada de altura fixa em volta de texto, o texto quebra linha no espaço que sobra, e o ícone, que é só enfeite, não precisa ser lido pelo TalkBack.",
           "The promotion strip gets cut in half with Dona Lurdes's text at 200%, and at 320 px the “Quero” button is pushed off screen. Fix **FaixaPromo**: no fixed height around text, the text wraps in the space left over, and the icon, which is just decoration, doesn't need to be read by TalkBack."),
      PROMO_INI, "FaixaPromo",
-     [{"tipo": "nao_existe", "filtro": {"w": "SizedBox", "height": 48}, "rotulo": L("Nenhuma altura fixa de 48 px em volta do texto.", "No fixed 48 px height around the text.")},
+     [{"tipo": "texto_sem_altura_fixa"},
       {"tipo": "existe", "filtro": {"w": "Expanded"}, "rotulo": L("O texto recebe a largura que sobra (Expanded).", "The text gets the remaining width (Expanded).")},
       {"tipo": "existe", "filtro": {"w": "ExcludeSemantics"}, "rotulo": L("O ícone decorativo fica fora do leitor de tela.", "The decorative icon is kept out of the screen reader.")},
       {"tipo": "sem_estouro", "larguras": [320, 412]},
@@ -906,7 +1137,7 @@ M.append(missao("m02c", 2, L("Camadas, tema e movimento", "Layers, theme and mot
      L("Com a letra em 200%, o texto precisa de **duas ou três linhas**, e uma `SizedBox(height: 48)` corta tudo que passa disso. Quem tem texto dentro **não tem altura fixa**: dê padding e deixe a altura vir do conteúdo. O **Expanded** faz o texto quebrar dentro da sobra em vez de empurrar o botão. E **ExcludeSemantics** tira o ícone decorativo da leitura: o TalkBack lê a frase e o botão “Quero”, sem um “imagem” no meio.",
        "With text at 200%, the text needs **two or three lines**, and a `SizedBox(height: 48)` cuts off anything beyond that. Anything holding text **has no fixed height**: give it padding and let the height come from the content. **Expanded** makes the text wrap within the leftover instead of pushing the button. And **ExcludeSemantics** removes the decorative icon from reading: TalkBack reads the sentence and the “Quero” button, without an “image” in between."),
      [L("O que acontece com uma caixa de 48 px quando o texto dobra de tamanho?", "What happens to a 48 px box when the text doubles in size?"),
-      L("Troque a SizedBox por Padding, ponha o Text num Expanded e o ícone num ExcludeSemantics.", "Swap the SizedBox for Padding, put the Text in an Expanded and the icon in an ExcludeSemantics.")]),
+      L("Três consertos: a altura passa a vir do conteúdo (com um respiro em volta), o texto ganha um limite de largura dentro da Row, e existe um widget que esconde um pedaço da árvore do leitor de tela.", "Three fixes: the height comes from the content (with breathing room around it), the text gets a width limit inside the Row, and there's a widget that hides part of the tree from the screen reader.")]),
    multipla(L("No DevTools, em modo profile no Moto E, a lista da padaria passa de 16 ms por quadro ao rolar. Quais mudanças atacam a causa?", "In DevTools, in profile mode on the Moto E, the bakery list goes over 16 ms per frame while scrolling. Which changes address the cause?"),
      [(L("Ordenar os 400 produtos uma vez ao carregar, e não dentro do build de cada item", "Sort the 400 products once on load, not inside each item's build"), True),
       (L("Marcar como const os widgets que nunca mudam, para o Flutter pular a reconstrução deles", "Mark widgets that never change as const, so Flutter skips rebuilding them"), True),
@@ -937,5 +1168,13 @@ M.append(missao("m02c", 2, L("Camadas, tema e movimento", "Layers, theme and mot
       (L("Um Stack com a foto embaixo e uma AppBar transparente em cima, num Positioned no topo", "A Stack with the photo underneath and a transparent AppBar on top, in a Positioned at the top"), False, L("Fica em camadas, mas não encolhe com a rolagem.", "It's layered, but it doesn't shrink with the scroll.")),
       (L("Um AnimatedContainer cuja altura cai de 200 para 56 quando a lista sai do topo", "An AnimatedContainer whose height drops from 200 to 56 when the list leaves the top"), False, L("Anima de uma vez, não acompanha o dedo, e exige ouvir a rolagem à mão.", "It animates all at once, doesn't follow the finger, and requires listening to the scroll by hand."))],
      L("Cabeçalho que acompanha a rolagem é trabalho de sliver.", "A header that follows the scroll is a sliver's job."),
-     [L("Quem sabe quanto a pessoa já rolou?", "What knows how far the person has scrolled?"), L("O cabeçalho precisa fazer parte da rolagem.", "The header must be part of the scroll.")])],
+     [L("Quem sabe quanto a pessoa já rolou?", "What knows how far the person has scrolled?"), L("O cabeçalho precisa fazer parte da rolagem.", "The header must be part of the scroll.")]),
+   linha(L("O cartão do produto passa a mostrar a descrição ao ser tocado. Com a letra em 200%, a descrição fica cortada. Qual linha causa o corte?", "The product card now shows the description when tapped. With text at 200%, the description gets cut off. Which line causes the cut?"),
+     "AnimatedContainer(\n  duration: const Duration(milliseconds: 200),\n  height: aberto ? 160 : 96,\n  padding: const EdgeInsets.all(12),\n  child: Column(\n    crossAxisAlignment: CrossAxisAlignment.start,\n    children: [\n      Text(produto.nome),\n      if (aberto) Text(produto.descricao),\n    ],\n  ),\n)",
+     3,
+     L("A **altura fixa** (160 ou 96) não acompanha o texto: com letra maior, a descrição precisa de mais linhas e fica cortada. Tire a altura e anime com **AnimatedSize** em volta da Column, para a altura vir do conteúdo.",
+       "The **fixed height** (160 or 96) doesn't follow the text: with larger text, the description needs more lines and gets cut. Drop the height and animate with **AnimatedSize** around the Column, so the height comes from the content."),
+     [L("Qual linha decide o tamanho da caixa?", "Which line decides the box's size?"), L("Um número fixo não sabe o tamanho da letra.", "A fixed number doesn't know the text size.")],
+     porques={9: L("Mostrar a descrição só quando aberto está certo; o problema é a caixa em volta.", "Showing the description only when open is right; the problem is the box around it."),
+              2: L("200 ms é uma duração razoável.", "200 ms is a reasonable duration.")})],
   resumo=L("O Pipo quer selo, cabeçalho que encolhe, modo escuro e animação, tudo liso no Moto E.", "Pipo wants a badge, a shrinking header, dark mode and animation, all smooth on the Moto E.")))

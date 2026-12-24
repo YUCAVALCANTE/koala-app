@@ -2,7 +2,7 @@
 que um app de verdade é construído: modelos, regras de preço, ViewModel, envio de pedidos com rede ruim, cadastro,
 tela inicial e testes. Cada tarefa é Dart conferido por comportamento (70 pontos); no fim, três decisões defendidas
 sobre os limites do que foi montado (30 pontos). Aprovação a partir de 70."""
-from conteudo import L, nota, tabela, codigo, dart, tela, teste
+from conteudo import L, nota, tabela, codigo, dart, tela, teste, regra_codigo
 
 
 def op(t, p, porque):
@@ -74,8 +74,8 @@ class Produto {
       );
 
   @override
-  bool operator ==(Object outro) =>
-      outro is Produto && outro.id == id && outro.nome == nome && outro.precoCentavos == precoCentavos;
+  bool operator ==(Object other) =>
+      other is Produto && other.id == id && other.nome == nome && other.precoCentavos == precoCentavos;
 
   @override
   int get hashCode => Object.hash(id, nome, precoCentavos);
@@ -142,10 +142,15 @@ T1 = tarefa(L("Modelos que recusam JSON ruim", "Models that refuse bad JSON"), 1
       "and == with hashCode lets the Set and the cart recognise the same product."),
     [L("Comece por um switch (j) { {'id': String id, ...} when ... => Produto(...), _ => throw FormatException('...') }.",
        "Start with switch (j) { {'id': String id, ...} when ... => Produto(...), _ => throw FormatException('...') }."),
-     L("Para a data, DateTime.tryParse devolve null em vez de lançar; se vier null, lance FormatException. "
-       "No hashCode, use Object.hash(id, nome, precoCentavos).",
-       "For the date, DateTime.tryParse returns null instead of throwing; if it's null, throw FormatException. "
-       "In hashCode, use Object.hash(id, nome, precoCentavos).")],
+     L("Pense no que o tipo sozinho não garante: um int pode ser negativo, uma String pode ter só espaços, e um texto pode "
+       "não ser data. Cada um desses casos precisa cair no mesmo FormatException. E dois objetos com os mesmos campos só "
+       "contam como iguais num Set se == e hashCode concordarem.",
+       "Think about what the type alone doesn't guarantee: an int can be negative, a String can be only spaces, and a text may "
+       "not be a date. Each of those cases has to end in the same FormatException. And two objects with the same fields only "
+       "count as equal in a Set if == and hashCode agree.")],
+    exige=[regra_codigo(r"switch\s*\(\s*j\s*\)|if\s*\(\s*j\s+case", "Lê o JSON com padrões (switch (j) ou if (j case ...)).", "Reads the JSON with patterns (switch (j) or if (j case ...))."),
+           regra_codigo(r"Object\.hash\(|\^", "hashCode combina os campos.", "hashCode combines the fields.")],
+    proibe=[regra_codigo(r"\bas\s+(int|String|double|num)\b", "Sem conversão forçada com as (é ela que vira TypeError).", "No forced cast with as (that is what becomes a TypeError).")],
 ))
 
 # ---------------------------------------------------------------- 2. carrinho
@@ -300,10 +305,12 @@ T2 = tarefa(L("Carrinho e regras de preço", "Cart and pricing rules"), 10, dart
       "delivery again, the case behind the complaint."),
     [L("Troque o construtor por const Carrinho([this.itens = const []]) e faça cada método devolver Carrinho([...]).",
        "Change the constructor to const Carrinho([this.itens = const []]) and make every method return Carrinho([...])."),
-     L("Em total, calcule comDesconto = subtotal - desconto(cupom) e só então decida o frete sobre comDesconto; "
-       "lembre do carrinho vazio.",
-       "In total, work out comDesconto = subtotal - desconto(cupom) and only then decide delivery on comDesconto; "
-       "remember the empty cart.")],
+     L("Siga o caso da reclamação na mão: 5500 com 10% de desconto. Em que valor o frete deve ser decidido, antes ou depois "
+       "do desconto? E arredondar com inteiros pede somar meia unidade antes de dividir.",
+       "Follow the complaint case by hand: 5500 with a 10% discount. On which value should delivery be decided, before or after "
+       "the discount? And rounding with integers means adding half a unit before dividing.")],
+    proibe=[regra_codigo(r"\bdouble\b|\.round\(|\.toDouble\(|(?<!~)/\s*\d", "Dinheiro só com inteiros: sem double, / ou round.", "Money with integers only: no double, / or round."),
+            regra_codigo(r"itens\.(add|remove|removeWhere|clear|insert)\(", "O Carrinho não muda a lista: cada operação devolve um Carrinho novo.", "The Carrinho doesn't change the list: every operation returns a new Carrinho.")],
 ))
 
 # ---------------------------------------------------------------- 3. view model
@@ -506,10 +513,11 @@ T3 = tarefa(L("ViewModel da tela de horários", "View model for the timetable sc
       "if (!mounted): a response that arrives late is ignored."),
     [L("Crie um campo Future<void>? _emAndamento e faça carregar devolver _emAndamento ??= _buscar().whenComplete(() => _emAndamento = null).",
        "Create a Future<void>? _emAndamento field and make carregar return _emAndamento ??= _buscar().whenComplete(() => _emAndamento = null)."),
-     L("Use um método _mudar(novo) que sai sem fazer nada se descartado for true, e chame-o com Carregando() no começo "
-       "e com o resultado no fim; ordene com sort((a, b) => a.saida.compareTo(b.saida)).",
-       "Use a _mudar(novo) method that returns doing nothing if descartado is true, and call it with Carregando() at the start "
-       "and with the result at the end; sort with sort((a, b) => a.saida.compareTo(b.saida)).")],
+     L("Liste os momentos em que o estado muda (começo, resultado) e pergunte em cada um: a tela ainda existe? Avisar "
+       "depois do dispose é o mesmo erro do setState sem mounted. A mensagem do morador não pode carregar o texto da exceção.",
+       "List the moments when the state changes (start, result) and ask at each one: does the screen still exist? Notifying "
+       "after dispose is the same mistake as setState without mounted. The residents' message must not carry the exception text.")],
+    exige=[regra_codigo(r"descartado", "Confere se a ViewModel já foi descartada antes de avisar.", "Checks whether the view model was disposed before notifying.")],
 ))
 
 # ---------------------------------------------------------------- 4. envio de pedidos
@@ -728,10 +736,11 @@ T4 = tarefa(L("Pedido que não duplica nem se perde", "An order that neither dup
       "and the resend keeps the order of the queue and stops when the network disappears again, losing and duplicating nothing."),
     [L("Separe os casos com on SemRede { ... } e on ApiException catch (e) { ... }; a chave é calculada uma vez, antes do laço.",
        "Separate the cases with on SemRede { ... } and on ApiException catch (e) { ... }; the key is computed once, before the loop."),
-     L("Tenha um _tentar(p) que só devolve o resultado, e deixe enviar decidir se entra na fila (conferindo o id). "
-       "Em reenviarFila, use while (fila.isNotEmpty) com fila.first e removeAt(0), e saia no primeiro NaFila.",
-       "Have a _tentar(p) that only returns the result, and let enviar decide whether it joins the queue (checking the id). "
-       "In reenviarFila, use while (fila.isNotEmpty) with fila.first and removeAt(0), and stop at the first NaFila.")],
+     L("Separe tentar de decidir: uma parte só tenta e diz o que aconteceu; outra decide se o pedido vai para a fila. "
+       "Ao reenviar, pense no que acontece com a ordem e com a lista se você tirar itens dela enquanto percorre com for.",
+       "Separate trying from deciding: one part only tries and says what happened; another decides whether the order joins the queue. "
+       "When resending, think about what happens to the order and the list if you remove items while looping with for.")],
+    proibe=[regra_codigo(r"chave:\s*'pedido-\$\{p\.id\}-", "A chave não depende da tentativa.", "The key doesn't depend on the attempt.")],
 ))
 
 # ---------------------------------------------------------------- 5. cadastro
@@ -837,18 +846,39 @@ T5 = tarefa(L("Cadastro do posto de saúde", "Health centre sign-up"), 10, dart(
       "Validating here doesn't replace server validation: it saves the person from a typo before they wait for the response."),
     [L("Para o verificador: soma de d[i] * (n + 1 - i) para i de 0 até n - 1, com n = 9 e depois n = 10; o dígito é soma * 10 % 11, e 10 vira 0.",
        "For the check digit: sum d[i] * (n + 1 - i) for i from 0 to n - 1, with n = 9 and then n = 10; the digit is sum * 10 % 11, and 10 becomes 0."),
-     L("Na máscara, depois do DDD o hífen vem após 5 dígitos quando o número tem 9, e após 4 nos outros casos; até 4 dígitos, ainda sem hífen.",
-       "In the mask, after the area code the hyphen comes after 5 digits when the number has 9, and after 4 otherwise; up to 4 digits, no hyphen yet.")],
+     L("A máscara não lembra do texto anterior: ela olha só para os dígitos de agora. Escreva à mão o resultado para 1, 2, 3, "
+       "6, 10 e 11 dígitos e veja onde entram o parêntese, o espaço e o hífen.",
+       "The mask doesn't remember the previous text: it only looks at the current digits. Write down by hand the result for 1, 2, 3, "
+       "6, 10 and 11 digits and see where the bracket, the space and the hyphen go.")],
 ))
 
 # ---------------------------------------------------------------- 6. tela inicial
-TELA_INI = """// lib/telas/inicio.dart
+TELA_INI = r"""// lib/telas/inicio.dart
 import 'package:material_ui/material_ui.dart';
 
 final saidas = [for (var i = 0; i < 180; i++) '${5 + i ~/ 12}:${(i % 12 * 5).toString().padLeft(2, '0')}'];
+const padaria = ['Pão francês (6) · R\$ 7,50', 'Bolo de fubá · R\$ 12,90', 'Pão de queijo (10) · R\$ 11,00'];
+const farmacia = ['Dipirona 500 mg · R\$ 15,45', 'Soro fisiológico · R\$ 6,90'];
 
-class InicioKora extends StatelessWidget {
+class InicioKora extends StatefulWidget {
   const InicioKora({super.key});
+
+  @override
+  State<InicioKora> createState() => _InicioKoraState();
+}
+
+class _InicioKoraState extends State<InicioKora> {
+  String servico = 'Padaria';
+
+  List<String> get itens {
+    if (servico == 'Farmácia') return farmacia;
+    if (servico == 'Ônibus 110') return [for (final s in saidas) 'Linha 110, saída às $s'];
+    return padaria;
+  }
+
+  void escolher(String s) {
+    servico = s;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -868,13 +898,12 @@ class InicioKora extends StatelessWidget {
             ]),
           ),
           Row(children: [
-            FilledButton(onPressed: () {}, child: const Text('Padaria')),
-            FilledButton(onPressed: () {}, child: const Text('Farmácia')),
-            FilledButton(onPressed: () {}, child: const Text('Ônibus 110')),
+            for (final s in ['Padaria', 'Farmácia', 'Ônibus 110'])
+              FilledButton(onPressed: () => escolher(s), child: Text(s)),
           ]),
+          Text('Agora: $servico'),
           ListView(children: [
-            for (final s in saidas)
-              ListTile(leading: const Icon(Icons.directions_bus), title: Text('Linha 110, saída às $s')),
+            for (final t in itens) ListTile(title: Text(t)),
           ]),
         ],
       ),
@@ -883,21 +912,41 @@ class InicioKora extends StatelessWidget {
 }
 """
 
-TELA_SOL = """// lib/telas/inicio.dart
+TELA_SOL = r"""// lib/telas/inicio.dart
 import 'package:material_ui/material_ui.dart';
 
 final saidas = [for (var i = 0; i < 180; i++) '${5 + i ~/ 12}:${(i % 12 * 5).toString().padLeft(2, '0')}'];
+const padaria = ['Pão francês (6) · R\$ 7,50', 'Bolo de fubá · R\$ 12,90', 'Pão de queijo (10) · R\$ 11,00'];
+const farmacia = ['Dipirona 500 mg · R\$ 15,45', 'Soro fisiológico · R\$ 6,90'];
 
-class InicioKora extends StatelessWidget {
+class InicioKora extends StatefulWidget {
   const InicioKora({super.key});
 
   @override
+  State<InicioKora> createState() => _InicioKoraState();
+}
+
+class _InicioKoraState extends State<InicioKora> {
+  String servico = 'Padaria';
+
+  List<String> get itens {
+    if (servico == 'Farmácia') return farmacia;
+    if (servico == 'Ônibus 110') return [for (final s in saidas) 'Linha 110, saída às $s'];
+    return padaria;
+  }
+
+  void escolher(String s) {
+    setState(() => servico = s);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final lista = itens;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Serviços de Kora', maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
-          IconButton(icon: const Icon(Icons.refresh), tooltip: 'Atualizar horários', onPressed: () {}),
+          IconButton(icon: const Icon(Icons.refresh), tooltip: 'Atualizar', onPressed: () {}),
         ],
       ),
       body: Column(
@@ -919,24 +968,16 @@ class InicioKora extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                FilledButton(onPressed: () {}, child: const Text('Padaria')),
-                FilledButton(onPressed: () {}, child: const Text('Farmácia')),
-                FilledButton(onPressed: () {}, child: const Text('Ônibus 110')),
-              ],
-            ),
+            child: Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final s in ['Padaria', 'Farmácia', 'Ônibus 110'])
+                FilledButton(onPressed: () => escolher(s), child: Text(s)),
+            ]),
           ),
-          const SizedBox(height: 8),
+          Padding(padding: const EdgeInsets.all(16), child: Text('Agora: $servico')),
           Expanded(
             child: ListView.builder(
-              itemCount: saidas.length,
-              itemBuilder: (context, i) => ListTile(
-                leading: const Icon(Icons.directions_bus),
-                title: Text('Linha 110, saída às ${saidas[i]}', maxLines: 2, overflow: TextOverflow.ellipsis),
-              ),
+              itemCount: lista.length,
+              itemBuilder: (context, i) => ListTile(title: Text(lista[i], maxLines: 2, overflow: TextOverflow.ellipsis)),
             ),
           ),
         ],
@@ -947,107 +988,310 @@ class InicioKora extends StatelessWidget {
 """
 
 T6 = tarefa(L("Tela inicial que cabe em qualquer celular", "A home screen that fits any phone"), 10, tela(
-    L("Sexta peça: a tela inicial. No celular de 320 px da Dona Lurdes, com letra em 200%, a saudação e os três botões "
-      "estouram, a lista das 180 saídas do dia monta tudo de uma vez (e nem rola, porque está numa Column sem limite) e o "
-      "botão de atualizar não diz nada ao leitor de tela. Arrume a tela sem tirar nenhum serviço nem a saudação.",
-      "Sixth piece: the home screen. On Dona Lurdes's 320 px phone, with text at 200%, the greeting and the three buttons "
-      "overflow, the list of the day's 180 departures builds everything at once (and doesn't even scroll, because it sits in an "
-      "unbounded Column) and the refresh button says nothing to the screen reader. Fix the screen without removing any service "
-      "or the greeting."),
+    L("Sexta peça: a tela inicial. Os botões trocam o serviço mostrado na lista, mas no teste da Dona Lurdes tocar em "
+      "\"Ônibus 110\" não muda nada. No celular de 320 px dela, com letra em 200%, a saudação e os três botões estouram, a lista "
+      "das 180 saídas monta tudo de uma vez (e nem rola, porque está numa Column sem limite) e o botão de atualizar não diz "
+      "nada ao leitor de tela. Arrume a tela sem tirar nenhum serviço nem a saudação. O jogo toca em \"Ônibus 110\" antes de conferir.",
+      "Sixth piece: the home screen. The buttons switch the service shown in the list, but in Dona Lurdes's test tapping "
+      "\"Ônibus 110\" changes nothing. On her 320 px phone, with text at 200%, the greeting and the three buttons overflow, the "
+      "list of 180 departures builds everything at once (and doesn't even scroll, because it sits in an unbounded Column) and the "
+      "refresh button says nothing to the screen reader. Fix the screen without removing any service or the greeting. The game "
+      "taps \"Ônibus 110\" before checking."),
     TELA_INI, "InicioKora",
     [
+        {"tipo": "textos", "textos": ["Agora: Ônibus 110", "Linha 110, saída às 5:00"],
+         "rotulo": L("Depois do toque em Ônibus 110, a lista mostra as saídas.", "After tapping Ônibus 110, the list shows the departures.")},
         {"tipo": "sem_estouro", "larguras": [320, 412], "escala": 1},
         {"tipo": "sem_estouro", "larguras": [320, 412], "escala": 2},
         {"tipo": "rola"},
         {"tipo": "existe", "filtro": {"w": "ListView", "builder": True},
-         "rotulo": L("A lista de saídas usa ListView.builder.", "The departures list uses ListView.builder.")},
+         "rotulo": L("A lista usa ListView.builder.", "The list uses ListView.builder.")},
         {"tipo": "construidos_max", "max": 20},
         {"tipo": "rotulos"},
-        {"tipo": "textos", "textos": ["Bom dia, Dona Lurdes", "Padaria", "Farmácia", "Ônibus 110", "Linha 110"]},
+        {"tipo": "textos", "textos": ["Bom dia, Dona Lurdes", "Padaria", "Farmácia", "Ônibus 110"]},
     ],
     TELA_SOL,
-    L("Na Row, o texto pede a largura inteira da frase; dentro de Expanded ele recebe só o que sobra e quebra linha. Três "
-      "botões lado a lado não cabem em 320 px com letra grande, e Wrap os leva para a linha de baixo em vez de estourar. "
-      "ListView dentro de Column precisa de Expanded para ganhar altura, e ListView.builder só constrói as saídas que "
-      "aparecem. O tooltip vira o rótulo do botão de ícone, e o avatar decorativo sai da árvore de acessibilidade.",
-      "In a Row, the text asks for the full width of the sentence; inside Expanded it gets only what's left and wraps. Three "
-      "buttons side by side don't fit in 320 px with large text, and Wrap moves them to the next line instead of overflowing. "
-      "A ListView inside a Column needs Expanded to get a height, and ListView.builder builds only the departures on screen. "
-      "The tooltip becomes the icon button's label, and the decorative avatar leaves the accessibility tree."),
-    [L("Comece pela lista: Expanded(child: ListView.builder(itemCount: saidas.length, itemBuilder: (context, i) => ...)).",
-       "Start with the list: Expanded(child: ListView.builder(itemCount: saidas.length, itemBuilder: (context, i) => ...))."),
-     L("A saudação vai num Expanded com maxLines; os botões vão num Wrap(spacing: 8, runSpacing: 8); o IconButton ganha tooltip.",
-       "The greeting goes in an Expanded with maxLines; the buttons go in a Wrap(spacing: 8, runSpacing: 8); the IconButton gets a tooltip.")],
+    L("Mudar o campo do State não redesenha nada: o Flutter só reconstrói quem chamou setState, por isso o toque parecia "
+      "não funcionar. Na Row, o texto pede a largura inteira da frase; dentro de Expanded ele recebe só o que sobra e quebra "
+      "linha. Três botões lado a lado não cabem em 320 px com letra grande, e Wrap os leva para a linha de baixo em vez de "
+      "estourar. ListView dentro de Column precisa de Expanded para ganhar altura, e ListView.builder só constrói as saídas "
+      "que aparecem. O tooltip vira o rótulo do botão de ícone, e o avatar decorativo sai da árvore de acessibilidade.",
+      "Changing the State field redraws nothing: Flutter only rebuilds whoever called setState, which is why the tap seemed "
+      "not to work. In a Row, the text asks for the full width of the sentence; inside Expanded it gets only what's left and "
+      "wraps. Three buttons side by side don't fit in 320 px with large text, and Wrap moves them to the next line instead of "
+      "overflowing. A ListView inside a Column needs Expanded to get a height, and ListView.builder builds only the departures "
+      "on screen. The tooltip becomes the icon button's label, and the decorative avatar leaves the accessibility tree."),
+    [L("Comece pelo toque: o que avisa o Flutter de que o State mudou e a tela precisa ser desenhada de novo?",
+       "Start with the tap: what tells Flutter that the State changed and the screen must be drawn again?"),
+     L("Depois, pense em quanto espaço cada filho recebe: numa Row, um texto sem limite pede a frase inteira; numa Column, "
+       "uma lista sem limite pede altura infinita. Quem divide o espaço que sobra? E quem deixa os botões descerem de linha?",
+       "Then think about how much space each child gets: in a Row, an unbounded text asks for the whole sentence; in a Column, "
+       "an unbounded list asks for infinite height. Who splits the leftover space? And who lets the buttons drop to the next line?")],
+    toques=["Ônibus 110"],
+    exige=[regra_codigo(r"setState\s*\(", "A troca de serviço passa por setState.", "Switching the service goes through setState.")],
 ))
 
 # ---------------------------------------------------------------- 7. testes escritos pela pessoa
-TESTES_APOIO = """
-// ---------- versões do frete que o jogo usa para conferir os seus testes (não precisa mexer) ----------
-int freteCerto(int s) => s == 0 ? 0 : (s >= 5000 ? 0 : 590);
-int freteOutraForma(int s) => s > 0 && s < 5000 ? 590 : 0;
-int freteBorda(int s) => s == 0 ? 0 : (s > 5000 ? 0 : 590);
-int freteVazio(int s) => s >= 5000 ? 0 : 590;
-int freteReais(int s) => s == 0 ? 0 : (s >= 50 ? 0 : 590);
-int freteNegativo(int s) => s <= 0 ? 0 : (s >= 5000 ? -590 : 590);
+TESTES_APOIO = r"""
+
+// ---------- versões do contador que o jogo usa para conferir os seus testes (não precisa mexer) ----------
+String reais(int c) => 'R\$ ${c ~/ 100},${(c % 100).toString().padLeft(2, '0')}';
+
+String rotulo(int n, int preco) {
+  if (n == 0) return 'Carrinho vazio';
+  final nome = n == 1 ? 'pão' : 'pães';
+  return '$n $nome · ${reais(n * preco)}';
+}
+
+/// A versão certa.
+class ContadorPao extends StatefulWidget {
+  const ContadorPao({super.key});
+  @override
+  State<ContadorPao> createState() => _ContadorPaoState();
+}
+
+class _ContadorPaoState extends State<ContadorPao> {
+  int n = 0;
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        Text(rotulo(n, 750)),
+        IconButton(icon: const Icon(Icons.add), tooltip: 'Adicionar pão', onPressed: () => setState(() {
+              if (n < 20) n++;
+            })),
+        IconButton(icon: const Icon(Icons.remove), tooltip: 'Tirar pão', onPressed: n > 0 ? () => setState(() => n--) : null),
+      ]);
+}
+
+/// Outra versão certa, escrita de outro jeito (guarda os preços, conta pelo tamanho da lista).
+class ContadorPaoLista extends StatefulWidget {
+  const ContadorPaoLista({super.key});
+  @override
+  State<ContadorPaoLista> createState() => _ContadorPaoListaState();
+}
+
+class _ContadorPaoListaState extends State<ContadorPaoLista> {
+  final precos = <int>[];
+  String get texto {
+    if (precos.isEmpty) return 'Carrinho vazio';
+    final total = precos.fold(0, (s, p) => s + p);
+    return '${precos.length} ${precos.length == 1 ? 'pão' : 'pães'} · ${reais(total)}';
+  }
+
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        IconButton(icon: const Icon(Icons.remove), tooltip: 'Tirar pão', onPressed: precos.isEmpty ? null : () => setState(() => precos.removeLast())),
+        Expanded(child: Text(texto)),
+        IconButton(icon: const Icon(Icons.add), tooltip: 'Adicionar pão', onPressed: () {
+          if (precos.length < 20) setState(() => precos.add(750));
+        }),
+      ]);
+}
+
+/// Defeito: soma sem setState (a tela não muda).
+class ContadorSemSetState extends StatefulWidget {
+  const ContadorSemSetState({super.key});
+  @override
+  State<ContadorSemSetState> createState() => _ContadorSemSetStateState();
+}
+
+class _ContadorSemSetStateState extends State<ContadorSemSetState> {
+  int n = 0;
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        Text(rotulo(n, 750)),
+        IconButton(icon: const Icon(Icons.add), tooltip: 'Adicionar pão', onPressed: () {
+          if (n < 20) n++;
+        }),
+        IconButton(icon: const Icon(Icons.remove), tooltip: 'Tirar pão', onPressed: n > 0 ? () => setState(() => n--) : null),
+      ]);
+}
+
+/// Defeito: preço em reais tratado como centavos (75 em vez de 750).
+class ContadorPrecoErrado extends StatefulWidget {
+  const ContadorPrecoErrado({super.key});
+  @override
+  State<ContadorPrecoErrado> createState() => _ContadorPrecoErradoState();
+}
+
+class _ContadorPrecoErradoState extends State<ContadorPrecoErrado> {
+  int n = 0;
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        Text(rotulo(n, 75)),
+        IconButton(icon: const Icon(Icons.add), tooltip: 'Adicionar pão', onPressed: () => setState(() {
+              if (n < 20) n++;
+            })),
+        IconButton(icon: const Icon(Icons.remove), tooltip: 'Tirar pão', onPressed: n > 0 ? () => setState(() => n--) : null),
+      ]);
+}
+
+/// Defeito: sempre no plural ("1 pães").
+class ContadorPlural extends StatefulWidget {
+  const ContadorPlural({super.key});
+  @override
+  State<ContadorPlural> createState() => _ContadorPluralState();
+}
+
+class _ContadorPluralState extends State<ContadorPlural> {
+  int n = 0;
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        Text(n == 0 ? 'Carrinho vazio' : '$n pães · ${reais(n * 750)}'),
+        IconButton(icon: const Icon(Icons.add), tooltip: 'Adicionar pão', onPressed: () => setState(() {
+              if (n < 20) n++;
+            })),
+        IconButton(icon: const Icon(Icons.remove), tooltip: 'Tirar pão', onPressed: n > 0 ? () => setState(() => n--) : null),
+      ]);
+}
+
+/// Defeito: passa do limite de 20.
+class ContadorSemLimite extends StatefulWidget {
+  const ContadorSemLimite({super.key});
+  @override
+  State<ContadorSemLimite> createState() => _ContadorSemLimiteState();
+}
+
+class _ContadorSemLimiteState extends State<ContadorSemLimite> {
+  int n = 0;
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        Text(rotulo(n, 750)),
+        IconButton(icon: const Icon(Icons.add), tooltip: 'Adicionar pão', onPressed: () => setState(() => n++)),
+        IconButton(icon: const Icon(Icons.remove), tooltip: 'Tirar pão', onPressed: n > 0 ? () => setState(() => n--) : null),
+      ]);
+}
+
+/// Defeito: depois de tirar tudo, mostra "0 pães · R$ 0,00" em vez de "Carrinho vazio".
+class ContadorNaoEsvazia extends StatefulWidget {
+  const ContadorNaoEsvazia({super.key});
+  @override
+  State<ContadorNaoEsvazia> createState() => _ContadorNaoEsvaziaState();
+}
+
+class _ContadorNaoEsvaziaState extends State<ContadorNaoEsvazia> {
+  int n = 0;
+  bool mexeu = false;
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        Text(n == 0 && !mexeu ? 'Carrinho vazio' : '$n ${n == 1 ? 'pão' : 'pães'} · ${reais(n * 750)}'),
+        IconButton(icon: const Icon(Icons.add), tooltip: 'Adicionar pão', onPressed: () => setState(() {
+              mexeu = true;
+              if (n < 20) n++;
+            })),
+        IconButton(icon: const Icon(Icons.remove), tooltip: 'Tirar pão', onPressed: n > 0 ? () => setState(() => n--) : null),
+      ]);
+}
 """
 
-TESTES_INI = """// test/frete_test.dart
-// A regra do frete (valor em centavos, já com desconto): carrinho vazio (0) não paga; a partir de 5000, grátis;
-// abaixo disso, 590. Escreva testes que aceitem qualquer versão certa e peguem as versões com defeito:
-// devolva true só se `frete` seguir a regra.
+TESTES_INI = r"""// test/contador_pao_test.dart
+// O contador da padaria: começa em "Carrinho vazio"; "Adicionar pão" soma (até 20); "Tirar pão" tira um.
+// O texto é "1 pão · R$ 7,50", "2 pães · R$ 15,00"... e volta a "Carrinho vazio" no zero.
+// Escreva testes de widget que passem nas versões certas e falhem nas que têm defeito.
+// Use criar() para montar o widget: o jogo chama meusTestes com cada versão.
+import 'package:flutter_test/flutter_test.dart';
 
-bool meusTestes(int Function(int subtotal) frete) {
-  return frete(1000) == 590 && frete(9000) == 0;
+void meusTestes(Widget Function() criar) {
+  testWidgets('começa vazio', (tester) async {
+    await tester.pumpWidget(criar());
+    expect(find.text('Carrinho vazio'), findsOneWidget);
+  });
 }
 """ + TESTES_APOIO
 
-TESTES_SOL = """// test/frete_test.dart
+TESTES_SOL = r"""// test/contador_pao_test.dart
+import 'package:flutter_test/flutter_test.dart';
 
-bool meusTestes(int Function(int subtotal) frete) {
-  const casos = [
-    (0, 0),       // carrinho vazio
-    (1, 590),
-    (49, 590),    // pega quem confundiu reais com centavos
-    (50, 590),
-    (4999, 590),  // um centavo antes do limite
-    (5000, 0),    // o limite já é grátis
-    (5001, 0),
-    (9000, 0),
-  ];
-  for (final (subtotal, esperado) in casos) {
-    if (frete(subtotal) != esperado) return false;
-  }
-  return true;
+void meusTestes(Widget Function() criar) {
+  testWidgets('começa vazio', (tester) async {
+    await tester.pumpWidget(criar());
+    expect(find.text('Carrinho vazio'), findsOneWidget);
+  });
+
+  testWidgets('um pão: singular e preço em centavos', (tester) async {
+    await tester.pumpWidget(criar());
+    await tester.tap(find.byTooltip('Adicionar pão'));
+    await tester.pump();
+    expect(find.text('1 pão · R\$ 7,50'), findsOneWidget);
+  });
+
+  testWidgets('dois pães: plural', (tester) async {
+    await tester.pumpWidget(criar());
+    await tester.tap(find.byTooltip('Adicionar pão'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Adicionar pão'));
+    await tester.pump();
+    expect(find.text('2 pães · R\$ 15,00'), findsOneWidget);
+  });
+
+  testWidgets('não passa de 20', (tester) async {
+    await tester.pumpWidget(criar());
+    for (var i = 0; i < 21; i++) {
+      await tester.tap(find.byTooltip('Adicionar pão'));
+      await tester.pump();
+    }
+    expect(find.text('20 pães · R\$ 150,00'), findsOneWidget);
+  });
+
+  testWidgets('tirar tudo volta ao vazio', (tester) async {
+    await tester.pumpWidget(criar());
+    await tester.tap(find.byTooltip('Adicionar pão'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Tirar pão'));
+    await tester.pump();
+    expect(find.text('Carrinho vazio'), findsOneWidget);
+  });
 }
 """ + TESTES_APOIO
 
-T7 = tarefa(L("Testes que pegam defeitos", "Tests that catch defects"), 4, dart(
-    L("Última peça: os testes que vão proteger o frete quando outra pessoa mexer no carrinho. Os testes atuais passam até "
-      "em versões erradas. Reescreva meusTestes para aceitar as versões certas e recusar as que erram na borda de 5000, "
-      "cobram frete de carrinho vazio, confundem reais com centavos ou devolvem frete negativo.",
-      "Last piece: the tests that will protect delivery when someone else touches the cart. The current tests pass even "
-      "wrong versions. Rewrite meusTestes to accept the correct versions and reject those that get the 5000 boundary wrong, "
-      "charge delivery on an empty cart, mix up reais and cents, or return negative delivery."),
+
+def rodar_com(classe):
+    return f"await rodarTestesDeWidget(() => meusTestes(() => const {classe}()))"
+
+
+def pega(classe):
+    return f"(await rodarTestesDeWidget(() => meusTestes(() => const {classe}()))).startsWith('falhou')"
+
+
+T7 = tarefa(L("Testes de widget que pegam defeitos", "Widget tests that catch defects"), 4, dart(
+    L("Última peça: os testes de widget que vão proteger o contador da padaria quando outra pessoa mexer nele. O único teste "
+      "de hoje só confere o começo e passa até nas versões quebradas. Escreva testWidgets que toquem nos botões, como a "
+      "Dona Lurdes faria, e confiram o texto da tela: precisam passar nas duas versões certas e falhar nas que não redesenham, "
+      "erram o preço, erram o plural, passam de 20 ou não voltam ao vazio.",
+      "Last piece: the widget tests that will protect the bakery counter when someone else touches it. Today's only test checks "
+      "just the start and passes even the broken versions. Write testWidgets that tap the buttons, as Dona Lurdes would, and "
+      "check the text on screen: they must pass on both correct versions and fail on the ones that don't redraw, get the price "
+      "wrong, get the plural wrong, go past 20 or don't go back to empty."),
     TESTES_INI,
     [
-        teste(L("aceita a versão certa", "accepts the correct version"), "meusTestes(freteCerto)", "true"),
-        teste(L("aceita outra versão certa, escrita de outro jeito", "accepts another correct version, written differently"), "meusTestes(freteOutraForma)", "true"),
-        teste(L("pega quem usou > em vez de >= no limite", "catches > used instead of >= at the boundary"), "meusTestes(freteBorda)", "false"),
-        teste(L("pega frete cobrado no carrinho vazio", "catches delivery charged on an empty cart"), "meusTestes(freteVazio)", "false"),
-        teste(L("pega limite de 50 (reais) em vez de 5000 (centavos)", "catches a limit of 50 (reais) instead of 5000 (cents)"), "meusTestes(freteReais)", "false"),
-        teste(L("pega frete negativo acima do limite", "catches negative delivery above the limit"), "meusTestes(freteNegativo)", "false"),
+        teste(L("passam na versão certa", "pass on the correct version"), rodar_com("ContadorPao"), "ok"),
+        teste(L("passam na outra versão certa, escrita de outro jeito", "pass on the other correct version, written differently"), rodar_com("ContadorPaoLista"), "ok"),
+        teste(L("pegam a versão que soma sem setState", "catch the version that adds without setState"), pega("ContadorSemSetState"), "true"),
+        teste(L("pegam o preço de 75 centavos em vez de 750", "catch the price of 75 cents instead of 750"), pega("ContadorPrecoErrado"), "true"),
+        teste(L("pegam o \"1 pães\"", "catch \"1 pães\""), pega("ContadorPlural"), "true"),
+        teste(L("pegam o contador que passa de 20", "catch the counter that goes past 20"), pega("ContadorSemLimite"), "true"),
+        teste(L("pegam o \"0 pães\" no lugar de \"Carrinho vazio\"", "catch \"0 pães\" instead of \"Carrinho vazio\""), pega("ContadorNaoEsvazia"), "true"),
     ],
     TESTES_SOL,
-    L("Bons testes moram nas bordas: 4999 e 5000 pegam o > trocado por >=, 0 pega o carrinho vazio, um valor entre 50 e "
-      "4999 pega a confusão de unidade, e um valor acima do limite conferido com == 0 pega o sinal trocado. Testar só o meio "
-      "(1000 e 9000) passa em quase toda versão errada. Uma tabela de casos deixa claro o que cada um protege.",
-      "Good tests live at the boundaries: 4999 and 5000 catch > swapped for >=, 0 catches the empty cart, a value between 50 "
-      "and 4999 catches the unit mix-up, and a value above the limit checked with == 0 catches the flipped sign. Testing only "
-      "the middle (1000 and 9000) passes almost every wrong version. A table of cases makes it clear what each one protects."),
-    [L("Para cada defeito, pense em um valor em que a versão errada e a certa dão resultados diferentes.",
-       "For each defect, think of a value where the wrong and the right version give different results."),
-     L("Teste 0, 49, 4999, 5000 e um valor acima de 5000, comparando com o resultado exato.",
-       "Test 0, 49, 4999, 5000 and a value above 5000, comparing against the exact result.")],
+    L("Um teste de widget faz o que a pessoa faria: monta (pumpWidget), toca (tap), pede o próximo quadro (pump) e olha a tela "
+      "(find + expect). Sem o pump depois do toque, nem a versão certa mostraria o número novo; com ele, a versão sem setState "
+      "continua parada e o teste pega. Cada defeito precisa de um caso em que a versão errada e a certa mostram textos diferentes: "
+      "1 e 2 pães (preço e plural), 21 toques (limite) e pôr e tirar (vazio). Olhar o texto, e não o tipo do widget, é o que faz "
+      "a outra versão certa passar.",
+      "A widget test does what a person would: build (pumpWidget), tap (tap), ask for the next frame (pump) and look at the screen "
+      "(find + expect). Without pump after the tap, not even the correct version would show the new number; with it, the version "
+      "without setState stays frozen and the test catches it. Each defect needs a case where the wrong and the right version show "
+      "different texts: 1 and 2 loaves (price and plural), 21 taps (limit) and add then remove (empty). Looking at the text, not the "
+      "widget type, is what lets the other correct version pass."),
+    [L("Para cada defeito da lista, pense numa sequência de toques em que a versão errada mostraria um texto diferente da certa.",
+       "For each defect on the list, think of a sequence of taps where the wrong version would show a different text from the right one."),
+     L("Lembre do ciclo de um quadro: o toque só muda o estado; a tela nova só existe depois que o teste pede outro quadro. "
+       "E confira o texto exato, com o preço formatado, não só se \"tem algum número\".",
+       "Remember the frame cycle: the tap only changes the state; the new screen only exists after the test asks for another frame. "
+       "And check the exact text, with the formatted price, not just whether \"there is some number\".")],
+    widgets=True,
+    exige=[regra_codigo(r"tester\.tap\(", "Os testes tocam nos botões (tester.tap).", "The tests tap the buttons (tester.tap)."),
+           regra_codigo(r"tester\.pump\(", "Pedem o próximo quadro depois do toque (tester.pump).", "They ask for the next frame after the tap (tester.pump).")],
+    proibe=[regra_codigo(r"\bis!?\s+Contador|runtimeType|identical\(", "Os testes olham a tela, não o tipo do widget.", "The tests look at the screen, not the widget type.")],
 ))
 
 # ---------------------------------------------------------------- decisões
@@ -1068,6 +1312,20 @@ PROJETO = {
             "There are seven coding tasks (70 points), in the order the app is built: each one earns its points when all its "
             "tests pass. Then three decisions with no hints (30 points), each with feedback on your choice. Pass from 70; you "
             "can redo it, and your best score counts."),
+  "bancada": L("Leve para o seu computador: a pasta bancada/kora_servicos, na raiz do repositório do Koala.app, é este mesmo app em "
+               "Flutter de verdade, completo e testado. Instale o Flutter, rode flutter pub get, flutter run (emulador ou celular), "
+               "flutter analyze e flutter test. Cada tarefa tem o seu arquivo: modelos em lib/dados/modelos.dart, carrinho em "
+               "lib/dominio/carrinho.dart, ViewModel em lib/telas/horarios_view_model.dart (lá ela estende o ChangeNotifier), "
+               "envio em lib/dados/envio_de_pedidos.dart, cadastro em lib/dominio/cadastro.dart, tela inicial em "
+               "lib/telas/inicio.dart e os testes de widget em test/. Troque cada peça pela sua versão e rode os testes. O README "
+               "explica como gerar o keystore e o AAB assinado para o Google Play e traz um CI de exemplo.",
+               "Take it to your computer: the bancada/kora_servicos folder, at the root of the Koala.app repository, is this same app "
+               "in real Flutter, complete and tested. Install Flutter, then run flutter pub get, flutter run (emulator or phone), "
+               "flutter analyze and flutter test. Each task has its own file: models in lib/dados/modelos.dart, cart in "
+               "lib/dominio/carrinho.dart, view model in lib/telas/horarios_view_model.dart (there it extends ChangeNotifier), "
+               "sending in lib/dados/envio_de_pedidos.dart, sign-up in lib/dominio/cadastro.dart, home screen in "
+               "lib/telas/inicio.dart and the widget tests in test/. Swap each piece for your version and run the tests. The README "
+               "explains how to create the keystore and the signed AAB for Google Play and includes a sample CI."),
   "tarefas": [T1, T2, T3, T4, T5, T6, T7],
   "decisoes": [
     {"tema": L("O que fica fora da primeira versão", "What stays out of the first version"),

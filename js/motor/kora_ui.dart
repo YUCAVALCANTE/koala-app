@@ -357,8 +357,8 @@ class WidgetTester {
   Future<void> tap(Finder f) async {
     final a = _achar(f, 'toque');
     final acao = a.acao;
-    if (acao == null) throw TestFailure('$f está desativado (onPressed é null)');
-    acao();
+    // como no Flutter: tocar num botão desativado (onPressed null) não faz nada
+    if (acao != null) acao();
   }
   Future<void> enterText(Finder f, String texto) async {
     final a = _achar(f, 'campo');
@@ -380,7 +380,7 @@ Future<String> rodarTestesDeWidget(void Function() registrar) async {
       await t.corpo(WidgetTester());
     } catch (e) {
       _desmontarTudo();
-      return 'falhou: ${t.nome}: $e';
+      return 'falhou: ${t.nome}: ${e is TestFailure ? e.message : e.toString()}';
     }
   }
   _desmontarTudo();
