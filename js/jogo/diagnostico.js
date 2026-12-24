@@ -25,7 +25,15 @@ export function telaDiagnostico(C, raiz, ato) {
   }
   const mundos = C.mundos.filter(m => m.ato === ato);
   const ids = mundos.flatMap(m => m.missoes);
-  const fila = [mundos[0].missoes[0], mundos[1].missoes[1], mundos[2].missoes[0], mundos[3].missoes[1]].map(id => ({ id, ex: C.missoes[id].revisao[0] }));
+  // 4 fichas de escolha espalhadas pelos mundos do ato (os atos do Koala têm 3 mundos): uma revisão de escolha de cada missão, em rodízio
+  const candidatas = ids.map(id => ({ id, ex: (C.missoes[id].revisao || []).find(r => r.tipo === 'escolha') })).filter(c => c.ex);
+  const fila = [];
+  for (let k = 0; fila.length < 4 && k < candidatas.length; k++) {
+    const porMundo = mundos.map(m => candidatas.filter(c => m.missoes.includes(c.id)));
+    const c = porMundo[k % porMundo.length][Math.floor(k / porMundo.length)];
+    if (c && !fila.includes(c)) fila.push(c);
+  }
+  for (const c of candidatas) if (fila.length < 4 && !fila.includes(c)) fila.push(c);
   let i = 0, certas = 0;
   function mostrar() {
     F.progresso(i / fila.length);
