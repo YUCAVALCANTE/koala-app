@@ -36,14 +36,14 @@ const res = await p.evaluate(async (lista) => {
   }
   async function provar0(ex, codigo) {
     if (ex.tipo === 'dart') {
-      const { programa } = await D.montarTeste(codigo, ex.testes, { comWidgets: !!ex.widgets });
+      const { programa } = await D.montarTeste(codigo, ex.testes, { comWidgets: !!ex.widgets, preludio: ex.preludio || '' });
       const r = await D.rodar(programa, '_koalaTestes', 20000);
       if (!r.ok) return { ok: false, motivo: `${r.fase}: ${r.erro}` };
       const res = D.separarResultados(r.valor, ex.testes.length);
       const ruins = res.map((x, i) => (!x.erro && x.valor === ex.testes[i].espera ? null : `${ex.testes[i].expr} → ${x.erro ? 'erro ' + x.erro : x.valor} (esperado ${ex.testes[i].espera})`)).filter(Boolean);
       return { ok: !ruins.length, motivo: ruins.join(' | ') };
     }
-    const { programa } = await D.montarTela(codigo, ex.widget, ex.toques);
+    const { programa } = await D.montarTela(codigo, ex.widget, ex.toques, ex.preludio || '');
     const r = await D.rodar(programa, '_koalaTela', 20000);
     if (!r.ok) return { ok: false, motivo: `${r.fase}: ${r.erro}` };
     const arv = JSON.parse(r.valor);

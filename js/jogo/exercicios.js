@@ -290,7 +290,7 @@ function escreverDart(ex) {
     if (ocupado || travado) return;
     ocupado = true; botao.disabled = true; limpar(saida, h('p', { class: 'ed-rodando' }, L('Compilando e rodando…', 'Compiling and running…')));
     const codigo = ed.valor();
-    const { programa, deslocamento } = await montarTeste(codigo, ex.testes, { comWidgets: !!ex.widgets });
+    const { programa, deslocamento } = await montarTeste(codigo, ex.testes, { comWidgets: !!ex.widgets, preludio: ex.preludio || '' });
     const r = await rodar(programa, '_koalaTestes');
     ocupado = false; botao.disabled = travado;
     codigoTestado = codigo;
@@ -308,7 +308,7 @@ function escreverDart(ex) {
         oks[i] ? null : h('span', { class: 'ed-det' }, res[i].erro ? L(`erro: ${res[i].erro}`, `error: ${res[i].erro}`) : L(`esperado ${t.espera}, veio ${res[i].valor}`, `expected ${t.espera}, got ${res[i].valor}`))))));
     area.dispatchEvent(new CustomEvent('lab-treinou', { bubbles: true, detail: { ok: ultimo.ok } }));
   }
-  const area = h('div', { class: 'ed-ex' }, ed.el, h('div', { class: 'ed-acoes' }, botao), saida);
+  const area = h('div', { class: 'ed-ex' }, fixo(ex), ed.el, h('div', { class: 'ed-acoes' }, botao), saida);
   return {
     el: area, focar: () => ed.area,
     conferir() {
@@ -321,6 +321,13 @@ function escreverDart(ex) {
     travar() { travado = true; botao.disabled = true; ed.area.readOnly = true; },
     codigo: () => ed.valor(),
   };
+}
+
+// código fixo do exercício (dublês, versões com defeito, apoio): a pessoa lê, mas não edita
+function fixo(ex) {
+  if (!ex.preludio) return null;
+  const d = h('details', { class: 'ed-fixo' }, h('summary', {}, L('Código que já vem pronto (não muda)', 'Code that comes ready (does not change)')), blocoCodigo(ex.preludio, L('Código fixo', 'Fixed code')));
+  return d;
 }
 
 function listaFonte(fonte) {
@@ -351,7 +358,7 @@ function montarTelaEx(ex) {
     if (ocupado || travado) return;
     ocupado = true; botao.disabled = true; limpar(saida, h('p', { class: 'ed-rodando' }, L('Compilando…', 'Compiling…')));
     const codigo = ed.valor();
-    const { programa, deslocamento } = await montarTela(codigo, ex.widget, ex.toques);
+    const { programa, deslocamento } = await montarTela(codigo, ex.widget, ex.toques, ex.preludio || '');
     const r = await rodar(programa, '_koalaTela');
     ocupado = false; botao.disabled = travado; codigoTestado = codigo;
     if (!r.ok) { ultimo = { ok: false }; limpar(previa); limpar(saida, painelErro(r, deslocamento)); area.dispatchEvent(new CustomEvent('lab-treinou', { bubbles: true, detail: { ok: false } })); return; }
@@ -378,7 +385,7 @@ function montarTelaEx(ex) {
       h('ul', { class: 'ed-testes' }, res.map(x => h('li', { class: x.ok ? 'passou' : 'falhou' }, h('span', { class: 'ed-marca', 'aria-hidden': 'true' }, x.ok ? '✓' : '✗'), h('span', { class: 'visualmente-oculto' }, x.ok ? L('ok: ', 'ok: ') : L('falta: ', 'missing: ')), h('span', { class: 'ed-t' }, tx(x))))));
     area.dispatchEvent(new CustomEvent('lab-treinou', { bubbles: true, detail: { ok: ultimo.ok } }));
   }
-  const area = h('div', { class: 'ed-ex tl-ex' }, h('div', { class: 'tl-grade' }, h('div', {}, ed.el, h('div', { class: 'ed-acoes' }, botao)), h('div', { class: 'tl-lado' }, previa, saida)));
+  const area = h('div', { class: 'ed-ex tl-ex' }, h('div', { class: 'tl-grade' }, h('div', {}, fixo(ex), ed.el, h('div', { class: 'ed-acoes' }, botao)), h('div', { class: 'tl-lado' }, previa, saida)));
   return {
     el: area, focar: () => ed.area,
     conferir() {

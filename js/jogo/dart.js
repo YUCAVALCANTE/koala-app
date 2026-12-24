@@ -48,16 +48,16 @@ export function semImports(codigo) {
   return codigo.split('\n').map(l => (/^\s*import\s+['"]package:/.test(l) ? '' : l)).join('\n');
 }
 
-export async function montarTeste(codigoAluno, testes, { comWidgets = false } = {}) {
-  const lib = comWidgets ? await biblioteca() + '\n' : '';
+export async function montarTeste(codigoAluno, testes, { comWidgets = false, preludio = '' } = {}) {
+  const lib = (comWidgets ? await biblioteca() + '\n' : '') + (preludio ? semImports(preludio) + '\n' : '');
   const corpo = semImports(codigoAluno);
   const casos = testes.map(t => `  try { r.add('\${${t.expr}}'); } catch (e) { r.add('${ERRO}\$e'); }`).join('\n');
   const programa = `${lib}${corpo}\n\nFuture<String> _koalaTestes() async {\n  final r = <String>[];\n${casos}\n  return r.join('${SEP}');\n}\n`;
   return { programa, deslocamento: linhas(lib) - (lib ? 1 : 0) };
 }
 
-export async function montarTela(codigoAluno, widget, toques = null) {
-  const lib = await biblioteca() + '\n';
+export async function montarTela(codigoAluno, widget, toques = null, preludio = '') {
+  const lib = await biblioteca() + '\n' + (preludio ? semImports(preludio) + '\n' : '');
   const fim = toques && toques.length
     ? `Future<String> _koalaTela() async => _koalaJson(await _koalaTelaComToques(${widget}(), <String>[${toques.map(t => `'${String(t).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\$/g, '\\$')}'`).join(', ')}]));`
     : `String _koalaTela() => _koalaJson(_quadro(${widget}()));`;

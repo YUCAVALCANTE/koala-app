@@ -83,6 +83,26 @@ function montar(n, ctx = {}) {
     case 'CircularProgressIndicator': e = el('span', 'kw kw-gira'); e.setAttribute('role', 'progressbar'); if (n.semanticsLabel) e.setAttribute('aria-label', n.semanticsLabel); break;
     case 'Switch': e = el('span', `kw kw-switch${n.value ? ' kw-ligado' : ''}${n.ativo ? '' : ' kw-desligado'}`); break;
     case 'Checkbox': e = el('span', `kw kw-check${n.value ? ' kw-ligado' : ''}${n.ativo ? '' : ' kw-desligado'}`, n.value ? '✓' : ''); break;
+    case 'IndexedStack': { const vis = (n.children || []).find(a => a && a.visivel); e = el('div', 'kw kw-pilha', vis ? montar(vis.child, ctx) : null); break; }
+    case 'NavigationBar': e = el('div', 'kw kw-navbar', ...(n.children || []).map(d => el('span', `kw-navdest${d.sel ? ' kw-sel' : ''}`, el('span', 'kw-navic', montar(d.icon)), el('span', 'kw-navrot', d.label)))); break;
+    case 'Opacity': e = el('div', 'kw kw-pad', montar(n.child, ctx)); e.style.opacity = String(n.opacity); break;
+    case 'CupertinoButton': e = el('span', 'kw kw-btn kw-TextButton kw-cupertino', montar(n.child, { pai: 'row' })); break;
+    case 'CupertinoSwitch': e = el('span', `kw kw-switch kw-cup${n.value ? ' kw-ligado' : ''}${n.ativo ? '' : ' kw-desligado'}`); break;
+    case 'CupertinoActivityIndicator': e = el('span', 'kw kw-gira kw-cup'); e.setAttribute('role', 'progressbar'); break;
+    case 'CustomPaint': {
+      const ns = 'http://www.w3.org/2000/svg', sv = document.createElementNS(ns, 'svg');
+      sv.setAttribute('width', n.width || 0); sv.setAttribute('height', n.height || 0); sv.setAttribute('viewBox', `0 0 ${n.width || 0} ${n.height || 0}`); sv.setAttribute('aria-hidden', 'true');
+      for (const o of n.ops || []) {
+        const f = o.op === 'linha' ? 'line' : o.op === 'ret' ? 'rect' : 'circle';
+        const x = document.createElementNS(ns, f);
+        const at = o.op === 'linha' ? { x1: o.x1, y1: o.y1, x2: o.x2, y2: o.y2 } : o.op === 'ret' ? { x: o.x, y: o.y, width: o.w, height: o.h } : { cx: o.x, cy: o.y, r: o.r };
+        for (const [k, v] of Object.entries(at)) x.setAttribute(k, v);
+        const traço = o.op === 'linha' || o.estilo === 'stroke';
+        x.setAttribute('fill', traço ? 'none' : o.cor); if (traço) { x.setAttribute('stroke', o.cor); x.setAttribute('stroke-width', o.larg || 1); }
+        sv.append(x);
+      }
+      e = el('div', 'kw kw-paint', sv, montar(n.child, {})); break;
+    }
     case 'Semantics': e = el('div', 'kw kw-sem', montar(n.child, ctx)); if (n.label) e.dataset.rotulo = n.label; break;
     case 'MergeSemantics': case 'ExcludeSemantics': e = el('div', 'kw kw-sem', montar(n.child, ctx)); break;
     default: e = el('div', 'kw', `[${w}]`);

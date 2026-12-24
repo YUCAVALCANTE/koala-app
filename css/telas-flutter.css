@@ -106,3 +106,15 @@
 .kw-caixa { min-height: 48px; border: 1px solid #77706a; border-radius: 4px; padding: 12px; color: #6b655e; font-size: calc(16px * var(--kw-escala, 1)); }
 .kw-erro { color: #b3261e; font-size: calc(12px * var(--kw-escala, 1)); }
 .kw-ajuda { color: #4f4a44; font-size: calc(12px * var(--kw-escala, 1)); }
+
+/* abas, barra de navegação, Cupertino e desenho */
+.kw-pilha { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.kw-pilha > .kw { flex: 1 1 auto; }
+.kw-navbar { flex: none; display: flex; justify-content: space-around; min-height: 80px; background: #efe7da; padding: 12px 0 16px; }
+.kw-navdest { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: calc(12px * var(--kw-escala, 1)); font-weight: 500; flex: 1 1 0; min-width: 0; text-align: center; }
+.kw-navic { display: inline-grid; place-items: center; width: 64px; height: 32px; border-radius: 16px; }
+.kw-sel .kw-navic { background: #f7c9b8; }
+.kw-cupertino { color: #007aff; border-radius: 8px; }
+.kw-switch.kw-cup.kw-ligado { background: #34c759; border-color: #34c759; }
+.kw-gira.kw-cup { border-radius: 50%; border-style: dotted; }
+.kw-paint { position: relative; flex: none; }

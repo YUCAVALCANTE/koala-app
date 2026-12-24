@@ -295,6 +295,12 @@ class Finder {
   }
   int contar(Object? n) {
     var c = 0;
+    if (n is Map && n['w'] == 'Aba' && n['visivel'] == false) return 0; // como no Flutter: o que está fora do palco não conta
+    if (n is Map && n['w'] == 'TextField' && (tipo == 'text' || tipo == 'textContaining')) {
+      // como no Flutter: rótulo, dica, ajuda e erro do campo são textos na tela
+      final d = n['decoration'];
+      if (d is Map) { for (final v in d.values) { if (v is String && (tipo == 'text' ? v == valor : v.contains(valor))) c++; } }
+    }
     if (n is Map) { if (_casa(n)) c++; for (final v in n.values) { c += contar(v); } }
     else if (n is List) { for (final v in n) { c += contar(v); } }
     return c;
@@ -339,7 +345,8 @@ class WidgetTester {
   Widget? _raiz;
   Future<void> pumpWidget(Widget w) async { _raiz = w; await Future<void>.delayed(Duration.zero); _arvoreAtual = _quadro(w); }
   Future<void> pump([Duration? d]) async {
-    await Future<void>.delayed(d ?? Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+    if (d != null) _passarRelogio(d);
     // como no Flutter, só reconstrói o que pediu setState; sem setState, a tela continua igual
     final r = _raiz;
     if (r != null && _arvoreSuja) _arvoreAtual = _quadro(r);
@@ -375,7 +382,7 @@ Future<String> rodarTestesDeWidget(void Function() registrar) async {
   registrar();
   if (_testesWidget.isEmpty) return 'nenhum teste';
   for (final t in List<_TesteWidget>.of(_testesWidget)) {
-    _desmontarTudo();
+    _desmontarTudo(); _controllers.clear(); _roteadorAtual = null; debugDefaultTargetPlatformOverride = null;
     try {
       await t.corpo(WidgetTester());
     } catch (e) {
@@ -388,7 +395,7 @@ Future<String> rodarTestesDeWidget(void Function() registrar) async {
 }
 // Para as telas com toques: monta, toca nos rótulos em ordem (re-montando a cada toque) e devolve a árvore final.
 Future<Object?> _koalaTelaComToques(Widget raiz, List<String> toques) async {
-  _desmontarTudo();
+  _desmontarTudo(); _controllers.clear();
   final t = WidgetTester();
   await t.pumpWidget(raiz);
   for (final r in toques) {
@@ -407,6 +414,317 @@ Future<Object?> _koalaTelaComToques(Widget raiz, List<String> toques) async {
     await t.pump();
   }
   return _arvoreAtual;
+}
+
+// ---------- formulários: Form, TextFormField, GlobalKey<FormState> ----------
+class GlobalKey<T> extends Key {
+  GlobalKey();
+  T? _estado;
+  T? get currentState => _estado;
+}
+final List<FormState> _formsAbertos = [];
+class Form extends StatefulWidget {
+  final Widget child; final AutovalidateMode autovalidateMode;
+  const Form({super.key, required this.child, this.autovalidateMode = AutovalidateMode.disabled});
+  State createState() => FormState();
+}
+class AutovalidateMode { final String n; const AutovalidateMode(this.n);
+  static const disabled = AutovalidateMode('disabled'); static const always = AutovalidateMode('always');
+  static const onUserInteraction = AutovalidateMode('onUserInteraction'); static const onUnfocus = AutovalidateMode('onUnfocus'); }
+class FormState extends State<Form> {
+  final List<_CampoState> _campos = [];
+  bool _validou = false;
+  bool validate() {
+    _validou = true;
+    var ok = true;
+    for (final c in _campos) { if (!c._validar()) ok = false; }
+    setState(() {});
+    return ok;
+  }
+  void save() { for (final c in _campos) { final f = c.widget.onSaved; if (f != null) f(c.valor); } }
+  void reset() { for (final c in _campos) { c.valor = c.widget.initialValue ?? ''; c.erro = null; } _validou = false; setState(() {}); }
+  Widget build(BuildContext context) {
+    final k = widget.key;
+    if (k is GlobalKey) k._estado = this;
+    _campos.clear();
+    return _FormEscopo(this, widget.child);
+  }
+}
+class _FormEscopo extends Widget {
+  final FormState form; final Widget child;
+  const _FormEscopo(this.form, this.child);
+  Object? paraMapa() { _formsAbertos.add(form); try { return _m(child); } finally { _formsAbertos.removeLast(); } }
+}
+class TextFormField extends StatefulWidget {
+  final InputDecoration? decoration; final String? Function(String?)? validator; final void Function(String?)? onSaved;
+  final void Function(String)? onChanged; final String? initialValue; final String? keyboardType; final bool obscureText;
+  final AutovalidateMode? autovalidateMode;
+  const TextFormField({super.key, this.decoration, this.validator, this.onSaved, this.onChanged, this.initialValue, this.keyboardType, this.obscureText = false, this.autovalidateMode});
+  State createState() => _CampoState();
+}
+class _CampoState extends State<TextFormField> {
+  String valor = '';
+  String? erro;
+  bool _mexeu = false;
+  void initState() { valor = widget.initialValue ?? ''; }
+  bool _validar() { final v = widget.validator; erro = v == null ? null : v(valor); return erro == null; }
+  Widget build(BuildContext context) {
+    final form = _formsAbertos.isEmpty ? null : _formsAbertos.last;
+    if (form != null) form._campos.add(this);
+    final modo = widget.autovalidateMode ?? form?.widget.autovalidateMode ?? AutovalidateMode.disabled;
+    if (modo == AutovalidateMode.always || ((modo == AutovalidateMode.onUserInteraction || modo == AutovalidateMode.onUnfocus) && _mexeu)) _validar();
+    final d = widget.decoration ?? const InputDecoration();
+    return TextField(
+      decoration: InputDecoration(labelText: d.labelText, hintText: d.hintText, helperText: d.helperText, errorText: erro ?? d.errorText),
+      keyboardType: widget.keyboardType, obscureText: widget.obscureText,
+      onChanged: (t) { setState(() { valor = t; _mexeu = true; }); final f = widget.onChanged; if (f != null) f(t); },
+    );
+  }
+}
+
+// ---------- plataforma e widgets adaptativos ----------
+class TargetPlatform { final String n; const TargetPlatform(this.n);
+  static const android = TargetPlatform('android'); static const iOS = TargetPlatform('iOS'); static const web = TargetPlatform('web');
+  String toString() => 'TargetPlatform.$n'; }
+TargetPlatform? debugDefaultTargetPlatformOverride;
+TargetPlatform get defaultTargetPlatform => debugDefaultTargetPlatformOverride ?? TargetPlatform.android;
+class CupertinoButton extends Widget {
+  final Widget child; final Function? onPressed; final bool ativo;
+  CupertinoButton({super.key, required this.child, this.onPressed}) : ativo = onPressed != null;
+  Object? paraMapa() => _alvo({'w': 'CupertinoButton', 'child': _m(child), 'ativo': ativo}, onPressed);
+}
+class CupertinoActivityIndicator extends Widget { const CupertinoActivityIndicator({super.key}); Object? paraMapa() => {'w': 'CupertinoActivityIndicator'}; }
+class CupertinoSwitch extends Widget {
+  final bool value; final void Function(bool)? onChanged;
+  const CupertinoSwitch({super.key, required this.value, this.onChanged});
+  Object? paraMapa() { final f = onChanged; return _alvo({'w': 'CupertinoSwitch', 'value': value, 'ativo': f != null}, f == null ? null : () => f(!value)); }
+}
+// Switch.adaptive vira CupertinoSwitch no iOS, como no Flutter
+Widget switchAdaptativo({required bool value, void Function(bool)? onChanged}) =>
+    defaultTargetPlatform == TargetPlatform.iOS ? CupertinoSwitch(value: value, onChanged: onChanged) : Switch(value: value, onChanged: onChanged);
+
+// ---------- navegação: um go_router em miniatura (GoRouter, GoRoute, StatefulShellRoute) ----------
+class GoRouterState { final String uri; final Map<String, String> pathParameters; final Map<String, String> uriParameters;
+  const GoRouterState(this.uri, this.pathParameters, this.uriParameters); }
+abstract class RouteBase { const RouteBase(); }
+class GoRoute extends RouteBase {
+  final String path; final Widget Function(BuildContext, GoRouterState)? builder; final List<RouteBase> routes;
+  final String? Function(BuildContext, GoRouterState)? redirect;
+  const GoRoute({required this.path, this.builder, this.routes = const [], this.redirect});
+}
+class StatefulShellBranch { final List<RouteBase> routes; const StatefulShellBranch({required this.routes}); }
+class StatefulNavigationShell extends Widget {
+  final StatefulShellRoute rota; final int currentIndex; final List<Widget?> _filhos;
+  const StatefulNavigationShell(this.rota, this.currentIndex, this._filhos);
+  // goBranch muda de aba sem perder o estado das outras (todas continuam montadas, só não aparecem)
+  void goBranch(int i, {bool initialLocation = false}) {
+    final r = _roteadorAtual;
+    if (r == null) return;
+    final destino = r._ultimaDaAba[rota]?[i] ?? _primeiroCaminho(rota.branches[i].routes);
+    r.go(initialLocation ? _primeiroCaminho(rota.branches[i].routes) : destino);
+  }
+  Object? paraMapa() {
+    final abas = <Object?>[];
+    for (var i = 0; i < _filhos.length; i++) { abas.add(_m(_Aba(_filhos[i], i == currentIndex))); }
+    return {'w': 'IndexedStack', 'index': currentIndex, 'children': abas};
+  }
+}
+// cada aba fica sempre na mesma posição da árvore (o estado dela não se perde); a escondida não recebe toque
+class _Aba extends Widget {
+  final Widget? child; final bool visivel;
+  const _Aba(this.child, this.visivel);
+  Object? paraMapa() {
+    final antes = _alvos.length;
+    final r = {'w': 'Aba', 'visivel': visivel, 'child': _m(child)};
+    if (!visivel) _alvos.removeRange(antes, _alvos.length);
+    return r;
+  }
+}
+class StatefulShellRoute extends RouteBase {
+  final List<StatefulShellBranch> branches;
+  final Widget Function(BuildContext, GoRouterState, StatefulNavigationShell) builder;
+  const StatefulShellRoute.indexedStack({required this.branches, required this.builder});
+}
+String _primeiroCaminho(List<RouteBase> rs) { for (final r in rs) { if (r is GoRoute) return r.path; } return '/'; }
+GoRouter? _roteadorAtual;
+class GoRouter {
+  final List<RouteBase> routes; final String initialLocation;
+  final String? Function(BuildContext, GoRouterState)? redirect;
+  String _local;
+  final List<String> _pilha = [];
+  final Map<StatefulShellRoute, Map<int, String>> _ultimaDaAba = {};
+  final Set<int> _abasVisitadas = {};
+  GoRouter({required this.routes, this.initialLocation = '/', this.redirect}) : _local = initialLocation { _roteadorAtual = this; _pilha.add(_resolver(initialLocation)); _local = _pilha.last; }
+  String get location => _local;
+  String _resolver(String destino) {
+    var atual = destino;
+    for (var i = 0; i < 5; i++) {
+      final r = redirect;
+      if (r == null) return atual;
+      final novo = r(const BuildContext(), GoRouterState(atual, const {}, _query(atual)));
+      if (novo == null || novo == atual) return atual;
+      atual = novo;
+    }
+    throw StateError('redirect em laço: $destino');
+  }
+  void go(String destino) { _roteadorAtual = this; final d = _resolver(destino); _pilha..clear()..add(d); _local = d; _arvoreSuja = true; }
+  void push(String destino) { _roteadorAtual = this; final d = _resolver(destino); _pilha.add(d); _local = d; _arvoreSuja = true; }
+  bool canPop() => _pilha.length > 1;
+  void pop() { if (_pilha.length > 1) { _pilha.removeLast(); _local = _pilha.last; _arvoreSuja = true; } }
+  Widget _montar() {
+    final w = _casarLista(routes, _local, '', {});
+    if (w == null) return Center(child: Text('Página não encontrada: $_local'));
+    return w;
+  }
+  Widget? _casarLista(List<RouteBase> rs, String local, String base, Map<String, String> params) {
+    for (final r in rs) {
+      if (r is GoRoute) {
+        final cheio = r.path.startsWith('/') ? r.path : (base == '/' ? '/${r.path}' : '$base/${r.path}');
+        final p = Map<String, String>.of(params);
+        final caminho = local.split('?').first;
+        if (_casaRota(cheio, caminho, p, exato: true)) {
+          final b = r.builder;
+          return b == null ? null : b(const BuildContext(), GoRouterState(local, p, _query(local)));
+        }
+        if (_casaRota(cheio, caminho, p, exato: false)) {
+          final filho = _casarLista(r.routes, local, cheio, p);
+          if (filho != null) return filho;
+        }
+      } else if (r is StatefulShellRoute) {
+        var indice = -1; Widget? atual;
+        for (var i = 0; i < r.branches.length; i++) {
+          final w = _casarLista(r.branches[i].routes, local, base, params);
+          if (w != null) { indice = i; atual = w; break; }
+        }
+        if (indice < 0) continue;
+        (_ultimaDaAba[r] ??= {})[indice] = local;
+        _abasVisitadas.add(indice);
+        final filhos = <Widget?>[];
+        for (var i = 0; i < r.branches.length; i++) {
+          if (i == indice) { filhos.add(atual); continue; }
+          final ult = _ultimaDaAba[r]?[i];
+          filhos.add(ult == null ? null : _casarLista(r.branches[i].routes, ult, base, params));
+        }
+        final shell = StatefulNavigationShell(r, indice, filhos);
+        return r.builder(const BuildContext(), GoRouterState(local, params, _query(local)), shell);
+      }
+    }
+    return null;
+  }
+}
+Map<String, String> _query(String local) {
+  final i = local.indexOf('?');
+  if (i < 0) return {};
+  final r = <String, String>{};
+  for (final par in local.substring(i + 1).split('&')) {
+    if (par.isEmpty) continue;
+    final j = par.indexOf('=');
+    if (j < 0) { r[Uri.decodeComponent(par)] = ''; } else { r[Uri.decodeComponent(par.substring(0, j))] = Uri.decodeComponent(par.substring(j + 1)); }
+  }
+  return r;
+}
+bool _casaRota(String padrao, String caminho, Map<String, String> params, {required bool exato}) {
+  final a = padrao.split('/').where((x) => x.isNotEmpty).toList();
+  final b = caminho.split('/').where((x) => x.isNotEmpty).toList();
+  if (exato ? a.length != b.length : a.length > b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i].startsWith(':')) { params[a[i].substring(1)] = Uri.decodeComponent(b[i]); } else if (a[i] != b[i]) { return false; }
+  }
+  return true;
+}
+// context.go / context.push / context.pop, como a extensão do go_router
+extension NavegacaoKora on BuildContext {
+  void go(String l) => _roteadorAtual?.go(l);
+  void push(String l) => _roteadorAtual?.push(l);
+  void pop() => _roteadorAtual?.pop();
+}
+class MaterialApp extends Widget {
+  final GoRouter? routerConfig; final Widget? home;
+  const MaterialApp({super.key, this.home}) : routerConfig = null;
+  const MaterialApp.router({super.key, required this.routerConfig}) : home = null;
+  Object? paraMapa() { final r = routerConfig; return r == null ? _m(home) : _m(r._montar()); }
+}
+class NavigationDestination { final Widget icon; final String label; const NavigationDestination({required this.icon, required this.label}); }
+class NavigationBar extends Widget {
+  final int selectedIndex; final void Function(int)? onDestinationSelected; final List<NavigationDestination> destinations;
+  const NavigationBar({super.key, required this.selectedIndex, this.onDestinationSelected, required this.destinations});
+  Object? paraMapa() {
+    final itens = <Object?>[];
+    for (var i = 0; i < destinations.length; i++) {
+      final d = destinations[i]; final f = onDestinationSelected;
+      itens.add(_alvo({'w': 'NavDest', 'icon': _m(d.icon), 'label': d.label, 'sel': i == selectedIndex, 'tooltip': d.label}, f == null ? null : () => f(i)));
+    }
+    return {'w': 'NavigationBar', 'children': itens};
+  }
+}
+
+// ---------- animação: AnimationController no relógio do teste ----------
+// pump(Duration) avança o relógio; o controller que não recebeu dispose() quando a tela sai vira vazamento.
+mixin TickerProviderStateMixin {}
+mixin SingleTickerProviderStateMixin {}
+final List<AnimationController> _controllers = [];
+abstract class Listenable { void addListener(void Function() f); void removeListener(void Function() f); }
+class AnimationController implements Listenable {
+  final Duration duration; double value; double _alvo = 0; bool _descartado = false; final List<void Function()> _ouvintes = [];
+  AnimationController({required this.duration, Object? vsync, double value = 0}) : value = value { _alvo = value; _controllers.add(this); }
+  bool get isAnimating => value != _alvo;
+  bool get isCompleted => value == 1;
+  void forward() { _checar(); _alvo = 1; }
+  void reverse() { _checar(); _alvo = 0; }
+  void reset() { _checar(); value = 0; _alvo = 0; _avisar(); }
+  void _checar() { if (_descartado) throw StateError('AnimationController usado depois de dispose()'); }
+  void addListener(void Function() f) => _ouvintes.add(f);
+  void removeListener(void Function() f) => _ouvintes.remove(f);
+  void _avisar() { for (final f in List.of(_ouvintes)) { f(); } _arvoreSuja = true; }
+  void _passar(Duration d) {
+    if (_descartado || value == _alvo) return;
+    final passo = duration.inMicroseconds == 0 ? 1.0 : d.inMicroseconds / duration.inMicroseconds;
+    value = _alvo > value ? (value + passo > _alvo ? _alvo : value + passo) : (value - passo < _alvo ? _alvo : value - passo);
+    _avisar();
+  }
+  void dispose() { _descartado = true; _controllers.remove(this); }
+}
+void _passarRelogio(Duration d) { for (final c in List.of(_controllers)) { c._passar(d); } }
+// controllers ainda vivos (para o teste de vazamento): número
+int controllersVivos() => _controllers.length;
+class AnimatedBuilder extends Widget {
+  final Listenable animation; final Widget Function(BuildContext, Widget?) builder; final Widget? child;
+  const AnimatedBuilder({super.key, required this.animation, required this.builder, this.child});
+  Object? paraMapa() => _m(builder(const BuildContext(), child));
+}
+class Opacity extends Widget {
+  final double opacity; final Widget? child;
+  const Opacity({super.key, required this.opacity, this.child});
+  Object? paraMapa() => {'w': 'Opacity', 'opacity': opacity, 'child': _m(child)};
+}
+
+// ---------- desenho: CustomPaint e CustomPainter (vira SVG na prévia) ----------
+class Offset { final double dx; final double dy; const Offset(this.dx, this.dy); }
+class Size { final double width; final double height; const Size(this.width, this.height); }
+class Rect { final double left; final double top; final double width; final double height;
+  const Rect.fromLTWH(this.left, this.top, this.width, this.height); }
+class PaintingStyle { final String n; const PaintingStyle(this.n); static const fill = PaintingStyle('fill'); static const stroke = PaintingStyle('stroke'); }
+class Paint { Color color = const Color(0xFF000000); double strokeWidth = 1; PaintingStyle style = PaintingStyle.fill; Paint(); }
+class Canvas {
+  final List<Object?> ops = [];
+  String _cor(Paint p) => '#' + (p.color.value & 0xFFFFFF).toRadixString(16).padLeft(6, '0');
+  void drawLine(Offset a, Offset b, Paint p) => ops.add({'op': 'linha', 'x1': a.dx, 'y1': a.dy, 'x2': b.dx, 'y2': b.dy, 'cor': _cor(p), 'larg': p.strokeWidth});
+  void drawRect(Rect r, Paint p) => ops.add({'op': 'ret', 'x': r.left, 'y': r.top, 'w': r.width, 'h': r.height, 'cor': _cor(p), 'larg': p.strokeWidth, 'estilo': p.style.n});
+  void drawCircle(Offset c, double raio, Paint p) => ops.add({'op': 'circ', 'x': c.dx, 'y': c.dy, 'r': raio, 'cor': _cor(p), 'larg': p.strokeWidth, 'estilo': p.style.n});
+}
+abstract class CustomPainter {
+  const CustomPainter();
+  void paint(Canvas canvas, Size size);
+  bool shouldRepaint(covariant CustomPainter oldDelegate);
+}
+class CustomPaint extends Widget {
+  final CustomPainter? painter; final Size size; final Widget? child;
+  const CustomPaint({super.key, this.painter, this.size = const Size(0, 0), this.child});
+  Object? paraMapa() {
+    final c = Canvas(); final p = painter;
+    if (p != null) p.paint(c, size);
+    return {'w': 'CustomPaint', 'width': size.width, 'height': size.height, 'ops': c.ops, 'child': _m(child)};
+  }
 }
 
 // ---------- JSON sem dart:convert ----------

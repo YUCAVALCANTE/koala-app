@@ -133,7 +133,7 @@ def _conferir_regras(nome, solucao, exige, proibe):
     for r in proibe or []:
         assert not _re.search(r["re"], limpo), (nome, "solução cai em proibe", r["re"])
 
-def dart(enunciado, inicial, testes, solucao, explica, pistas, contexto=None, apoio=None, exige=None, proibe=None, widgets=False):
+def dart(enunciado, inicial, testes, solucao, explica, pistas, contexto=None, apoio=None, exige=None, proibe=None, widgets=False, preludio=None):
     """Escrever Dart de verdade: a pessoa edita `inicial` no navegador e o motor (dart_eval em WebAssembly) roda os testes.
     O CI confere que `inicial` falha em algum teste e que `solucao` passa em todos (testes/codigo.mjs).
     Sem imports de pacotes: só Dart puro (dart:core). Use para lógica: modelos, validação, cálculo, estado, async."""
@@ -141,11 +141,11 @@ def dart(enunciado, inicial, testes, solucao, explica, pistas, contexto=None, ap
     assert "\t" not in inicial and "\t" not in solucao
     _conferir_regras(enunciado, solucao, exige, proibe)
     return _base("dart", enunciado, explica, pistas, contexto, apoio=apoio, inicial=inicial, testes=testes, solucao=solucao,
-                 exige=exige or None, proibe=proibe or None, widgets=True if widgets else None)
+                 exige=exige or None, proibe=proibe or None, widgets=True if widgets else None, preludio=preludio)
 
 TELA_CHECAGENS = {"sem_estouro", "existe", "nao_existe", "textos", "rotulos", "construidos_max", "rola", "texto_sem_altura_fixa"}
 
-def tela(enunciado, inicial, widget, checagens, solucao, explica, pistas, contexto=None, apoio=None, toques=None, exige=None, proibe=None):
+def tela(enunciado, inicial, widget, checagens, solucao, explica, pistas, contexto=None, apoio=None, toques=None, exige=None, proibe=None, preludio=None):
     """Montar uma tela com widgets do Flutter (subconjunto em js/motor/kora_ui.dart). `widget` = nome da classe que o jogo
     desenha (ex.: 'CartaoPao'). checagens: {"tipo": "sem_estouro", "larguras": [320, 412], "escala": 1},
     {"tipo": "existe", "filtro": {"w": "ListView", "builder": True}, "min": 1, "rotulo": L(...)}, {"tipo": "nao_existe", "filtro": {...}},
@@ -157,7 +157,7 @@ def tela(enunciado, inicial, widget, checagens, solucao, explica, pistas, contex
     assert f"class {widget} " in solucao, (enunciado, widget)
     _conferir_regras(enunciado, solucao, exige, proibe)
     return _base("tela", enunciado, explica, pistas, contexto, apoio=apoio, inicial=inicial, widget=widget, checagens=checagens, solucao=solucao,
-                 toques=toques or None, exige=exige or None, proibe=proibe or None)
+                 toques=toques or None, exige=exige or None, proibe=proibe or None, preludio=preludio)
 
 def numero(enunciado, resposta, explica, pistas, contexto=None, unidade=None, tolerancia=0.05, rotulo=None, dica_erro=None, apoio=None):
     return _base("numero", enunciado, explica, pistas, contexto, apoio=apoio, resposta=resposta, unidade=unidade, tolerancia=tolerancia,
