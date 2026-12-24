@@ -350,7 +350,7 @@ function vistas(ex) {
 function montarTelaEx(ex) {
   aquecer();
   const ed = editor(ex.inicial, L('Seu código Flutter', 'Your Flutter code'));
-  const previa = h('div', { class: 'tl-previa' });
+  const previa = h('div', { class: 'tl-previa', tabindex: '0', role: 'region', 'aria-label': L('Prévia em cada largura', 'Preview at each width') });
   const saida = h('div', { class: 'ed-saida', 'aria-live': 'polite' });
   let ultimo = null, codigoTestado = null, ocupado = false, travado = false;
   const botao = h('button', { type: 'button', class: 'btn couro ed-rodar', onclick: montar }, L('Montar a tela', 'Build the screen'));
