@@ -29,3 +29,5 @@
 @media (max-width: 760px) { .aula-in { padding: 8px 18px 0; } .pagina { padding: 22px 18px; } }
 .nao-achou { min-height: 100dvh; display: grid; align-content: center; justify-items: start; gap: 6px; }
 .nao-achou img { height: auto; }
+.aula-in p, .aula-in dd, .aula-in li { overflow-wrap: anywhere; }
+.aula-in code { font: .9em var(--mono); padding: 1px 5px; border-radius: 6px; background: var(--koala-feltro); color: var(--texto); }

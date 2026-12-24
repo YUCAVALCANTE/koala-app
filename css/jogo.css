@@ -366,6 +366,9 @@ body.em-foco .topo { display: none; }
 .cd-l.marcada { background: rgba(224, 103, 78, .28); }
 .cd-escolha { padding: 8px 0; }
 .cd-alvo { min-height: 44px; align-items: center; cursor: pointer; }
+/* apontar a linha: a linha longa quebra em vez de rolar, porque a região trava (sem foco) depois da resposta */
+.cd-escolha .cd-l { min-width: 0; }
+.cd-escolha .cd-t { white-space: pre-wrap; overflow-wrap: anywhere; }
 .cd-alvo:hover { background: rgba(255, 255, 255, .08); }
 .cd-alvo:has(input:checked) { background: rgba(224, 103, 78, .35); box-shadow: inset 4px 0 0 var(--koala-coral); }
 
@@ -429,7 +432,7 @@ body.em-foco .topo { display: none; }
 .of-prever { flex-direction: column; flex-wrap: nowrap; }
 .of-palpite { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 8px; border-radius: 12px; cursor: pointer; }
 .of-palpite:hover { background: var(--koala-feltro); }
-.of-palpite input { width: 22px; height: 22px; flex: none; accent-color: var(--primaria); }
+.of-palpite input { width: 24px; height: 24px; flex: none; accent-color: var(--primaria); }
 .of-prever .btn { align-self: flex-start; }
 .of-placar:empty { display: none; }
 .of-placar { margin: 0; padding: 8px 14px; border-radius: 12px; font: 800 1rem var(--titulo); color: var(--primaria); background: #e9eef8; }

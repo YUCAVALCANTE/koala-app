@@ -25,11 +25,12 @@ def e(s):
 
 
 def rico(s):
-    return re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", e(s))
+    s = re.sub(r"`([^`]+)`", r"<code>\1</code>", e(s))
+    return re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", s)
 
 
 def plano(s):
-    return re.sub(r"\*\*([^*]+)\*\*", r"\1", str(s))
+    return re.sub(r"\*\*([^*]+)\*\*|`([^`]+)`", lambda m: m.group(1) or m.group(2), str(s))
 
 
 def cabeca(titulo, descricao, url, nivel, ld):

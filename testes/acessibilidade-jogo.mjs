@@ -1,7 +1,7 @@
 // Auditoria de acessibilidade do jogo: axe-core (WCAG 2.0, 2.1 e 2.2, A e AA, mais boas práticas) em todas as telas,
 // no computador (1280 × 900), no iPhone 13 e em 320 px, em português e inglês; também confere rolagem lateral,
 // alvos de toque de pelo menos 24 px, foco visível e o modo sem movimento. O jogo só entra com zero problemas.
-// Uso: node testes/acessibilidade.mjs http://localhost:8765/
+// Uso: node testes/acessibilidade-jogo.mjs http://localhost:8765/
 import fs from 'fs';
 import { createRequire } from 'module';
 import { C, responder, botao } from './ajudante.mjs';
@@ -18,7 +18,7 @@ const SEMENTE = { v: 1, ajustes: { textoMaior: false, contraste: false, animacoe
 
 // uma missão por tipo de exercício, para auditar cada tela de pergunta
 const alvos = [];
-for (const tipo of ['escolha', 'multipla', 'classificar', 'ordenar', 'lab', 'numero']) {
+for (const tipo of ['escolha', 'multipla', 'classificar', 'ordenar', 'lab', 'linha', 'dart', 'tela', 'numero']) {
   for (const id of C.ordem) {
     const k = C.missoes[id].etapas.findIndex(e => e.tipo === tipo);
     if (k >= 0) { alvos.push({ tipo, id, k }); break; }
@@ -45,21 +45,43 @@ async function auditar(p, nome) {
   if (!r.violations.length && !extra.length) console.log(`✓ ${nome}`);
 }
 
+// editor de código só com teclado: foco visível na caixa, Tab escreve espaços, Esc e Tab saem para o botão Rodar,
+// que também mostra o foco; Shift+Tab volta para o editor
+async function tecladoNoEditor(p, nome) {
+  const falhas = [];
+  const area = p.locator('.foco-corpo textarea.ed-texto').first();
+  await area.focus();
+  const contorno = sel => p.evaluate(s => { const el = document.querySelector(s); const cs = getComputedStyle(el); return cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 2; }, sel);
+  if (!await contorno('.foco-corpo .ed-caixa')) falhas.push('a caixa do editor não mostra o foco');
+  const antes = (await area.inputValue()).length;
+  await p.keyboard.press('Tab');
+  if (!await area.evaluate(el => el === document.activeElement)) falhas.push('Tab tirou o foco do editor em vez de escrever espaços');
+  if ((await area.inputValue()).length !== antes + 2) falhas.push('Tab não escreveu dois espaços');
+  await p.keyboard.press('Escape'); await p.keyboard.press('Tab');
+  const foco = await p.evaluate(() => document.activeElement?.className || '');
+  if (!/ed-rodar/.test(foco)) falhas.push(`Esc e Tab levaram o foco para "${foco}", não para o botão Rodar`);
+  else if (!await contorno('.foco-corpo .ed-rodar')) falhas.push('o botão Rodar não mostra o foco');
+  await p.keyboard.press('Shift+Tab');
+  if (!await area.evaluate(el => el === document.activeElement)) falhas.push('Shift+Tab não voltou para o editor');
+  for (const f of falhas) { problemas++; console.log(`✗ ${nome}: ${f}`); }
+  if (!falhas.length) console.log(`✓ ${nome}`);
+}
+
 const b = await chromium.launch();
 const telas = [['computador', { viewport: { width: 1280, height: 900 } }], ['iPhone 13', devices['iPhone 13']], ['320 px', { viewport: { width: 320, height: 640 } }]];
 for (const [rot, disp] of telas) {
   for (const lang of ['pt', 'en']) {
     const ctx = await b.newContext({ ...disp, bypassCSP: true, locale: lang === 'pt' ? 'pt-BR' : 'en-GB', reducedMotion: lang === 'pt' ? 'reduce' : 'no-preference' });
-    // a 404 usa caminhos absolutos (/axolotl-dl/...), como no GitHub Pages; aqui o servidor serve o repositório na raiz
-    await ctx.route(/\/axolotl-dl\//, r => r.continue({ url: r.request().url().replace('/axolotl-dl/', '/') }));
+    // a 404 usa caminhos absolutos (/koala-app/...), como no GitHub Pages; aqui o servidor serve o repositório na raiz
+    await ctx.route(/\/koala-app\//, r => r.continue({ url: r.request().url().replace('/koala-app/', '/') }));
     const p = await ctx.newPage();
-    await p.addInitScript(([s, l]) => { if (!localStorage.getItem('axolotl-dl:v1')) { localStorage.setItem('axolotl-dl:v1', s); localStorage.setItem('code-fauna-idioma', l); } }, [JSON.stringify(SEMENTE), lang]);
+    await p.addInitScript(([s, l]) => { if (!localStorage.getItem('koala-app:v1')) { localStorage.setItem('koala-app:v1', s); localStorage.setItem('code-fauna-idioma', l); } }, [JSON.stringify(SEMENTE), lang]);
     const n = t => `${rot} ${lang} · ${t}`;
     let vez = 0;
-    const ir = async hash => { const m = hash.match(/missao\/(\w+)/); if (m) await p.evaluate(id => { const e = JSON.parse(localStorage.getItem('axolotl-dl:v1')); if (e?.missoes?.[id]) { e.missoes[id].passo = 0; localStorage.setItem('axolotl-dl:v1', JSON.stringify(e)); } }, m[1]).catch(() => {}); await p.goto(`${BASE}?a=${++vez}${hash}`); await p.locator('main h1, .foco-corpo h1').first().waitFor(); };
+    const ir = async hash => { const m = hash.match(/missao\/(\w+)/); if (m) await p.evaluate(id => { const e = JSON.parse(localStorage.getItem('koala-app:v1')); if (e?.missoes?.[id]) { e.missoes[id].passo = 0; localStorage.setItem('koala-app:v1', JSON.stringify(e)); } }, m[1]).catch(() => {}); await p.goto(`${BASE}?a=${++vez}${hash}`); await p.locator('main h1, .foco-corpo h1').first().waitFor(); };
     await ir('#/'); await auditar(p, n('início'));
     await p.locator('.topo-acoes .botao-icone').nth(1).click(); await p.locator('dialog.ajustes').waitFor(); await auditar(p, n('ajustes')); await p.keyboard.press('Escape');
-    await ir('#/mundo/7'); await auditar(p, n('volume aberto'));
+    await ir('#/mundo/7'); await auditar(p, n('mundo aberto'));
     await ir('#/diario'); await auditar(p, n('diário'));
     await ir('#/conquistas'); await auditar(p, n('selos'));
     await ir('#/certificado'); await auditar(p, n('certificado'));
@@ -78,6 +100,7 @@ for (const [rot, disp] of telas) {
         await p.locator('.piso-botoes .btn').last().click();
         for (let k = 0; k < a.k; k++) { await responder(p, mi.etapas[k]); await botao(p, 'Verificar').click(); await p.locator('.retorno.ok').waitFor({ timeout: 4000 }).catch(() => { throw new Error(`${a.id} etapa ${k + 1}`); }); await botao(p, 'Seguir').click(); }
         await auditar(p, n(`pergunta (${a.tipo})`));
+        if ((a.tipo === 'dart' || a.tipo === 'tela') && rot === 'computador') await tecladoNoEditor(p, n(`teclado no editor (${a.tipo})`));
         await botao(p, 'Verificar').click(); await auditar(p, n(`aviso (${a.tipo})`));
         await botao(p, 'Pedir dica').click();
         await responder(p, mi.etapas[a.k]); await botao(p, 'Verificar').click(); await p.locator('.retorno.ok').waitFor();
