@@ -428,7 +428,7 @@ pagina = f'''<!doctype html>
         <div class="hero-acoes">
           <a class="btn primario" href="#jornada">{T(S["hero"].get("botao", L("Ver a ementa", "See the syllabus")))}</a>
           <a class="btn contorno" href="{ENQ_URL}">{T(ENQ_BTN)}</a>
-          <span class="status"><i aria-hidden="true"></i>{T(L("Em desenho · jogo ainda não disponível", "In design · game not available yet"))}</span>
+          <span class="status"><i aria-hidden="true"></i>{T(S.get("status", L("Em desenho · jogo ainda não disponível", "In design · game not available yet")))}</span>
         </div>
         <ul class="stats">{stats_html}</ul>
       </div>
@@ -488,7 +488,7 @@ pagina = f'''<!doctype html>
         {T(NOTA, "p", "nota")}
       </div>
       <div class="revela mvp">
-        <h2><small>{T(L("Primeira versão", "First version"))}</small>{T(L("Por onde o jogo começa", "Where the game starts"))}</h2>
+        <h2><small>{T(S["mvp"].get("rotulo", L("Primeira versão", "First version")))}</small>{T(L("Por onde o jogo começa", "Where the game starts"))}</h2>
         {T(S["mvp"]["texto"], "p")}
         <ul class="chips">{mvp_html}</ul>
       </div>
@@ -514,7 +514,7 @@ pagina = f'''<!doctype html>
     <div class="rodape-guia" aria-hidden="true">{arte(GUIA)}</div>
     <div>
     <p><a class="marca" href="#inicio"><img src="../img/favicon.svg" alt="" width="28" height="28"><span>{e(base)}<b>{e(suf)}</b></span></a></p>
-    {T(L(f"{nome} faz parte da Code Fauna, uma coleção gratuita e open source de jogos para aprender tecnologia. O jogo ainda está em desenho: esta ementa vem do documento de design e pode mudar.", f"{nome} is part of Code Fauna, a free and open source collection of games to learn technology. The game is still being designed: this syllabus comes from the design document and may change."), "p")}
+    {T(S.get("rodape", L(f"{nome} faz parte da Code Fauna, uma coleção gratuita e open source de jogos para aprender tecnologia. O jogo ainda está em desenho: esta ementa vem do documento de design e pode mudar.", f"{nome} is part of Code Fauna, a free and open source collection of games to learn technology. The game is still being designed: this syllabus comes from the design document and may change.")), "p")}
     <p class="links"><a href="/code-fauna/">{T(L("Todos os jogos da Code Fauna", "All Code Fauna games"))}</a><a href="https://github.com/YUCAVALCANTE/code-fauna/blob/main/docs/gdd/{S["slug"]}.md">{T(L("Documento de design (GDD)", "Design document (GDD)"))}</a><a href="/code-fauna/privacidade/">{T(L("Privacidade", "Privacy"))}</a><a href="/code-fauna/termos/">{T(L("Termos de uso", "Terms of use"))}</a></p>
     {T(L("Código sob AGPL-3.0, conteúdo e arte sob CC BY-NC-SA 4.0.", "Code under AGPL-3.0, content and art under CC BY-NC-SA 4.0."), "p", "licenca")}
     </div>
