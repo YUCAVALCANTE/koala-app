@@ -1,6 +1,16 @@
-// Axolotl.dl: ícones de traço simples (24 × 24), como fio de vidro: mundos do mapa, contas de conquista e atalhos da bancada.
+// Koala.app: ícones de traço simples (24 × 24), como linha de costura: mundos do mapa, contas de conquista e atalhos da bancada.
 import { s } from './ui.js';
 export const ICONES = {
+  lampada: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z',
+  painel: 'M7 2h10v20H7zM7 5h10M7 18h10M10 8h4v3h-4zM10 13h4',
+  documento: 'M6 3h9l4 4v14H6zM15 3v4h4M9 11l-2 2 2 2M15 11l2 2-2 2M13 10l-2 6',
+  pulso: 'M3 12h4l2-5 4 10 2-5h6',
+  'ida-volta': 'M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4',
+  'escudo-ok': 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5',
+  banco: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3',
+  sino: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',
+  balao: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5',
+  pacote: 'M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10M7.5 5l9 4',
   tensor: 'M4 8l8-4 8 4-8 4zM4 8v8l8 4V12M20 8v8l-8 4M8 6v8M16 6v8',
   neuronio: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M2 6l6.5 4M2 18l6.5-4M15.8 12H22',
   seta: 'M3 12h14M13 7l5 5-5 5M3 6v12',

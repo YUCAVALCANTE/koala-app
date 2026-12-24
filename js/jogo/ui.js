@@ -1,4 +1,4 @@
-// Axolotl.dl: peças de tela (HTML e SVG sem innerHTML; o texto do conteúdo nunca vira HTML).
+// Koala.app: peças de tela (HTML e SVG sem innerHTML; o texto do conteúdo nunca vira HTML).
 import { t, tx, L } from './i18n.js';
 
 export function h(tag, attrs = {}, ...filhos) {
@@ -43,15 +43,14 @@ export function rico(o, tag = 'p', attrs = {}) {
   return el;
 }
 
-const QUEM = { axolotl: 'quemAxolotl', teo: 'quemTeo', hana: 'quemHana' };
-export const nomeQuem = q => t(QUEM[q] || 'quemAxolotl');
-export const retrato = (quem, classe = '') => h('img', { class: `retrato ${classe}`, src: `img/retrato-${quem}.webp`, alt: '', width: 72, height: 72 });
+const QUEM = { koala: 'quemKoala', pipo: 'quemPipo', lurdes: 'quemLurdes' };
+export const nomeQuem = q => t(QUEM[q] || 'quemKoala');
+export const retrato = (quem, classe = '') => h('img', { class: `retrato ${classe}`, src: `img/bichos/${QUEM[quem] ? quem : 'koala'}.svg`, alt: '', width: 72, height: 72 });
 
-// Fala de um personagem: o bicho de vidro de corpo inteiro, flutuando, e uma lâmina de vidro ao lado
-const CORPO = { axolotl: ['axolotl.webp', 585, 297], teo: ['teo-corpo.webp', 250, 80], hana: ['hana-corpo.webp', 164, 240] };
+// Fala de um personagem: o bicho de feltro ao lado de um balão costurado
 export function fala(quem, ...conteudo) {
-  const [src, w, ht] = CORPO[quem] || CORPO.axolotl;
-  return h('div', { class: `fala fala-${quem}` }, h('img', { class: 'fala-corpo', src: `img/${src}`, alt: '', width: w, height: ht }), h('div', { class: 'fala-lamina' }, h('p', { class: 'fala-quem' }, nomeQuem(quem)), ...conteudo));
+  const q = QUEM[quem] ? quem : 'koala';
+  return h('div', { class: `fala fala-${q}` }, h('img', { class: 'fala-corpo', src: `img/bichos/${q}.svg`, alt: '', width: 120, height: 120 }), h('div', { class: 'fala-lamina' }, h('p', { class: 'fala-quem' }, nomeQuem(q)), ...conteudo));
 }
 
 export const numeroBR = n => String(n).replace('.', L(',', '.'));

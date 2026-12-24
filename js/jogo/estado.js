@@ -1,5 +1,5 @@
-// Axolotl.dl: progresso e ajustes no localStorage, com versão. Junta o progresso local com o da conta.
-const CHAVE = 'axolotl-dl:v1';
+// Koala.app: progresso e ajustes no localStorage, com versão. Junta o progresso local com o da conta.
+const CHAVE = 'koala-app:v1';
 const VERSAO = 1;
 
 const novo = () => ({

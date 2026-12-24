@@ -7,7 +7,7 @@ import { h, rico, fala, anunciar, limpar } from './ui.js';
 import * as E from './estado.js';
 import { abrirFoco } from './foco.js';
 import { contexto, montarExercicio } from './exercicios.js';
-import { axolotlVivo as mascoteVivo } from './mascote.js';
+import { koalaVivo as mascoteVivo } from './mascote.js';
 import { som } from './sons.js';
 import { ev } from './metricas.js';
 import { totalFeitas } from './progresso.js';

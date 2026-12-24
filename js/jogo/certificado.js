@@ -1,5 +1,5 @@
-// Axolotl.dl: certificado do curso (todas as missões jogáveis), com código de validação e QR pela base comum do hub
-// (docs/certificados.md da Code Fauna: sigla AXL, emissão só para quem entrou e concluiu, conferida no banco).
+// Koala.app: certificado do curso (todas as missões jogáveis), com código de validação e QR pela base comum do hub
+// (docs/certificados.md da Code Fauna: sigla KOA, emissão só para quem entrou e concluiu, conferida no banco).
 // Sem conta, o certificado aparece sem código, com o aviso de que só o emitido pela conta é validável.
 import { t, tx, L, getLang } from './i18n.js';
 import { h, anunciar, limpar } from './ui.js';
@@ -28,14 +28,14 @@ export function telaCertificado(C, raiz) {
   const projetoFalta = C.projeto && !st.missoes[C.projeto.id]?.concluida;
   if (feitas === total && projetoFalta) {
     limpar(raiz).append(h('article', { class: 'pagina-cert envelope' }, voltar,
-      h('p', { class: 'sobre' }, 'Axolotl.dl'), h('h1', { tabindex: '-1' }, titulo),
+      h('p', { class: 'sobre' }, 'Koala.app'), h('h1', { tabindex: '-1' }, titulo),
       h('p', { class: 'lead' }, L(`Você concluiu as ${total} missões. Falta o projeto final, aprovado com ${C.projeto.minimo} de 100 pontos.`, `You've completed all ${total} missions. The final project is left, passed with ${C.projeto.minimo} out of 100 points.`)),
       h('div', { class: 'acoes esq' }, h('a', { class: 'btn ouro', href: '#/projeto' }, L('Fazer o projeto final', 'Do the final project')))));
     return;
   }
   if (feitas < total) {
     limpar(raiz).append(h('article', { class: 'pagina-cert envelope' }, voltar,
-      h('p', { class: 'sobre' }, 'Axolotl.dl'), h('h1', { tabindex: '-1' }, titulo),
+      h('p', { class: 'sobre' }, 'Koala.app'), h('h1', { tabindex: '-1' }, titulo),
       h('p', { class: 'lead' }, L(`Você concluiu ${feitas} de ${total} missões. O certificado sai quando as ${total} estiverem concluídas${C.projeto ? ' e o projeto final for aprovado' : ''}.`, `You have completed ${feitas} of ${total} missions. The certificate is available once all ${total} are complete${C.projeto ? ' and the final project is passed' : ''}.`)),
       h('p', { class: 'small' }, L('Com a conta Code Fauna, ele vem com um código e um QR code que qualquer pessoa pode conferir.', 'With a Code Fauna account, it comes with a code and a QR code anyone can verify.')),
       h('div', { class: 'acoes esq' }, h('a', { class: 'btn ouro', href: '#/' }, L('Seguir a jornada', 'Continue the journey')))));
@@ -102,29 +102,24 @@ export function telaCertificado(C, raiz) {
 
   const conquistas = calcularConquistas(C, st).filter(c => c.ganha);
   const certificado = h('section', { class: 'certificado', 'aria-labelledby': 'cert-h' },
-    h('img', { class: 'cert-ave', src: 'img/axolotl.webp', alt: '', width: 293, height: 138 }),
-    h('p', { class: 'cert-marca' }, 'Code Fauna · Axolotl.dl'),
+    h('img', { class: 'cert-ave', src: 'img/bichos/koala.svg', alt: '', width: 140, height: 140 }),
+    h('p', { class: 'cert-marca' }, 'Code Fauna · Koala.app'),
     h('h2', { id: 'cert-h' }, L('Certificado de conclusão', 'Certificate of completion')),
     h('p', { class: 'cert-texto' }, L('Certificamos que', 'This certifies that'), ' ', nomeTxt, ' ',
-      L(`concluiu as ${total} missões dos ${C.mundos.length} mundos de Axolotl.dl · Deep learning, dos tensores ao neurônio, à propagação, ao gradiente e ao backpropagation, à otimização, às redes densas, à generalização, às convoluções e à visão, às sequências, aos embeddings, à atenção e aos transformers, aos modelos generativos, à avaliação honesta e à eficiência, treinando redes de verdade e resolvendo cada caso novo${notaProjeto != null ? `, e teve o projeto final “${tx(C.projeto.titulo)}” aprovado com ${notaProjeto} de 100 pontos` : ''}.`,
-        `completed all ${total} missions across the ${C.mundos.length} worlds of Axolotl.dl · Deep learning, from tensors to the neuron, the forward pass, gradients and backpropagation, optimisation, dense networks, generalisation, convolutions and vision, sequences, embeddings, attention and transformers, generative models, honest evaluation and efficiency, training real networks and solving each new case${notaProjeto != null ? `, and passed the final project “${tx(C.projeto.titulo)}” with ${notaProjeto} out of 100 points` : ''}.`)),
-    h('ul', { class: 'cert-labs' }, C.mundos.map(m => h('li', {}, h('b', {}, L(`Mundo ${m.numero}`, `World ${m.numero}`)), ' · ', h('span', { lang: 'en' }, m.nome), ` · ${tx(m.tema)}`))),
-    carga,
-    conquistas.length ? h('div', { class: 'cert-selos' }, conquistas.map(c => h('span', { class: 'selo' }, selo(c, true), h('small', {}, L(c.nome.pt, c.nome.en))))) : null,
-    h('p', { class: 'cert-data' }, dataLonga(quando)),
-    validacao,
-    h('p', { class: 'cert-nota' }, L('Axolotl.dl é um jogo gratuito e open source da Code Fauna. Este certificado registra a conclusão das atividades; não é um diploma nem acreditação profissional.', 'Axolotl.dl is a free, open-source Code Fauna game. This certificate records completion of the activities; it is not a diploma or professional accreditation.')));
+      L(`concluiu as ${total} missões dos ${C.mundos.length} mundos de Koala.app · Desenvolvimento de aplicativos com Flutter e Dart: requisitos e plataformas, layout e componentes, Dart (tipos, coleções, classes, assíncrono), árvore de widgets e testes, estado e arquitetura, navegação, formulários e validação, persistência local, APIs e segurança, permissões e privacidade (LGPD), acessibilidade e publicação nas lojas, escrevendo Dart de verdade e resolvendo cada caso novo${notaProjeto != null ? `, e teve o projeto final “${tx(C.projeto.titulo)}” aprovado com ${notaProjeto} de 100 pontos` : ''}.`,
+        `completed all ${total} missions across the ${C.mundos.length} worlds of Koala.app · App development with Flutter and Dart: requirements and platforms, layout and components, Dart (types, collections, classes, async), the widget tree and testing, state and architecture, navigation, forms and validation, local persistence, APIs and security, permissions and privacy, accessibility and store release, writing real Dart and solving each new case${notaProjeto != null ? `, and passed the final project “${tx(C.projeto.titulo)}” with ${notaProjeto} out of 100 points` : ''}.`)),
+    h('p', { class: 'cert-nota' }, L('Koala.app é um jogo gratuito e open source da Code Fauna. Este certificado registra a conclusão das atividades; não é um diploma nem acreditação profissional.', 'Koala.app is a free, open-source Code Fauna game. This certificate records completion of the activities; it is not a diploma or professional accreditation.')));
 
   pintarNome();
   if (st.certificado?.codigo) mostrarCodigo(st.certificado);
   // carga horária: a mesma tabela de todos os jogos, no ajudante do hub (só aparece se ele responder)
   carregarAjudanteCert().then(CF => {
-    const hrs = CF?.cargaHoraria?.('dl');
+    const hrs = CF?.cargaHoraria?.('app');
     if (hrs) { carga.textContent = L(`Carga horária: ${hrs} h`, `Workload: ${hrs} h`); carga.hidden = false; }
   }).catch(() => {});
 
   limpar(raiz).append(h('article', { class: 'pagina-cert envelope' }, voltar,
-    h('p', { class: 'sobre' }, 'Axolotl.dl'), h('h1', { tabindex: '-1' }, titulo),
+    h('p', { class: 'sobre' }, 'Koala.app'), h('h1', { tabindex: '-1' }, titulo),
     blocoEmitir, certificado,
     h('div', { class: 'acoes esq' }, h('button', { class: 'btn couro', type: 'button', onclick: () => print() }, L('Imprimir ou salvar em PDF', 'Print or save as PDF')))));
 }
