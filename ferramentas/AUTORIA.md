@@ -114,3 +114,5 @@ abstract interface class ApiKora { Future<List<Horario>> horarios(String linha);
 - **Desenho**: `CustomPaint(painter:, size: Size(w, h))`, `CustomPainter` com `paint(Canvas, Size)` e `shouldRepaint`, `Canvas.drawLine/drawRect/drawCircle`, `Paint()..color..strokeWidth..style`, `Offset`, `Rect.fromLTWH`. Vira SVG na prévia; o mapa traz `ops` para conferir.
 - **Plataforma**: `defaultTargetPlatform`, `debugDefaultTargetPlatformOverride = TargetPlatform.iOS`, `CupertinoButton`, `CupertinoSwitch`, `CupertinoActivityIndicator`, `switchAdaptativo(value:, onChanged:)` (no Flutter real é `Switch.adaptive`).
 - O projeto final não leva `solucao` das tarefas no jogo.json (as soluções ficam só em ferramentas/projeto_final.py) e exige pontos mínimos de código.
+- **Slivers**: `CustomScrollView(slivers: [...])`, `SliverAppBar(title:, pinned:, expandedHeight:)`, `SliverToBoxAdapter(child:)`, `SliverList.builder(itemCount:, itemBuilder:)` (constrói no máximo 12, conta em `construidos_max`).
+- **Ainda não há** no mini-Flutter: isolates, pacotes reais, golden e integration_test (cubra-os com leitura de código, escolha e na bancada).

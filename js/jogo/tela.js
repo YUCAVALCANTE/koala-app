@@ -77,12 +77,16 @@ function montar(n, ctx = {}) {
       e = el('div', 'kw kw-lista', ...(n.children || []).map(c => montar(c, {})));
       if (n.padding) e.style.padding = pad(n.padding);
       if (ctx.pai === 'col') e.classList.add('kw-sem-altura');
+      if (n.sliver) e.classList.add('kw-sliver');
       break;
     }
     case 'GridView': e = el('div', 'kw kw-grade', ...(n.children || []).map(c => montar(c, {}))); e.style.gridTemplateColumns = `repeat(${n.colunas}, minmax(0, 1fr))`; e.style.gap = `${n.gap || 0}px`; break;
     case 'CircularProgressIndicator': e = el('span', 'kw kw-gira'); e.setAttribute('role', 'progressbar'); if (n.semanticsLabel) e.setAttribute('aria-label', n.semanticsLabel); break;
     case 'Switch': e = el('span', `kw kw-switch${n.value ? ' kw-ligado' : ''}${n.ativo ? '' : ' kw-desligado'}`); break;
     case 'Checkbox': e = el('span', `kw kw-check${n.value ? ' kw-ligado' : ''}${n.ativo ? '' : ' kw-desligado'}`, n.value ? '✓' : ''); break;
+    case 'CustomScrollView': e = el('div', 'kw kw-scroll kw-csv', ...(n.children || []).map(c => montar(c, { pai: 'sliver' }))); break;
+    case 'SliverAppBar': e = el('div', `kw kw-appbar${n.pinned ? ' kw-fixa' : ''}`, el('div', 'kw-titulo', montar(n.title, {}))); if (n.expandedHeight) e.style.minHeight = `${n.expandedHeight}px`; break;
+    case 'SliverToBoxAdapter': e = el('div', 'kw kw-pad', montar(n.child, {})); break;
     case 'IndexedStack': { const vis = (n.children || []).find(a => a && a.visivel); e = el('div', 'kw kw-pilha', vis ? montar(vis.child, ctx) : null); break; }
     case 'NavigationBar': e = el('div', 'kw kw-navbar', ...(n.children || []).map(d => el('span', `kw-navdest${d.sel ? ' kw-sel' : ''}`, el('span', 'kw-navic', montar(d.icon)), el('span', 'kw-navrot', d.label)))); break;
     case 'Opacity': e = el('div', 'kw kw-pad', montar(n.child, ctx)); e.style.opacity = String(n.opacity); break;

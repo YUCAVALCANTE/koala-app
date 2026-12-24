@@ -727,6 +727,34 @@ class CustomPaint extends Widget {
   }
 }
 
+
+// ---------- slivers: CustomScrollView, SliverAppBar, SliverToBoxAdapter, SliverList.builder ----------
+abstract class Sliver extends Widget { const Sliver({super.key}); }
+class CustomScrollView extends Widget {
+  final List<Widget> slivers;
+  const CustomScrollView({super.key, this.slivers = const []});
+  Object? paraMapa() => {'w': 'CustomScrollView', 'children': _ms(slivers)};
+}
+class SliverAppBar extends Widget {
+  final Widget? title; final bool pinned; final bool floating; final double? expandedHeight;
+  const SliverAppBar({super.key, this.title, this.pinned = false, this.floating = false, this.expandedHeight});
+  Object? paraMapa() => {'w': 'SliverAppBar', 'title': _m(title), 'pinned': pinned, 'expandedHeight': expandedHeight};
+}
+class SliverToBoxAdapter extends Widget {
+  final Widget? child;
+  const SliverToBoxAdapter({super.key, this.child});
+  Object? paraMapa() => {'w': 'SliverToBoxAdapter', 'child': _m(child)};
+}
+class SliverList extends Widget {
+  final int? itemCount; final Widget Function(BuildContext, int) itemBuilder;
+  const SliverList.builder({super.key, required this.itemCount, required this.itemBuilder});
+  Object? paraMapa() {
+    final n = itemCount ?? 0; final visiveis = n < 12 ? n : 12; final filhos = <Object?>[];
+    for (var i = 0; i < visiveis; i++) { filhos.add(_m(itemBuilder(const BuildContext(), i))); }
+    return {'w': 'ListView', 'builder': true, 'sliver': true, 'children': filhos, 'total': n, 'construidos': visiveis};
+  }
+}
+
 // ---------- JSON sem dart:convert ----------
 String _koalaJson(Object? v) {
   if (v == null) return 'null';

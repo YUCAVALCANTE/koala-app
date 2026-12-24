@@ -32,7 +32,8 @@ for m in missoes:
 dados = {"versao": 1, "atos": ATOS, "mundos": mundos, "ordem": [x for mu in mundos for x in mu["missoes"]],
          "missoes": {m["id"]: m for m in missoes}}
 if PROJETO:
-    dados["projeto"] = PROJETO
+    # as soluções das tarefas do projeto (que dá o certificado) não vão para o jogo: ficam só aqui, nas ferramentas
+    dados["projeto"] = {**PROJETO, "tarefas": [{k: v for k, v in t.items() if k != "solucao"} for t in PROJETO["tarefas"]]}
 texto = json.dumps(dados, ensure_ascii=False, separators=(",", ":"))
 arq = RAIZ / "conteudo" / "jogo.json"
 if "--conferir" in sys.argv:

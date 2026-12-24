@@ -9,6 +9,12 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const BASE = (process.argv[2] || 'http://localhost:8765/').replace(/\/?$/, '/');
 const J = JSON.parse(fs.readFileSync(process.env.KOALA_JOGO || new URL('../conteudo/jogo.json', import.meta.url)));
+// as soluções do projeto final não vão no jogo.json: vêm direto de ferramentas/projeto_final.py
+if (J.projeto?.tarefas?.length && !J.projeto.tarefas[0].solucao) {
+  const { execFileSync } = await import('child_process');
+  const sol = JSON.parse(execFileSync('python3', ['-c', 'import json,sys; sys.path.insert(0, "ferramentas"); from projeto_final import PROJETO; print(json.dumps([t["solucao"] for t in PROJETO["tarefas"]]))'], { cwd: new URL('..', import.meta.url).pathname }).toString());
+  J.projeto.tarefas.forEach((t, i) => { t.solucao = sol[i]; });
+}
 const lista = [];
 const todas = [...Object.values(J.missoes).flatMap(m => [...m.etapas, m.transf, ...(m.revisao || [])].map((ex, i) => ({ ex, onde: `${m.id} #${i + 1}` }))),
   ...((J.projeto && J.projeto.tarefas) || []).map((ex, i) => ({ ex, onde: `projeto tarefa ${i + 1}` }))];

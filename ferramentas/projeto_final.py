@@ -1296,7 +1296,7 @@ T7 = tarefa(L("Testes de widget que pegam defeitos", "Widget tests that catch de
 
 # ---------------------------------------------------------------- decisões
 PROJETO = {
-  "id": "projeto-final", "minimo": 70,
+  "id": "projeto-final", "minimo": 70, "minimoCodigo": 60,
   "titulo": L("O app de serviços da vila", "The village services app"),
   "cenario": L("A prefeitura de Kora contratou a oficina da Koala para um app só com os serviços do dia a dia: encomendar na padaria, "
                "marcar consulta no posto e ver os horários do ônibus 110. A internet da vila cai todo dia, a maioria tem celular "

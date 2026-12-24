@@ -118,3 +118,8 @@
 .kw-switch.kw-cup.kw-ligado { background: #34c759; border-color: #34c759; }
 .kw-gira.kw-cup { border-radius: 50%; border-style: dotted; }
 .kw-paint { position: relative; flex: none; }
+
+/* slivers: tudo rola junto num CustomScrollView; a SliverAppBar fixa (pinned) gruda no topo */
+.kw-csv > .kw { flex: none; }
+.kw-fixa { position: sticky; top: 0; z-index: 1; }
+.kw-lista.kw-sliver { overflow: visible; flex: none; }
