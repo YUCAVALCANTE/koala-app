@@ -444,7 +444,7 @@ body.em-foco .topo { display: none; }
 
 /* prévia da oficina: um celular simplificado com o que o ajuste produz */
 .pv-celular { margin: 0 auto; width: min(100%, calc(var(--larg, 320px) + 20px)); }
-.pv-tela { display: grid; gap: 8px; padding: 12px 10px; min-height: 220px; border-radius: 24px; border: 8px solid var(--primaria); background: #fbf7f0; color: #1d2433; font-size: .9rem; overflow: hidden; }
+.pv-tela { display: grid; align-content: start; gap: 8px; padding: 12px 10px; min-height: 220px; border-radius: 24px; border: 8px solid var(--primaria); background: #fbf7f0; color: #1d2433; font-size: .9rem; overflow: hidden; }
 .pv-celular figcaption { margin-top: 6px; text-align: center; font: 600 .8rem var(--mono); color: var(--texto-s); }
 .pv-barra { padding: 8px 10px; margin: -12px -10px 0; background: #e9e1d3; font-weight: 700; }
 .pv-linha { position: relative; display: flex; align-items: center; gap: 8px; padding: 6px 4px; overflow: hidden; }

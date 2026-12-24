@@ -136,14 +136,14 @@ function mapaKora() {
       h('h3', { id: `ato-${ai + 1}`, class: 'placa-ato' }, h('span', {}, t('ato', { n: ai + 1 })), ' ', tx(a.nome)),
       h('ul', { class: 'casas' }, C.mundos.filter(m => m.ato === ai + 1).map(casaMundo),
         ai === C.atos.length - 1 && C.projeto ? h('li', { class: `casa-mundo mapa-projeto${tudo ? '' : ' travado'}${projetoFeito ? ' completo' : ''}` },
-          tudo ? h('a', { href: '#/projeto' }, conteudoCasa('★', 'Project', tx(C.projeto.titulo), 'pacote', null, L('Projeto final', 'Final project')))
-            : h('span', { class: 'casa-in', 'aria-disabled': 'true' }, conteudoCasa('★', 'Project', tx(C.projeto.titulo), 'cadeado', null, L('Abre quando todas as missões estiverem concluídas', 'Opens when every mission is complete')))) : null)))));
+          tudo ? h('a', { href: '#/projeto' }, conteudoCasa('★', L('Projeto final', 'Final project'), tx(C.projeto.titulo), 'pacote', null, null, false))
+            : h('span', { class: 'casa-in', 'aria-disabled': 'true' }, conteudoCasa('★', L('Projeto final', 'Final project'), tx(C.projeto.titulo), 'cadeado', null, L('Abre quando todas as missões estiverem concluídas', 'Opens when every mission is complete'), false))) : null)))));
 }
 
-function conteudoCasa(num, nome, tema, ic, pontos, oculto) {
+function conteudoCasa(num, nome, tema, ic, pontos, oculto, ingles = true) {
   return [
     h('span', { class: 'casa-tile', 'aria-hidden': 'true' }, icone(ic), h('span', { class: 'casa-num' }, typeof num === 'number' ? String(num).padStart(2, '0') : num)),
-    h('span', { class: 'casa-tx' }, h('span', { class: 'casa-nome', lang: 'en' }, nome), h('span', { class: 'casa-tema' }, tema),
+    h('span', { class: 'casa-tx' }, h('span', { class: 'casa-nome', lang: ingles ? 'en' : null }, nome), h('span', { class: 'casa-tema' }, tema),
       pontos ? h('span', { class: 'casa-pontos', 'aria-hidden': 'true' }, pontos) : null),
     oculto ? h('span', { class: 'visualmente-oculto' }, `. ${oculto}`) : null];
 }

@@ -38,8 +38,9 @@ export const limpar = el => {
 // Texto do conteúdo com **destaque** (só negrito; nada de HTML vindo do JSON)
 export function rico(o, tag = 'p', attrs = {}) {
   const el = h(tag, attrs);
-  String(tx(o)).split(/(\*\*[^*]+\*\*)/).forEach(p => {
+  String(tx(o)).split(/(\*\*[^*]+\*\*|`[^`\n]+`)/).forEach(p => {
     if (/^\*\*[^*]+\*\*$/.test(p)) el.append(h('strong', {}, p.slice(2, -2)));
+    else if (/^`[^`\n]+`$/.test(p)) el.append(h('code', {}, p.slice(1, -1)));
     else if (p) el.append(p);
   });
   return el;
