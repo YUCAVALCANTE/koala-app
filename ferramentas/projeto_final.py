@@ -1,76 +1,1134 @@
-"""Projeto final (GDD): o aplicativo de serviços da vila de Kora, com navegação, dados locais, acessibilidade e
-consumo de uma API de demonstração. Oito decisões de quem lidera o app, sem dicas."""
-from conteudo import L, nota, tabela, codigo
+"""Projeto final (GDD): o aplicativo de serviços da vila de Kora. A pessoa MONTA o app, peça por peça, na ordem em
+que um app de verdade é construído: modelos, regras de preço, ViewModel, envio de pedidos com rede ruim, cadastro,
+tela inicial e testes. Cada tarefa é Dart conferido por comportamento (70 pontos); no fim, três decisões defendidas
+sobre os limites do que foi montado (30 pontos). Aprovação a partir de 70."""
+from conteudo import L, nota, tabela, codigo, dart, tela, teste
+
 
 def op(t, p, porque):
     return {"texto": t, "pontos": p, "porque": porque}
 
-COD_API = """Future<List<Horario>> horarios(String linha) async {
-  final r = await http.get(Uri.parse('$base/onibus/$linha'));
-  final dados = jsonDecode(r.body) as List;
-  return dados.map((j) => Horario.fromJson(j)).toList();
+
+def tarefa(titulo, pontos, ex):
+    ex["titulo"] = titulo
+    ex["pontos"] = pontos
+    return ex
+
+
+def recusa(expr):
+    """Expressão de teste: 'recusou' se `expr` lança FormatException, 'aceitou' se não lança."""
+    return f"(() {{ try {{ {expr}; return 'aceitou'; }} on FormatException {{ return 'recusou'; }} }})()"
+
+
+# ---------------------------------------------------------------- 1. modelos
+MODELOS_INI = """// lib/dados/modelos.dart
+// A API de demonstração manda JSON. Às vezes vem preço como 7.5, campo faltando ou data em texto livre.
+// Um modelo que aceita qualquer coisa espalha o problema pelo app inteiro: recuse aqui, com FormatException.
+
+class Produto {
+  final String id;
+  final String nome;
+  final int precoCentavos;
+  const Produto({required this.id, required this.nome, required this.precoCentavos});
+
+  factory Produto.fromJson(Map<String, Object?> j) => Produto(
+        id: j['id'] as String,
+        nome: j['nome'] as String,
+        precoCentavos: j['precoCentavos'] as int,
+      );
+
+  Produto copyWith({String? nome, int? precoCentavos}) => this;
 }
 
-Future<void> enviarPedido(Pedido p) async {
-  await http.post(Uri.parse('$base/pedidos'), body: jsonEncode(p.toJson()));
-}"""
+class Horario {
+  final String linha;
+  final DateTime saida;
+  const Horario(this.linha, this.saida);
 
+  factory Horario.fromJson(Map<String, Object?> j) =>
+      Horario(j['linha'].toString(), DateTime.parse(j['saida'] as String));
+}
+"""
+
+MODELOS_SOL = """// lib/dados/modelos.dart
+
+class Produto {
+  final String id;
+  final String nome;
+  final int precoCentavos;
+  const Produto({required this.id, required this.nome, required this.precoCentavos});
+
+  factory Produto.fromJson(Map<String, Object?> j) {
+    return switch (j) {
+      {'id': String id, 'nome': String nome, 'precoCentavos': int preco}
+          when id.isNotEmpty && nome.trim().isNotEmpty && preco >= 0 =>
+        Produto(id: id, nome: nome.trim(), precoCentavos: preco),
+      _ => throw FormatException('Produto inválido: $j'),
+    };
+  }
+
+  Produto copyWith({String? nome, int? precoCentavos}) => Produto(
+        id: id,
+        nome: nome ?? this.nome,
+        precoCentavos: precoCentavos ?? this.precoCentavos,
+      );
+
+  @override
+  bool operator ==(Object outro) =>
+      outro is Produto && outro.id == id && outro.nome == nome && outro.precoCentavos == precoCentavos;
+
+  @override
+  int get hashCode => Object.hash(id, nome, precoCentavos);
+}
+
+class Horario {
+  final String linha;
+  final DateTime saida;
+  const Horario(this.linha, this.saida);
+
+  factory Horario.fromJson(Map<String, Object?> j) {
+    if (j case {'linha': String linha, 'saida': String texto} when linha.isNotEmpty) {
+      final saida = DateTime.tryParse(texto);
+      if (saida != null) return Horario(linha, saida);
+    }
+    throw FormatException('Horário inválido: $j');
+  }
+}
+"""
+
+PAO = "{'id': 'p1', 'nome': 'Pão de queijo', 'precoCentavos': 750}"
+
+T1 = tarefa(L("Modelos que recusam JSON ruim", "Models that refuse bad JSON"), 10, dart(
+    L("Primeira peça do app: os modelos. A API de demonstração já mandou preço 7.5, nome vazio e saída \"amanhã\". "
+      "Reescreva Produto.fromJson e Horario.fromJson com padrões (switch ou if-case) para aceitar só JSON válido e lançar "
+      "FormatException no resto; escreva copyWith de verdade e == com hashCode, para o carrinho reconhecer o mesmo produto.",
+      "First piece of the app: the models. The demo API has already sent price 7.5, an empty name and departure \"tomorrow\". "
+      "Rewrite Produto.fromJson and Horario.fromJson with patterns (switch or if-case) so they accept only valid JSON and throw "
+      "FormatException for the rest; write a real copyWith and == with hashCode, so the cart recognises the same product."),
+    MODELOS_INI,
+    [
+        teste(L("JSON válido vira Produto", "Valid JSON becomes a Produto"), f"Produto.fromJson({PAO}).precoCentavos", "750"),
+        teste(L("preço 7.5 (reais em vez de centavos) é recusado", "price 7.5 (reais instead of cents) is refused"),
+              recusa("Produto.fromJson({'id': 'p1', 'nome': 'Pão', 'precoCentavos': 7.5})"), "recusou"),
+        teste(L("preço negativo é recusado", "negative price is refused"),
+              recusa("Produto.fromJson({'id': 'p1', 'nome': 'Pão', 'precoCentavos': -100})"), "recusou"),
+        teste(L("campo faltando é recusado com FormatException, não com erro de tipo", "a missing field is refused with FormatException, not a type error"),
+              recusa("Produto.fromJson({'id': 'p1', 'precoCentavos': 750})"), "recusou"),
+        teste(L("nome só com espaços é recusado", "a name of only spaces is refused"),
+              recusa("Produto.fromJson({'id': 'p1', 'nome': '   ', 'precoCentavos': 750})"), "recusou"),
+        teste(L("copyWith muda só o preço", "copyWith changes only the price"),
+              f"(() {{ final p = Produto.fromJson({PAO}); final q = p.copyWith(precoCentavos: 800); return [p.precoCentavos, q.precoCentavos, q.nome, q.id]; }})()",
+              "[750, 800, Pão de queijo, p1]"),
+        teste(L("dois produtos iguais contam como um no Set", "two equal products count as one in a Set"),
+              f"{{Produto.fromJson({PAO}), Produto.fromJson({PAO})}}.length", "1"),
+        teste(L("preço diferente não é o mesmo produto", "a different price is not the same product"),
+              f"Produto.fromJson({PAO}) == Produto.fromJson({PAO}).copyWith(precoCentavos: 1)", "false"),
+        teste(L("Horario lê a saída em ISO 8601", "Horario reads the departure in ISO 8601"),
+              "(() { final h = Horario.fromJson({'linha': '110', 'saida': '2026-12-23T07:40:00'}); return [h.linha, h.saida.hour, h.saida.minute]; })()",
+              "[110, 7, 40]"),
+        teste(L("saída em texto livre é recusada com FormatException", "free-text departure is refused with FormatException"),
+              recusa("Horario.fromJson({'linha': '110', 'saida': 'amanhã cedo'})"), "recusou"),
+        teste(L("linha como número (110 sem aspas) é recusada", "line as a number (110 without quotes) is refused"),
+              recusa("Horario.fromJson({'linha': 110, 'saida': '2026-12-23T07:40:00'})"), "recusou"),
+    ],
+    MODELOS_SOL,
+    L("O padrão de mapa {'precoCentavos': int preco} só casa se a chave existir e o valor for int; 7.5 é double e cai no caso _. "
+      "A guarda when confere o que o tipo não diz (preço não negativo, nome não vazio). Recusar na fronteira com FormatException "
+      "deixa o repositório tratar um erro só, em vez de um TypeError aparecer numa tela qualquer. copyWith devolve um objeto novo, "
+      "e == com hashCode faz o Set e o carrinho reconhecerem o mesmo produto.",
+      "The map pattern {'precoCentavos': int preco} only matches if the key exists and the value is an int; 7.5 is a double and falls to the _ case. "
+      "The when guard checks what the type doesn't say (non-negative price, non-empty name). Refusing at the boundary with FormatException "
+      "lets the repository handle a single error, instead of a TypeError surfacing on some random screen. copyWith returns a new object, "
+      "and == with hashCode lets the Set and the cart recognise the same product."),
+    [L("Comece por um switch (j) { {'id': String id, ...} when ... => Produto(...), _ => throw FormatException('...') }.",
+       "Start with switch (j) { {'id': String id, ...} when ... => Produto(...), _ => throw FormatException('...') }."),
+     L("Para a data, DateTime.tryParse devolve null em vez de lançar; se vier null, lance FormatException. "
+       "No hashCode, use Object.hash(id, nome, precoCentavos).",
+       "For the date, DateTime.tryParse returns null instead of throwing; if it's null, throw FormatException. "
+       "In hashCode, use Object.hash(id, nome, precoCentavos).")],
+))
+
+# ---------------------------------------------------------------- 2. carrinho
+APOIO_PRODUTO = """class Produto {
+  final String id;
+  final String nome;
+  final int precoCentavos;
+  const Produto({required this.id, required this.nome, required this.precoCentavos});
+}
+
+class ItemCarrinho {
+  final Produto produto;
+  final int quantidade;
+  const ItemCarrinho(this.produto, this.quantidade);
+}
+
+const pao = Produto(id: 'pao', nome: 'Pão francês (6)', precoCentavos: 750);
+const bolo = Produto(id: 'bolo', nome: 'Bolo de fubá', precoCentavos: 1290);
+const remedio = Produto(id: 'dipirona', nome: 'Dipirona 500 mg', precoCentavos: 1545);
+"""
+
+CARRINHO_INI = """// lib/dominio/carrinho.dart
+// Regras da padaria e da farmácia (a prefeitura assinou embaixo):
+//  * dinheiro sempre em centavos int;
+//  * o mesmo produto soma quantidade, até 20 por produto;
+//  * remover até zero tira o item;
+//  * cupom de desconto em %, arredondado para o centavo mais próximo (metade sobe);
+//  * frete de 590, grátis quando o valor DEPOIS do desconto chega a 5000; carrinho vazio não paga frete;
+//  * o Carrinho é imutável: cada operação devolve um Carrinho novo.
+
+class Carrinho {
+  final List<ItemCarrinho> itens;
+  Carrinho([List<ItemCarrinho>? itens]) : itens = itens ?? [];
+
+  int quantidadeDe(String id) {
+    for (final i in itens) {
+      if (i.produto.id == id) return i.quantidade;
+    }
+    return 0;
+  }
+
+  Carrinho adicionar(Produto p, [int quantidade = 1]) {
+    itens.add(ItemCarrinho(p, quantidade));
+    return this;
+  }
+
+  Carrinho remover(String id, [int quantidade = 1]) {
+    itens.removeWhere((i) => i.produto.id == id);
+    return this;
+  }
+
+  int get subtotal => itens.fold(0, (s, i) => s + i.produto.precoCentavos * i.quantidade);
+
+  int desconto(int porcento) => subtotal * porcento ~/ 100;
+
+  int get frete => subtotal > 5000 ? 0 : 590;
+
+  int total({int cupom = 0}) => subtotal - desconto(cupom) + frete;
+}
+
+""" + APOIO_PRODUTO
+
+CARRINHO_SOL = """// lib/dominio/carrinho.dart
+
+class Carrinho {
+  final List<ItemCarrinho> itens;
+  const Carrinho([this.itens = const []]);
+
+  static const maximoPorProduto = 20;
+
+  int quantidadeDe(String id) {
+    for (final i in itens) {
+      if (i.produto.id == id) return i.quantidade;
+    }
+    return 0;
+  }
+
+  Carrinho adicionar(Produto p, [int quantidade = 1]) {
+    final atual = quantidadeDe(p.id);
+    final nova = (atual + quantidade).clamp(0, maximoPorProduto);
+    if (atual == 0) return Carrinho([...itens, ItemCarrinho(p, nova)]);
+    return Carrinho([
+      for (final i in itens) i.produto.id == p.id ? ItemCarrinho(i.produto, nova) : i,
+    ]);
+  }
+
+  Carrinho remover(String id, [int quantidade = 1]) {
+    return Carrinho([
+      for (final i in itens)
+        if (i.produto.id != id)
+          i
+        else if (i.quantidade > quantidade)
+          ItemCarrinho(i.produto, i.quantidade - quantidade),
+    ]);
+  }
+
+  int get subtotal => itens.fold(0, (s, i) => s + i.produto.precoCentavos * i.quantidade);
+
+  int desconto(int porcento) => (subtotal * porcento + 50) ~/ 100;
+
+  int freteSobre(int valor) => itens.isEmpty || valor >= 5000 ? 0 : 590;
+
+  int total({int cupom = 0}) {
+    final comDesconto = subtotal - desconto(cupom);
+    return comDesconto + freteSobre(comDesconto);
+  }
+}
+
+""" + APOIO_PRODUTO
+
+T2 = tarefa(L("Carrinho e regras de preço", "Cart and pricing rules"), 10, dart(
+    L("Segunda peça: o carrinho que a padaria e a farmácia usam. O código do Pipo passa no caso feliz, mas a Dona Lurdes "
+      "já reclamou de cobrança errada. Corrija o Carrinho seguindo as regras do comentário: imutável, quantidade somada "
+      "com limite de 20, desconto arredondado para o centavo mais próximo e frete calculado depois do desconto.",
+      "Second piece: the cart the bakery and the pharmacy use. Pipo's code passes the happy path, but Dona Lurdes "
+      "has already complained about a wrong charge. Fix the Carrinho following the rules in the comment: immutable, quantities "
+      "added up to a limit of 20, discount rounded to the nearest cent and delivery worked out after the discount."),
+    CARRINHO_INI,
+    [
+        teste(L("o mesmo produto soma quantidade num item só", "the same product adds quantity in a single item"),
+              "(() { final c = Carrinho().adicionar(pao).adicionar(pao, 2); return [c.itens.length, c.itens.first.quantidade]; })()", "[1, 3]"),
+        teste(L("adicionar não muda o carrinho original", "adding doesn't change the original cart"),
+              "(() { final vazio = Carrinho(); vazio.adicionar(pao); return vazio.itens.length; })()", "0"),
+        teste(L("no máximo 20 do mesmo produto", "at most 20 of the same product"),
+              "Carrinho().adicionar(pao, 15).adicionar(pao, 10).quantidadeDe('pao')", "20"),
+        teste(L("remover um tira só uma unidade", "removing one takes away just one unit"),
+              "Carrinho().adicionar(bolo, 3).remover('bolo').quantidadeDe('bolo')", "2"),
+        teste(L("remover até zero tira o item", "removing down to zero takes the item out"),
+              "Carrinho().adicionar(bolo, 2).remover('bolo', 2).itens.length", "0"),
+        teste(L("subtotal em centavos", "subtotal in cents"),
+              "Carrinho().adicionar(pao, 3).adicionar(bolo).subtotal", "3540"),
+        teste(L("10% de 3545 centavos arredonda para 355 (metade sobe)", "10% of 3545 cents rounds to 355 (half goes up)"),
+              "Carrinho().adicionar(pao, 3).adicionar(bolo).adicionar(const Produto(id: 'bala', nome: 'Bala', precoCentavos: 5)).desconto(10)", "355"),
+        teste(L("10% de 3544 arredonda para 354", "10% of 3544 rounds to 354"),
+              "Carrinho().adicionar(pao, 3).adicionar(bolo).adicionar(const Produto(id: 'bala', nome: 'Bala', precoCentavos: 4)).desconto(10)", "354"),
+        teste(L("exatamente 5000 já tem frete grátis", "exactly 5000 already gets free delivery"),
+              "Carrinho().adicionar(const Produto(id: 'cesta', nome: 'Cesta', precoCentavos: 5000)).total()", "5000"),
+        teste(L("frete conta depois do desconto: 5500 com 10% vira 4950 + 590", "delivery counts after the discount: 5500 with 10% becomes 4950 + 590"),
+              "Carrinho().adicionar(const Produto(id: 'cesta', nome: 'Cesta', precoCentavos: 5500)).total(cupom: 10)", "5540"),
+        teste(L("carrinho vazio não paga frete", "an empty cart pays no delivery"), "Carrinho().total()", "0"),
+        teste(L("pedido misto da padaria e da farmácia", "mixed order from the bakery and the pharmacy"),
+              "Carrinho().adicionar(pao, 2).adicionar(remedio, 2).total(cupom: 5)", "4950"),
+    ],
+    CARRINHO_SOL,
+    L("Cada operação monta uma lista nova com spread e collection-for/if, então o carrinho antigo continua válido (é o que "
+      "permite desfazer e comparar estados na tela). (subtotal * porcento + 50) ~/ 100 arredonda metade para cima só com "
+      "inteiros; ~/ sozinho trunca e perde um centavo. O frete depende do valor já com desconto: 5500 com 10% fica abaixo de "
+      "5000 e volta a pagar frete, o caso que gerou a reclamação.",
+      "Each operation builds a new list with spread and collection-for/if, so the old cart stays valid (which is what lets the "
+      "screen undo and compare states). (subtotal * porcento + 50) ~/ 100 rounds half up using integers only; ~/ on its own "
+      "truncates and loses a cent. Delivery depends on the value after the discount: 5500 with 10% drops below 5000 and pays "
+      "delivery again, the case behind the complaint."),
+    [L("Troque o construtor por const Carrinho([this.itens = const []]) e faça cada método devolver Carrinho([...]).",
+       "Change the constructor to const Carrinho([this.itens = const []]) and make every method return Carrinho([...])."),
+     L("Em total, calcule comDesconto = subtotal - desconto(cupom) e só então decida o frete sobre comDesconto; "
+       "lembre do carrinho vazio.",
+       "In total, work out comDesconto = subtotal - desconto(cupom) and only then decide delivery on comDesconto; "
+       "remember the empty cart.")],
+))
+
+# ---------------------------------------------------------------- 3. view model
+APOIO_VM = """
+// ---------- daqui para baixo: o que o app já tem (não precisa mexer) ----------
+class Horario {
+  final String linha;
+  final DateTime saida;
+  const Horario(this.linha, this.saida);
+}
+
+class ApiException implements Exception {
+  final int status;
+  const ApiException(this.status);
+  @override
+  String toString() => 'ApiException: HTTP $status';
+}
+
+abstract interface class ApiKora {
+  Future<List<Horario>> horarios(String linha);
+}
+
+/// Igual ao ChangeNotifier do Flutter: avisar depois do dispose é erro.
+class Notificador {
+  final _ouvintes = <void Function()>[];
+  bool _descartado = false;
+  bool get descartado => _descartado;
+  void addListener(void Function() f) => _ouvintes.add(f);
+  void notifyListeners() {
+    if (_descartado) throw StateError('A ViewModel was used after being disposed.');
+    for (final f in List.of(_ouvintes)) {
+      f();
+    }
+  }
+  void dispose() {
+    _descartado = true;
+    _ouvintes.clear();
+  }
+}
+
+// ---------- apoio dos testes ----------
+class ApiFalsa implements ApiKora {
+  ApiFalsa(this.respostas);
+  final List<Object> respostas; // cada chamada usa a próxima: uma lista de horários ou uma exceção
+  int chamadas = 0;
+  Completer<void>? trava;
+  @override
+  Future<List<Horario>> horarios(String linha) async {
+    final r = respostas[chamadas < respostas.length ? chamadas : respostas.length - 1];
+    chamadas++;
+    if (trava != null) await trava!.future;
+    if (r is Exception) throw r;
+    return [for (final h in r as List) h as Horario];
+  }
+}
+
+Horario saida(int hora, int minuto) => Horario('110', DateTime(2026, 12, 23, hora, minuto));
+
+String hm(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+
+String descrever(Carga<List<Horario>> c) => switch (c) {
+      Carregando() => 'carregando',
+      Vazio() => 'vazio',
+      Falhou() => 'falhou',
+      Pronto(:final dados) => 'pronto ${dados.map((h) => hm(h.saida)).join(' ')}',
+    };
+"""
+
+CARGA = """sealed class Carga<T> {}
+class Carregando<T> extends Carga<T> {}
+class Falhou<T> extends Carga<T> {
+  final String mensagem;
+  Falhou(this.mensagem);
+}
+class Vazio<T> extends Carga<T> {}
+class Pronto<T> extends Carga<T> {
+  final T dados;
+  Pronto(this.dados);
+}
+"""
+
+VM_INI = """// lib/telas/horarios_view_model.dart
+// A tela do ônibus 110 só desenha o estado; quem decide é a ViewModel. O que a equipe já viu em campo:
+//  * a pessoa toca duas vezes em "Atualizar" e o app chama a API duas vezes;
+//  * a tela fica em branco quando a linha não tem mais saídas hoje;
+//  * aparece "ApiException: HTTP 503" para o morador;
+//  * a lista vem fora de ordem da API;
+//  * quem sai da tela antes da resposta derruba o app ("used after being disposed").
+import 'dart:async';
+
+""" + CARGA + """
+class HorariosViewModel extends Notificador {
+  HorariosViewModel(this._api, {this.linha = '110'});
+  final ApiKora _api;
+  final String linha;
+
+  Carga<List<Horario>> estado = Carregando();
+
+  Future<void> carregar() async {
+    try {
+      final lista = await _api.horarios(linha);
+      estado = Pronto(lista);
+    } catch (e) {
+      estado = Falhou('$e');
+    }
+    notifyListeners();
+  }
+
+  Future<void> tentarDeNovo() => carregar();
+}
+""" + APOIO_VM
+
+VM_SOL = """// lib/telas/horarios_view_model.dart
+import 'dart:async';
+
+""" + CARGA + """
+class HorariosViewModel extends Notificador {
+  HorariosViewModel(this._api, {this.linha = '110'});
+  final ApiKora _api;
+  final String linha;
+
+  Carga<List<Horario>> estado = Carregando();
+  Future<void>? _emAndamento;
+
+  Future<void> carregar() => _emAndamento ??= _buscar().whenComplete(() => _emAndamento = null);
+
+  Future<void> _buscar() async {
+    _mudar(Carregando());
+    Carga<List<Horario>> novo;
+    try {
+      final lista = [...await _api.horarios(linha)]..sort((a, b) => a.saida.compareTo(b.saida));
+      novo = lista.isEmpty ? Vazio() : Pronto(lista);
+    } catch (e) {
+      novo = Falhou('Não deu para buscar os horários. Confira a internet e toque em Tentar de novo.');
+    }
+    _mudar(novo);
+  }
+
+  void _mudar(Carga<List<Horario>> novo) {
+    if (descartado) return; // a pessoa já saiu da tela
+    estado = novo;
+    notifyListeners();
+  }
+
+  Future<void> tentarDeNovo() => carregar();
+}
+""" + APOIO_VM
+
+
+def vm(corpo):
+    return f"await (() async {{ {corpo} }})()"
+
+
+T3 = tarefa(L("ViewModel da tela de horários", "View model for the timetable screen"), 12, dart(
+    L("Terceira peça: a ViewModel da tela do ônibus 110, com o estado em Carga (Carregando, Vazio, Falhou, Pronto). "
+      "O comentário lista o que a equipe viu em campo. Reescreva carregar para: avisar Carregando e depois o resultado; "
+      "não chamar a API de novo enquanto uma busca está em andamento; dar Vazio para lista vazia; ordenar por saída; "
+      "mostrar uma mensagem que o morador entende; e não mexer em nada depois do dispose.",
+      "Third piece: the view model for the bus 110 screen, with state as Carga (Carregando, Vazio, Falhou, Pronto). "
+      "The comment lists what the team saw in the field. Rewrite carregar to: notify Carregando and then the result; "
+      "not call the API again while a fetch is in progress; give Vazio for an empty list; sort by departure; "
+      "show a message residents understand; and touch nothing after dispose."),
+    VM_INI,
+    [
+        teste(L("avisa Carregando e depois Pronto", "notifies Carregando and then Pronto"),
+              vm("final vm = HorariosViewModel(ApiFalsa([[saida(7, 40)]])); final log = <String>[]; vm.addListener(() => log.add(descrever(vm.estado))); await vm.carregar(); return log;"),
+              "[carregando, pronto 07:40]"),
+        teste(L("lista vem ordenada por saída", "the list comes sorted by departure"),
+              vm("final vm = HorariosViewModel(ApiFalsa([[saida(8, 10), saida(6, 55), saida(7, 40)]])); await vm.carregar(); return descrever(vm.estado);"),
+              "pronto 06:55 07:40 08:10"),
+        teste(L("sem saídas hoje vira Vazio, não lista em branco", "no departures today becomes Vazio, not a blank list"),
+              vm("final vm = HorariosViewModel(ApiFalsa([<Horario>[]])); await vm.carregar(); return descrever(vm.estado);"),
+              "vazio"),
+        teste(L("falha vira Falhou com mensagem para o morador, sem código técnico", "failure becomes Falhou with a message for residents, with no technical code"),
+              vm("final vm = HorariosViewModel(ApiFalsa([const ApiException(503)])); await vm.carregar(); final e = vm.estado; return e is Falhou<List<Horario>> && e.mensagem.length > 10 && !e.mensagem.contains('503') && !e.mensagem.contains('Exception');"),
+              "true"),
+        teste(L("dois toques seguidos chamam a API uma vez só", "two taps in a row call the API only once"),
+              vm("final api = ApiFalsa([[saida(7, 40)]])..trava = Completer<void>(); final vm = HorariosViewModel(api); final a = vm.carregar(); final b = vm.carregar(); api.trava!.complete(); await Future.wait([a, b]); return api.chamadas;"),
+              "1"),
+        teste(L("Tentar de novo depois de falhar busca outra vez e mostra a lista", "Try again after failing fetches again and shows the list"),
+              vm("final api = ApiFalsa([const ApiException(503), [saida(7, 40)]]); final vm = HorariosViewModel(api); await vm.carregar(); await vm.tentarDeNovo(); return [api.chamadas, descrever(vm.estado)];"),
+              "[2, pronto 07:40]"),
+        teste(L("depois que uma busca termina, atualizar busca de novo", "once a fetch is done, refreshing fetches again"),
+              vm("final api = ApiFalsa([[saida(7, 40)], [saida(7, 40), saida(8, 10)]]); final vm = HorariosViewModel(api); await vm.carregar(); await vm.carregar(); return descrever(vm.estado);"),
+              "pronto 07:40 08:10"),
+        teste(L("sair da tela antes da resposta não derruba o app", "leaving the screen before the response doesn't crash the app"),
+              vm("final api = ApiFalsa([[saida(7, 40)]])..trava = Completer<void>(); final vm = HorariosViewModel(api); final f = vm.carregar(); vm.dispose(); api.trava!.complete(); await f; return descrever(vm.estado);"),
+              "carregando"),
+    ],
+    VM_SOL,
+    L("Guardar o Future em andamento (_emAndamento ??= ...) faz o segundo toque esperar a mesma busca em vez de abrir outra; "
+      "whenComplete libera para a próxima atualização. O estado passa por Carregando e chega a Vazio, Falhou ou Pronto, e a "
+      "tela só desenha cada caso: o switch exaustivo sobre a sealed Carga obriga a pensar em todos. A mensagem técnica vai "
+      "para o registro de falhas, não para o morador. Conferir descartado antes de avisar é o equivalente do if (!mounted) "
+      "numa ViewModel: a resposta que chega tarde é ignorada.",
+      "Keeping the in-flight Future (_emAndamento ??= ...) makes the second tap wait for the same fetch instead of starting another; "
+      "whenComplete frees it for the next refresh. State goes through Carregando and reaches Vazio, Falhou or Pronto, and the "
+      "screen just draws each case: an exhaustive switch over the sealed Carga forces you to think about all of them. The technical "
+      "message goes to the crash log, not to residents. Checking descartado before notifying is the view model equivalent of "
+      "if (!mounted): a response that arrives late is ignored."),
+    [L("Crie um campo Future<void>? _emAndamento e faça carregar devolver _emAndamento ??= _buscar().whenComplete(() => _emAndamento = null).",
+       "Create a Future<void>? _emAndamento field and make carregar return _emAndamento ??= _buscar().whenComplete(() => _emAndamento = null)."),
+     L("Use um método _mudar(novo) que sai sem fazer nada se descartado for true, e chame-o com Carregando() no começo "
+       "e com o resultado no fim; ordene com sort((a, b) => a.saida.compareTo(b.saida)).",
+       "Use a _mudar(novo) method that returns doing nothing if descartado is true, and call it with Carregando() at the start "
+       "and with the result at the end; sort with sort((a, b) => a.saida.compareTo(b.saida)).")],
+))
+
+# ---------------------------------------------------------------- 4. envio de pedidos
+APOIO_ENVIO = """
+// ---------- daqui para baixo: o que o app já tem (não precisa mexer) ----------
+class Pedido {
+  final String id;
+  final int totalCentavos;
+  const Pedido(this.id, this.totalCentavos);
+}
+
+/// Resposta HTTP com erro. 408, 429 e 5xx são passageiros; os outros 4xx não adiantam repetir.
+class ApiException implements Exception {
+  final int status;
+  const ApiException(this.status);
+}
+
+/// O aparelho está sem internet: nem chegou ao servidor.
+class SemRede implements Exception {
+  const SemRede();
+}
+
+abstract interface class ApiKora {
+  /// Devolve o protocolo do pedido. O servidor guarda a chave: a mesma chave duas vezes não cria dois pedidos.
+  Future<String> enviarPedido(Pedido p, {required String chave});
+}
+
+abstract interface class Relogio {
+  Future<void> esperar(Duration d);
+}
+
+sealed class ResultadoEnvio {}
+class Enviado extends ResultadoEnvio {
+  final String protocolo;
+  Enviado(this.protocolo);
+}
+class NaFila extends ResultadoEnvio {}
+class Recusado extends ResultadoEnvio {
+  final int status;
+  Recusado(this.status);
+}
+
+// ---------- apoio dos testes ----------
+class ApiFalsa implements ApiKora {
+  ApiFalsa(this.respostas);
+  final List<Object> respostas; // cada chamada usa a próxima: um protocolo (String) ou uma exceção
+  final chaves = <String>[];
+  final ids = <String>[];
+  int get chamadas => chaves.length;
+  @override
+  Future<String> enviarPedido(Pedido p, {required String chave}) async {
+    final r = respostas[chamadas < respostas.length ? chamadas : respostas.length - 1];
+    chaves.add(chave);
+    ids.add(p.id);
+    if (r is Exception) throw r;
+    return r as String;
+  }
+}
+
+class RelogioFalso implements Relogio {
+  final esperas = <int>[];
+  @override
+  Future<void> esperar(Duration d) async => esperas.add(d.inSeconds);
+}
+
+String desc(ResultadoEnvio r) => switch (r) {
+      Enviado(:final protocolo) => 'enviado $protocolo',
+      NaFila() => 'na fila',
+      Recusado(:final status) => 'recusado $status',
+    };
+"""
+
+ENVIO_INI = """// lib/dados/envio_de_pedidos.dart
+// Regras combinadas com a padaria (a internet da vila cai todo dia):
+//  * a chave de idempotência é 'pedido-<id>' e é a MESMA em toda tentativa e em todo reenvio;
+//  * falha passageira (408, 429, 5xx): até 3 tentativas no total, esperando 1 s e depois 2 s;
+//    se as 3 falharem, o pedido vai para a fila;
+//  * outro 4xx (ex.: 422, pedido inválido): não repete e não vai para a fila;
+//  * SemRede: vai direto para a fila, sem esperar;
+//  * o mesmo pedido nunca entra duas vezes na fila;
+//  * reenviarFila manda na ordem, para no primeiro SemRede e devolve quantos foram enviados.
+
+class EnvioDePedidos {
+  EnvioDePedidos(this._api, this._relogio);
+  final ApiKora _api;
+  final Relogio _relogio;
+  final fila = <Pedido>[];
+
+  Future<ResultadoEnvio> enviar(Pedido p) async {
+    for (var tentativa = 1; tentativa <= 3; tentativa++) {
+      try {
+        return Enviado(await _api.enviarPedido(p, chave: 'pedido-${p.id}-$tentativa'));
+      } catch (e) {
+        if (tentativa == 3) fila.add(p);
+      }
+    }
+    return NaFila();
+  }
+
+  Future<int> reenviarFila() async {
+    var enviados = 0;
+    for (final p in fila) {
+      if (await enviar(p) is Enviado) enviados++;
+    }
+    return enviados;
+  }
+}
+""" + APOIO_ENVIO
+
+ENVIO_SOL = """// lib/dados/envio_de_pedidos.dart
+
+class EnvioDePedidos {
+  EnvioDePedidos(this._api, this._relogio);
+  final ApiKora _api;
+  final Relogio _relogio;
+  final fila = <Pedido>[];
+
+  static const maxTentativas = 3;
+
+  bool _passageira(int status) => status == 408 || status == 429 || status >= 500;
+
+  Future<ResultadoEnvio> enviar(Pedido p) async {
+    final r = await _tentar(p);
+    if (r is NaFila && !fila.any((q) => q.id == p.id)) fila.add(p);
+    return r;
+  }
+
+  Future<ResultadoEnvio> _tentar(Pedido p) async {
+    final chave = 'pedido-${p.id}';
+    var espera = const Duration(seconds: 1);
+    for (var tentativa = 1; ; tentativa++) {
+      try {
+        return Enviado(await _api.enviarPedido(p, chave: chave));
+      } on SemRede {
+        return NaFila();
+      } on ApiException catch (e) {
+        if (!_passageira(e.status)) return Recusado(e.status);
+        if (tentativa == maxTentativas) return NaFila();
+      }
+      await _relogio.esperar(espera);
+      espera *= 2;
+    }
+  }
+
+  Future<int> reenviarFila() async {
+    var enviados = 0;
+    while (fila.isNotEmpty) {
+      final p = fila.first;
+      final r = await _tentar(p);
+      if (r is NaFila) break; // a rede caiu de novo: o resto espera, na mesma ordem
+      fila.removeAt(0);
+      if (r is Enviado) enviados++;
+    }
+    return enviados;
+  }
+}
+""" + APOIO_ENVIO
+
+
+def env(respostas, corpo):
+    return f"await (() async {{ final api = ApiFalsa([{respostas}]); final relogio = RelogioFalso(); final envio = EnvioDePedidos(api, relogio); {corpo} }})()"
+
+
+T4 = tarefa(L("Pedido que não duplica nem se perde", "An order that neither duplicates nor gets lost"), 14, dart(
+    L("Quarta peça, a mais delicada: mandar o pedido à padaria pela rede da vila. A versão atual repete qualquer erro sem "
+      "esperar, troca a chave a cada tentativa (a padaria recebeu o mesmo pedido três vezes) e trata 422 como se fosse rede. "
+      "Reescreva EnvioDePedidos seguindo as regras do comentário. A ApiKora e o Relogio são falsos nos testes, então as "
+      "esperas são instantâneas e ficam registradas.",
+      "Fourth piece, the trickiest: sending the order to the bakery over the village network. The current version retries any "
+      "error without waiting, changes the key on every attempt (the bakery got the same order three times) and treats 422 as "
+      "if it were the network. Rewrite EnvioDePedidos following the rules in the comment. ApiKora and Relogio are fakes in the "
+      "tests, so waits are instant and get recorded."),
+    ENVIO_INI,
+    [
+        teste(L("deu certo de primeira: nenhuma espera", "worked first time: no waiting"),
+              env("'P-881'", "final r = await envio.enviar(const Pedido('7', 4950)); return [desc(r), relogio.esperas];"),
+              "[enviado P-881, []]"),
+        teste(L("503, 503 e depois certo: 3 tentativas, mesma chave, espera 1 s e 2 s", "503, 503 then success: 3 attempts, same key, waits 1 s and 2 s"),
+              env("const ApiException(503), const ApiException(503), 'P-882'", "final r = await envio.enviar(const Pedido('7', 4950)); return [desc(r), api.chaves.toSet().toList(), api.chamadas, relogio.esperas];"),
+              "[enviado P-882, [pedido-7], 3, [1, 2]]"),
+        teste(L("três falhas passageiras: vai para a fila depois de 3 tentativas", "three transient failures: goes to the queue after 3 attempts"),
+              env("const ApiException(502)", "final r = await envio.enviar(const Pedido('7', 4950)); return [desc(r), api.chamadas, relogio.esperas, envio.fila.length];"),
+              "[na fila, 3, [1, 2], 1]"),
+        teste(L("429 (muitas requisições) também é passageiro", "429 (too many requests) is also transient"),
+              env("const ApiException(429), 'P-883'", "final r = await envio.enviar(const Pedido('7', 4950)); return [desc(r), relogio.esperas];"),
+              "[enviado P-883, [1]]"),
+        teste(L("422 não repete e não entra na fila", "422 doesn't retry and doesn't join the queue"),
+              env("const ApiException(422)", "final r = await envio.enviar(const Pedido('7', 4950)); return [desc(r), api.chamadas, envio.fila.length];"),
+              "[recusado 422, 1, 0]"),
+        teste(L("sem rede: direto para a fila, sem esperar", "no network: straight to the queue, no waiting"),
+              env("const SemRede()", "final r = await envio.enviar(const Pedido('7', 4950)); return [desc(r), api.chamadas, relogio.esperas];"),
+              "[na fila, 1, []]"),
+        teste(L("o mesmo pedido não entra duas vezes na fila", "the same order doesn't join the queue twice"),
+              env("const SemRede()", "await envio.enviar(const Pedido('7', 4950)); await envio.enviar(const Pedido('7', 4950)); return envio.fila.length;"),
+              "1"),
+        teste(L("rede voltou: reenvia na ordem, com as mesmas chaves", "network is back: resends in order, with the same keys"),
+              env("const SemRede(), const SemRede(), 'P-1', 'P-2'", "await envio.enviar(const Pedido('1', 900)); await envio.enviar(const Pedido('2', 1500)); final n = await envio.reenviarFila(); return [n, envio.fila.length, api.chaves.sublist(2)];"),
+              "[2, 0, [pedido-1, pedido-2]]"),
+        teste(L("a rede cai de novo no meio: para e guarda o resto", "the network drops again midway: stops and keeps the rest"),
+              env("const SemRede(), const SemRede(), 'P-1', const SemRede()", "await envio.enviar(const Pedido('1', 900)); await envio.enviar(const Pedido('2', 1500)); final n = await envio.reenviarFila(); return [n, envio.fila.map((p) => p.id).toList()];"),
+              "[1, [2]]"),
+        teste(L("reenviar com a fila vazia não chama a API", "resending with an empty queue doesn't call the API"),
+              env("'P-1'", "final n = await envio.reenviarFila(); return [n, api.chamadas];"),
+              "[0, 0]"),
+    ],
+    ENVIO_SOL,
+    L("A chave de idempotência sai do id do pedido, não da tentativa: se a resposta se perder depois que a padaria gravou, a "
+      "repetição chega com a mesma chave e o servidor devolve o pedido que já existe. Só vale repetir o que pode passar sozinho "
+      "(408, 429, 5xx), com espera que dobra para não afogar um servidor que já está mal. 422 é o pedido que está errado: repetir "
+      "só gasta bateria. Sem rede, nem adianta tentar de novo agora; a fila guarda o pedido e o reenvio respeita a ordem e para "
+      "quando a rede some de novo, sem perder nem duplicar nada.",
+      "The idempotency key comes from the order id, not the attempt: if the response gets lost after the bakery has saved it, the "
+      "retry arrives with the same key and the server returns the order that already exists. Only retry what can clear up on its own "
+      "(408, 429, 5xx), with a wait that doubles so you don't swamp a server that's already struggling. 422 means the order itself "
+      "is wrong: retrying just drains the battery. With no network there's no point retrying right now; the queue keeps the order "
+      "and the resend keeps the order of the queue and stops when the network disappears again, losing and duplicating nothing."),
+    [L("Separe os casos com on SemRede { ... } e on ApiException catch (e) { ... }; a chave é calculada uma vez, antes do laço.",
+       "Separate the cases with on SemRede { ... } and on ApiException catch (e) { ... }; the key is computed once, before the loop."),
+     L("Tenha um _tentar(p) que só devolve o resultado, e deixe enviar decidir se entra na fila (conferindo o id). "
+       "Em reenviarFila, use while (fila.isNotEmpty) com fila.first e removeAt(0), e saia no primeiro NaFila.",
+       "Have a _tentar(p) that only returns the result, and let enviar decide whether it joins the queue (checking the id). "
+       "In reenviarFila, use while (fila.isNotEmpty) with fila.first and removeAt(0), and stop at the first NaFila.")],
+))
+
+# ---------------------------------------------------------------- 5. cadastro
+CADASTRO_INI = """// lib/dominio/cadastro.dart
+// O posto de saúde pede CPF e celular para marcar consulta. As regras:
+//  * CPF: 11 dígitos (com ou sem máscara), não pode ter todos iguais, e os dois dígitos verificadores precisam bater;
+//  * máscara do telefone, aplicada enquanto a pessoa digita: '(11', '(11) 9', '(11) 3456-7', '(11) 3456-7890',
+//    '(11) 98765-4321'; ignora o que não é dígito e corta depois do 11º dígito;
+//  * telefone válido: DDD sem zero (11 a 99) e
+//      - 11 dígitos: celular, o número começa com 9;
+//      - 10 dígitos: fixo, o número começa com 2, 3, 4 ou 5.
+
+String soDigitos(String s) => s.replaceAll(RegExp(r'[^0-9]'), '');
+
+bool cpfValido(String cpf) => soDigitos(cpf).length == 11;
+
+String mascaraTelefone(String entrada) {
+  final d = soDigitos(entrada);
+  if (d.length < 3) return d;
+  return '(${d.substring(0, 2)}) ${d.substring(2)}';
+}
+
+bool telefoneValido(String telefone) {
+  final d = soDigitos(telefone);
+  return d.length == 10 || d.length == 11;
+}
+"""
+
+CADASTRO_SOL = """// lib/dominio/cadastro.dart
+
+String soDigitos(String s) => s.replaceAll(RegExp(r'[^0-9]'), '');
+
+bool cpfValido(String cpf) {
+  final texto = soDigitos(cpf);
+  if (texto.length != 11 || cpf.contains(RegExp(r'[^0-9.\\- ]'))) return false;
+  final d = [for (final c in texto.split('')) int.parse(c)];
+  if (d.toSet().length == 1) return false;
+  int verificador(int n) {
+    var soma = 0;
+    for (var i = 0; i < n; i++) {
+      soma += d[i] * (n + 1 - i);
+    }
+    final resto = soma * 10 % 11;
+    return resto == 10 ? 0 : resto;
+  }
+  return verificador(9) == d[9] && verificador(10) == d[10];
+}
+
+String mascaraTelefone(String entrada) {
+  var d = soDigitos(entrada);
+  if (d.length > 11) d = d.substring(0, 11);
+  if (d.isEmpty) return '';
+  if (d.length <= 2) return '($d';
+  final ddd = d.substring(0, 2);
+  final numero = d.substring(2);
+  if (numero.length <= 4) return '($ddd) $numero';
+  final corte = numero.length == 9 ? 5 : 4;
+  return '($ddd) ${numero.substring(0, corte)}-${numero.substring(corte)}';
+}
+
+bool telefoneValido(String telefone) {
+  final d = soDigitos(telefone);
+  if (d.length != 10 && d.length != 11) return false;
+  if (d[0] == '0' || d[1] == '0') return false;
+  final primeiro = d[2];
+  return d.length == 11 ? primeiro == '9' : '2345'.contains(primeiro);
+}
+"""
+
+T5 = tarefa(L("Cadastro do posto de saúde", "Health centre sign-up"), 10, dart(
+    L("Quinta peça: o cadastro para marcar consulta no posto. Hoje qualquer número de 11 dígitos passa como CPF e o "
+      "telefone aparece sem hífen. Escreva cpfValido com os dois dígitos verificadores, a máscara do telefone que funciona "
+      "enquanto a pessoa digita e telefoneValido com as regras de celular e fixo do comentário.",
+      "Fifth piece: the sign-up for booking at the health centre. Right now any 11-digit number passes as a CPF and the "
+      "phone shows with no hyphen. Write cpfValido with both check digits, the phone mask that works while the person is "
+      "typing, and telefoneValido with the mobile and landline rules in the comment."),
+    CADASTRO_INI,
+    [
+        teste(L("CPF válido com máscara", "valid CPF with mask"), "cpfValido('529.982.247-25')", "true"),
+        teste(L("CPF válido sem máscara", "valid CPF without mask"), "cpfValido('52998224725')", "true"),
+        teste(L("primeiro dígito verificador errado", "wrong first check digit"), "cpfValido('529.982.247-35')", "false"),
+        teste(L("só o segundo dígito verificador errado", "only the second check digit wrong"), "cpfValido('529.982.247-26')", "false"),
+        teste(L("todos os dígitos iguais passam na conta, mas não valem", "all-equal digits pass the maths but aren't valid"), "cpfValido('111.111.111-11')", "false"),
+        teste(L("letras no meio não viram CPF", "letters in the middle don't make a CPF"), "cpfValido('529a982b247c25')", "false"),
+        teste(L("máscara de celular completo", "mask for a full mobile"), "mascaraTelefone('11987654321')", "(11) 98765-4321"),
+        teste(L("máscara de fixo completo", "mask for a full landline"), "mascaraTelefone('1134567890')", "(11) 3456-7890"),
+        teste(L("máscara enquanto digita", "mask while typing"),
+              "[mascaraTelefone(''), mascaraTelefone('1'), mascaraTelefone('119'), mascaraTelefone('1134567')]", "[, (1, (11) 9, (11) 3456-7]"),
+        teste(L("colar com dígito a mais corta no 11º", "pasting an extra digit cuts at the 11th"), "mascaraTelefone('(11) 98765-43210')", "(11) 98765-4321"),
+        teste(L("celular e fixo válidos", "valid mobile and landline"), "[telefoneValido('(11) 98765-4321'), telefoneValido('(21) 3456-7890')]", "[true, true]"),
+        teste(L("11 dígitos sem o 9 não é celular", "11 digits without the 9 isn't a mobile"), "telefoneValido('(11) 88765-4321')", "false"),
+        teste(L("10 dígitos começando com 9 é celular sem o 9 extra", "10 digits starting with 9 is a mobile missing the extra 9"), "telefoneValido('(11) 9876-5432')", "false"),
+        teste(L("DDD com zero não existe", "an area code with a zero doesn't exist"), "[telefoneValido('(01) 3456-7890'), telefoneValido('(10) 3456-7890')]", "[false, false]"),
+    ],
+    CADASTRO_SOL,
+    L("O dígito verificador do CPF é uma soma ponderada (pesos de 10 a 2 para o primeiro, de 11 a 2 para o segundo) com resto "
+      "da divisão por 11; resto 10 vira 0. Sequências como 111.111.111-11 fecham a conta e por isso são barradas à parte. A "
+      "máscara trabalha só com os dígitos e é refeita a cada tecla, então funciona igual ao digitar, apagar ou colar. Validar "
+      "aqui não substitui a validação no servidor: protege a pessoa de um erro de digitação antes de ela esperar a resposta.",
+      "The CPF check digit is a weighted sum (weights 10 to 2 for the first, 11 to 2 for the second) taking the remainder "
+      "of division by 11; a remainder of 10 becomes 0. Sequences like 111.111.111-11 balance the sum and so are blocked separately. "
+      "The mask works only on the digits and is rebuilt on every key, so it behaves the same when typing, deleting or pasting. "
+      "Validating here doesn't replace server validation: it saves the person from a typo before they wait for the response."),
+    [L("Para o verificador: soma de d[i] * (n + 1 - i) para i de 0 até n - 1, com n = 9 e depois n = 10; o dígito é soma * 10 % 11, e 10 vira 0.",
+       "For the check digit: sum d[i] * (n + 1 - i) for i from 0 to n - 1, with n = 9 and then n = 10; the digit is sum * 10 % 11, and 10 becomes 0."),
+     L("Na máscara, depois do DDD o hífen vem após 5 dígitos quando o número tem 9, e após 4 nos outros casos; até 4 dígitos, ainda sem hífen.",
+       "In the mask, after the area code the hyphen comes after 5 digits when the number has 9, and after 4 otherwise; up to 4 digits, no hyphen yet.")],
+))
+
+# ---------------------------------------------------------------- 6. tela inicial
+TELA_INI = """// lib/telas/inicio.dart
+import 'package:material_ui/material_ui.dart';
+
+final saidas = [for (var i = 0; i < 180; i++) '${5 + i ~/ 12}:${(i % 12 * 5).toString().padLeft(2, '0')}'];
+
+class InicioKora extends StatelessWidget {
+  const InicioKora({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Serviços de Kora'),
+        actions: [IconButton(icon: const Icon(Icons.refresh), onPressed: () {})],
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(children: [
+              const CircleAvatar(radius: 24, child: Icon(Icons.person)),
+              const SizedBox(width: 12),
+              const Text('Bom dia, Dona Lurdes! O pão de fermentação natural sai do forno às 7h'),
+            ]),
+          ),
+          Row(children: [
+            FilledButton(onPressed: () {}, child: const Text('Padaria')),
+            FilledButton(onPressed: () {}, child: const Text('Farmácia')),
+            FilledButton(onPressed: () {}, child: const Text('Ônibus 110')),
+          ]),
+          ListView(children: [
+            for (final s in saidas)
+              ListTile(leading: const Icon(Icons.directions_bus), title: Text('Linha 110, saída às $s')),
+          ]),
+        ],
+      ),
+    );
+  }
+}
+"""
+
+TELA_SOL = """// lib/telas/inicio.dart
+import 'package:material_ui/material_ui.dart';
+
+final saidas = [for (var i = 0; i < 180; i++) '${5 + i ~/ 12}:${(i % 12 * 5).toString().padLeft(2, '0')}'];
+
+class InicioKora extends StatelessWidget {
+  const InicioKora({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Serviços de Kora', maxLines: 1, overflow: TextOverflow.ellipsis),
+        actions: [
+          IconButton(icon: const Icon(Icons.refresh), tooltip: 'Atualizar horários', onPressed: () {}),
+        ],
+      ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Row(children: [
+              const ExcludeSemantics(child: CircleAvatar(radius: 24, child: Icon(Icons.person))),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Text(
+                  'Bom dia, Dona Lurdes! O pão de fermentação natural sai do forno às 7h',
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ]),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton(onPressed: () {}, child: const Text('Padaria')),
+                FilledButton(onPressed: () {}, child: const Text('Farmácia')),
+                FilledButton(onPressed: () {}, child: const Text('Ônibus 110')),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Expanded(
+            child: ListView.builder(
+              itemCount: saidas.length,
+              itemBuilder: (context, i) => ListTile(
+                leading: const Icon(Icons.directions_bus),
+                title: Text('Linha 110, saída às ${saidas[i]}', maxLines: 2, overflow: TextOverflow.ellipsis),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+"""
+
+T6 = tarefa(L("Tela inicial que cabe em qualquer celular", "A home screen that fits any phone"), 10, tela(
+    L("Sexta peça: a tela inicial. No celular de 320 px da Dona Lurdes, com letra em 200%, a saudação e os três botões "
+      "estouram, a lista das 180 saídas do dia monta tudo de uma vez (e nem rola, porque está numa Column sem limite) e o "
+      "botão de atualizar não diz nada ao leitor de tela. Arrume a tela sem tirar nenhum serviço nem a saudação.",
+      "Sixth piece: the home screen. On Dona Lurdes's 320 px phone, with text at 200%, the greeting and the three buttons "
+      "overflow, the list of the day's 180 departures builds everything at once (and doesn't even scroll, because it sits in an "
+      "unbounded Column) and the refresh button says nothing to the screen reader. Fix the screen without removing any service "
+      "or the greeting."),
+    TELA_INI, "InicioKora",
+    [
+        {"tipo": "sem_estouro", "larguras": [320, 412], "escala": 1},
+        {"tipo": "sem_estouro", "larguras": [320, 412], "escala": 2},
+        {"tipo": "rola"},
+        {"tipo": "existe", "filtro": {"w": "ListView", "builder": True},
+         "rotulo": L("A lista de saídas usa ListView.builder.", "The departures list uses ListView.builder.")},
+        {"tipo": "construidos_max", "max": 20},
+        {"tipo": "rotulos"},
+        {"tipo": "textos", "textos": ["Bom dia, Dona Lurdes", "Padaria", "Farmácia", "Ônibus 110", "Linha 110"]},
+    ],
+    TELA_SOL,
+    L("Na Row, o texto pede a largura inteira da frase; dentro de Expanded ele recebe só o que sobra e quebra linha. Três "
+      "botões lado a lado não cabem em 320 px com letra grande, e Wrap os leva para a linha de baixo em vez de estourar. "
+      "ListView dentro de Column precisa de Expanded para ganhar altura, e ListView.builder só constrói as saídas que "
+      "aparecem. O tooltip vira o rótulo do botão de ícone, e o avatar decorativo sai da árvore de acessibilidade.",
+      "In a Row, the text asks for the full width of the sentence; inside Expanded it gets only what's left and wraps. Three "
+      "buttons side by side don't fit in 320 px with large text, and Wrap moves them to the next line instead of overflowing. "
+      "A ListView inside a Column needs Expanded to get a height, and ListView.builder builds only the departures on screen. "
+      "The tooltip becomes the icon button's label, and the decorative avatar leaves the accessibility tree."),
+    [L("Comece pela lista: Expanded(child: ListView.builder(itemCount: saidas.length, itemBuilder: (context, i) => ...)).",
+       "Start with the list: Expanded(child: ListView.builder(itemCount: saidas.length, itemBuilder: (context, i) => ...))."),
+     L("A saudação vai num Expanded com maxLines; os botões vão num Wrap(spacing: 8, runSpacing: 8); o IconButton ganha tooltip.",
+       "The greeting goes in an Expanded with maxLines; the buttons go in a Wrap(spacing: 8, runSpacing: 8); the IconButton gets a tooltip.")],
+))
+
+# ---------------------------------------------------------------- 7. testes escritos pela pessoa
+TESTES_APOIO = """
+// ---------- versões do frete que o jogo usa para conferir os seus testes (não precisa mexer) ----------
+int freteCerto(int s) => s == 0 ? 0 : (s >= 5000 ? 0 : 590);
+int freteOutraForma(int s) => s > 0 && s < 5000 ? 590 : 0;
+int freteBorda(int s) => s == 0 ? 0 : (s > 5000 ? 0 : 590);
+int freteVazio(int s) => s >= 5000 ? 0 : 590;
+int freteReais(int s) => s == 0 ? 0 : (s >= 50 ? 0 : 590);
+int freteNegativo(int s) => s <= 0 ? 0 : (s >= 5000 ? -590 : 590);
+"""
+
+TESTES_INI = """// test/frete_test.dart
+// A regra do frete (valor em centavos, já com desconto): carrinho vazio (0) não paga; a partir de 5000, grátis;
+// abaixo disso, 590. Escreva testes que aceitem qualquer versão certa e peguem as versões com defeito:
+// devolva true só se `frete` seguir a regra.
+
+bool meusTestes(int Function(int subtotal) frete) {
+  return frete(1000) == 590 && frete(9000) == 0;
+}
+""" + TESTES_APOIO
+
+TESTES_SOL = """// test/frete_test.dart
+
+bool meusTestes(int Function(int subtotal) frete) {
+  const casos = [
+    (0, 0),       // carrinho vazio
+    (1, 590),
+    (49, 590),    // pega quem confundiu reais com centavos
+    (50, 590),
+    (4999, 590),  // um centavo antes do limite
+    (5000, 0),    // o limite já é grátis
+    (5001, 0),
+    (9000, 0),
+  ];
+  for (final (subtotal, esperado) in casos) {
+    if (frete(subtotal) != esperado) return false;
+  }
+  return true;
+}
+""" + TESTES_APOIO
+
+T7 = tarefa(L("Testes que pegam defeitos", "Tests that catch defects"), 4, dart(
+    L("Última peça: os testes que vão proteger o frete quando outra pessoa mexer no carrinho. Os testes atuais passam até "
+      "em versões erradas. Reescreva meusTestes para aceitar as versões certas e recusar as que erram na borda de 5000, "
+      "cobram frete de carrinho vazio, confundem reais com centavos ou devolvem frete negativo.",
+      "Last piece: the tests that will protect delivery when someone else touches the cart. The current tests pass even "
+      "wrong versions. Rewrite meusTestes to accept the correct versions and reject those that get the 5000 boundary wrong, "
+      "charge delivery on an empty cart, mix up reais and cents, or return negative delivery."),
+    TESTES_INI,
+    [
+        teste(L("aceita a versão certa", "accepts the correct version"), "meusTestes(freteCerto)", "true"),
+        teste(L("aceita outra versão certa, escrita de outro jeito", "accepts another correct version, written differently"), "meusTestes(freteOutraForma)", "true"),
+        teste(L("pega quem usou > em vez de >= no limite", "catches > used instead of >= at the boundary"), "meusTestes(freteBorda)", "false"),
+        teste(L("pega frete cobrado no carrinho vazio", "catches delivery charged on an empty cart"), "meusTestes(freteVazio)", "false"),
+        teste(L("pega limite de 50 (reais) em vez de 5000 (centavos)", "catches a limit of 50 (reais) instead of 5000 (cents)"), "meusTestes(freteReais)", "false"),
+        teste(L("pega frete negativo acima do limite", "catches negative delivery above the limit"), "meusTestes(freteNegativo)", "false"),
+    ],
+    TESTES_SOL,
+    L("Bons testes moram nas bordas: 4999 e 5000 pegam o > trocado por >=, 0 pega o carrinho vazio, um valor entre 50 e "
+      "4999 pega a confusão de unidade, e um valor acima do limite conferido com == 0 pega o sinal trocado. Testar só o meio "
+      "(1000 e 9000) passa em quase toda versão errada. Uma tabela de casos deixa claro o que cada um protege.",
+      "Good tests live at the boundaries: 4999 and 5000 catch > swapped for >=, 0 catches the empty cart, a value between 50 "
+      "and 4999 catches the unit mix-up, and a value above the limit checked with == 0 catches the flipped sign. Testing only "
+      "the middle (1000 and 9000) passes almost every wrong version. A table of cases makes it clear what each one protects."),
+    [L("Para cada defeito, pense em um valor em que a versão errada e a certa dão resultados diferentes.",
+       "For each defect, think of a value where the wrong and the right version give different results."),
+     L("Teste 0, 49, 4999, 5000 e um valor acima de 5000, comparando com o resultado exato.",
+       "Test 0, 49, 4999, 5000 and a value above 5000, comparing against the exact result.")],
+))
+
+# ---------------------------------------------------------------- decisões
 PROJETO = {
   "id": "projeto-final", "minimo": 70,
   "titulo": L("O app de serviços da vila", "The village services app"),
-  "cenario": L("A prefeitura de Kora contratou a oficina da Koala para um app só com os serviços do dia a dia: encomendar na padaria, mandar a receita à farmácia e ver os horários do ônibus 110. A API de demonstração já existe, a vila tem muitos aparelhos simples e internet que cai, e boa parte dos moradores usa letra grande ou leitor de tela. Você lidera o projeto. Oito decisões, sem dicas.",
-               "Kora's town hall hired Koala's workshop for an app with just the everyday services: ordering from the bakery, sending prescriptions to the pharmacy and checking bus 110's times. The demo API already exists, the village has many basic phones and patchy internet, and many residents use large text or a screen reader. You lead the project. Eight decisions, no hints."),
-  "como": L("Para cada decisão, escolha a opção que você defenderia diante da prefeitura e da equipe. No fim, você recebe uma nota de 0 a 100 com o comentário de cada escolha. Aprovação a partir de 70; dá para refazer, e vale a melhor nota.",
-            "For each decision, pick the option you would defend before the town hall and the team. At the end you get a score from 0 to 100 with feedback on each choice. Pass from 70; you can redo it, and your best score counts."),
+  "cenario": L("A prefeitura de Kora contratou a oficina da Koala para um app só com os serviços do dia a dia: encomendar na padaria, "
+               "marcar consulta no posto e ver os horários do ônibus 110. A internet da vila cai todo dia, a maioria tem celular "
+               "Android simples, e muita gente usa letra grande ou leitor de tela. Você monta o app peça por peça, do modelo de "
+               "dados à tela inicial, e no fim defende diante da prefeitura os limites do que entregou.",
+               "Kora's town hall hired Koala's workshop for an app with just the everyday services: ordering from the bakery, "
+               "booking at the health centre and checking bus 110's times. The village internet drops every day, most people have "
+               "basic Android phones, and many use large text or a screen reader. You build the app piece by piece, from the data "
+               "model to the home screen, and at the end you defend the limits of what you delivered before the town hall."),
+  "como": L("São sete tarefas de código (70 pontos), na ordem em que o app é montado: cada uma vale os seus pontos quando todos "
+            "os testes passam. Depois, três decisões sem dicas (30 pontos), cada uma com o comentário da escolha. Aprovação a "
+            "partir de 70; dá para refazer, e vale a melhor nota.",
+            "There are seven coding tasks (70 points), in the order the app is built: each one earns its points when all its "
+            "tests pass. Then three decisions with no hints (30 points), each with feedback on your choice. Pass from 70; you "
+            "can redo it, and your best score counts."),
+  "tarefas": [T1, T2, T3, T4, T5, T6, T7],
   "decisoes": [
-    {"tema": L("Escopo e plataformas", "Scope and platforms"), "enunciado": L("O que entra na primeira versão, e em que plataformas?", "What goes into the first version, and on which platforms?"),
-     "contexto": [tabela([L("Aparelho", "Device"), L("Moradores", "Residents"), L("Observação", "Note")],
-       [[L("Android simples (2 GB de RAM)", "Basic Android (2 GB RAM)"), "61%", L("Android 11 a 14", "Android 11 to 14")], [L("Android intermediário", "Mid-range Android"), "17%", L("Android 14 a 16", "Android 14 to 16")], ["iPhone", "22%", L("iOS 17 ou mais novo", "iOS 17 or newer")]],
-       L("Pesquisa da prefeitura com 400 moradores", "Town hall survey of 400 residents"))],
+    {"tema": L("O que fica fora da primeira versão", "What stays out of the first version"),
+     "enunciado": L("Faltam 3 semanas para o lançamento combinado e cabe só mais uma frente. O que entra?",
+                    "There are 3 weeks left before the agreed launch and only one more strand fits. What goes in?"),
+     "contexto": [tabela([L("Pedido", "Request"), L("Quem pediu", "Who asked"), L("Esforço", "Effort")],
+       [[L("Pagar com Pix dentro do app", "Paying by Pix inside the app"), L("Padaria", "Bakery"), L("3 semanas", "3 weeks")],
+        [L("Fila offline e reenvio dos pedidos", "Offline queue and order resend"), L("Equipe", "Team"), L("2 semanas", "2 weeks")],
+        [L("Aviso de ônibus atrasado", "Late bus alert"), L("Moradores", "Residents"), L("3 semanas", "3 weeks")]],
+       L("Na primeira semana de testes, 1 em cada 4 pedidos falhou por rede.", "In the first test week, 1 in 4 orders failed because of the network."))],
      "opcoes": [
-      op(L("Os nove serviços da prefeitura de uma vez, em Flutter, para ninguém da vila ficar de fora no lançamento", "All nine town hall services at once, in Flutter, so nobody in the village is left out at launch"), 4, L("Nove serviços pela metade valem menos que três inteiros; o prazo e a qualidade estouram.", "Nine half-done services are worth less than three complete ones; deadline and quality both blow up.")),
-      op(L("Os três serviços pedidos bem feitos, Android e iOS com o mesmo código Flutter, testados num aparelho de 2 GB", "The three requested services done well, Android and iOS from the same Flutter code, tested on a 2 GB phone"), 13, L("Ótimo: escopo que cabe, as duas plataformas da vila e o aparelho mais comum como referência.", "Great: a scope that fits, both of the village's platforms and the most common phone as the reference.")),
-      op(L("Só Android primeiro, nativo em Kotlin, porque é a maioria da vila, e depois reescrever tudo em Swift para o iPhone", "Android only first, native in Kotlin, as it's the majority, and then rewrite everything in Swift for the iPhone"), 6, L("Deixa 22% da vila esperando e paga duas vezes pela mesma interface.", "It leaves 22% of the village waiting and pays twice for the same interface."))]},
-    {"tema": L("Navegação e links", "Navigation and links"), "enunciado": L("Como organizar as telas e os caminhos entre elas?", "How do you organise the screens and the paths between them?"),
-     "contexto": [nota(L("A farmácia manda pelo WhatsApp links como kora.app/farmacia/pedido/88. Tocar no link precisa abrir aquele pedido no app, e o botão voltar precisa levar a um lugar que faça sentido.", "The pharmacy sends WhatsApp links like kora.app/farmacia/pedido/88. Tapping the link must open that order in the app, and the back button must lead somewhere sensible."), L("Pedido da farmácia", "Pharmacy request"))],
+      op(L("Pix no app agora, porque pedido sem pagamento antecipado vira encomenda abandonada; a fila offline fica para a segunda versão",
+           "Pix in the app now, because orders without upfront payment get abandoned; the offline queue waits for the second version"), 4,
+         L("O risco de abandono é real, mas sem a fila 1 em cada 4 pedidos nem chega, pago ou não. Pagar na retirada resolve o abandono por enquanto.",
+           "The abandonment risk is real, but without the queue 1 in 4 orders never arrives, paid or not. Paying on collection deals with abandonment for now.")),
+      op(L("Fila offline e reenvio agora, porque 1 pedido em 4 se perde; Pix na retirada por enquanto e no app na segunda versão",
+           "Offline queue and resend now, because 1 order in 4 gets lost; Pix on collection for now and in the app in the second version"), 10,
+         L("Ótimo: ataca a falha que os testes mediram, cabe no prazo, e o pagamento segue funcionando por fora até a próxima versão.",
+           "Great: it tackles the failure the tests measured, fits the deadline, and payment keeps working outside the app until the next version.")),
+      op(L("Aviso de ônibus atrasado agora, porque é o pedido dos moradores; a fila offline entra num ajuste rápido depois do lançamento",
+           "Late bus alert now, because it's what residents asked for; the offline queue goes in as a quick fix after launch"), 3,
+         L("Não cabe nas 3 semanas e depende de saber onde o ônibus está, dado que a vila nem tem. E a fila não é ajuste rápido: mexe no envio inteiro.",
+           "It doesn't fit in 3 weeks and depends on knowing where the bus is, data the village doesn't even have. And the queue isn't a quick fix: it touches the whole send path."))]},
+    {"tema": L("O que acompanhar depois do lançamento", "What to watch after launch"),
+     "enunciado": L("A versão vai para 10% dos aparelhos. Que números decidem se ela sobe para 100%?",
+                    "The version goes to 10% of devices. Which numbers decide whether it goes up to 100%?"),
      "opcoes": [
-      op(L("Navigator.push em todo lugar, passando o objeto inteiro do pedido de tela em tela, sem rotas nomeadas", "Navigator.push everywhere, passing the whole order object from screen to screen, with no named routes"), 5, L("Funciona dentro do app, mas um link de fora não tem objeto para passar: não abre o pedido 88.", "It works inside the app, but a link from outside has no object to pass: it can't open order 88.")),
-      op(L("Uma tela única com abas e todo o resto em diálogos sobrepostos, para não precisar de rotas nem de links", "A single screen with tabs and everything else in stacked dialogs, so there's no need for any routes or links"), 3, L("Diálogos não têm endereço nem voltar previsível; o link do WhatsApp fica impossível.", "Dialogs have no address or predictable back; the WhatsApp link becomes impossible.")),
-      op(L("go_router com rotas por id, como /farmacia/pedido/:id, e uma aba por serviço com StatefulShellRoute", "go_router with id-based routes, such as /farmacia/pedido/:id, and a tab per service with StatefulShellRoute"), 13, L("Ótimo: cada tela tem endereço, o link abre direto e cada aba guarda a própria pilha.", "Great: every screen has an address, the link opens directly and each tab keeps its own stack."))]},
-    {"tema": L("Onde mora o estado", "Where state lives"), "enunciado": L("Onde ficam o carrinho, a sessão e o estado de cada tela?", "Where do the cart, the session and each screen's state live?"),
+      op(L("Downloads, nota na loja e quantos moradores abrem o app por dia, que mostram se a vila adotou o app de verdade",
+           "Downloads, store rating and how many residents open the app daily, which show whether the village really took to it"), 4,
+         L("Mostram adoção, não saúde da versão: a nota demora a reagir, e um defeito que perde pedidos passa despercebido por dias.",
+           "They show adoption, not the health of the version: the rating is slow to react, and a defect that loses orders goes unnoticed for days.")),
+      op(L("Gravar cada toque e o texto digitado nos formulários, para reproduzir qualquer erro exatamente como aconteceu com a pessoa",
+           "Recording every tap and the text typed into forms, to reproduce any error exactly as it happened to the person"), 2,
+         L("Grava CPF e telefone sem necessidade, o que vai contra a minimização da LGPD; e não diz se a versão pode subir.",
+           "It records CPF and phone numbers for no need, which goes against LGPD data minimisation; and it doesn't say whether the version can go up.")),
+      op(L("Sessões sem falha por versão, pedidos parados na fila há mais de 1 hora e tempo até a tela de horários aparecer",
+           "Crash-free sessions per version, orders stuck in the queue for over 1 hour and time until the timetable screen appears"), 10,
+         L("Ótimo: cada número mede uma peça que você montou e tem um limite para pausar a versão antes de chegar a todos.",
+           "Great: each number measures a piece you built and has a threshold for halting the version before it reaches everyone."))]},
+    {"tema": L("Que limite admitir", "Which limit to admit"),
+     "enunciado": L("Os horários vêm da tabela da empresa de ônibus, não de GPS. Como o app trata isso?",
+                    "The times come from the bus company's timetable, not from GPS. How does the app handle that?"),
      "opcoes": [
-      op(L("Uma variável global com o app inteiro dentro, que qualquer tela lê e altera quando precisar", "One global variable holding the whole app, which any screen reads and changes whenever it needs"), 2, L("Ninguém sabe quem mudou o quê, e a tela não é avisada para se redesenhar.", "Nobody knows who changed what, and screens aren't told to redraw.")),
-      op(L("Estado de cada tela no State dela; carrinho e sessão num ChangeNotifier no topo, ouvido com ListenableBuilder", "Each screen's state in its own State; cart and session in a ChangeNotifier at the top, listened to with ListenableBuilder"), 12, L("Ótimo: estado local fica local, o compartilhado tem um dono e avisa quem depende dele.", "Great: local state stays local, shared state has one owner and notifies whoever depends on it.")),
-      op(L("Tudo em StatefulWidgets na raiz, passando carrinho e sessão por construtor através de seis níveis de telas do app", "Everything in StatefulWidgets at the root, passing cart and session through constructors down six levels of the app's screens"), 5, L("Funciona, mas cada tela do meio carrega dados que não usa e redesenha à toa.", "It works, but every screen in between carries data it doesn't use and redraws for nothing."))]},
-    {"tema": L("Dados no aparelho", "Data on the device"), "enunciado": L("O que fica guardado no celular, e como o app lida com a internet que cai?", "What's kept on the phone, and how does the app cope with internet dropping out?"),
-     "opcoes": [
-      op(L("Pedidos e lista de compras num banco local (drift), fila de envio para quando a rede volta e token no armazenamento seguro", "Orders and shopping list in a local database (drift), a send queue for when the network returns and the token in secure storage"), 13, L("Ótimo: o app funciona sem rede, não perde pedido e o segredo fica cifrado.", "Great: the app works offline, loses no order and the secret stays encrypted.")),
-      op(L("Tudo em shared_preferences como texto JSON, inclusive o token de login, porque é de longe o pacote mais simples de configurar e de usar", "Everything in shared_preferences as JSON text, including the login token, because it's by far the simplest package to set up and use"), 3, L("Simples hoje, lento com centenas de itens amanhã, e o token fica legível.", "Simple today, slow with hundreds of items tomorrow, and the token is readable.")),
-      op(L("Nada guardado: sem rede, o app mostra \"sem conexão\" em todas as telas e espera a internet voltar", "Nothing stored: with no network, the app shows \"no connection\" on every screen and waits for the internet"), 5, L("Honesto, mas inútil na vila onde a rede cai todo dia; e o pedido digitado se perde.", "Honest, but useless in a village where the network drops daily; and the typed order is lost."))]},
-    {"tema": L("Consumo da API", "Consuming the API"), "enunciado": L("A primeira versão do acesso à API está abaixo. O que muda antes de lançar?", "The first version of the API access is below. What changes before launch?"),
-     "contexto": [codigo(COD_API, titulo=L("lib/dados/api.dart, versão do Pipo", "lib/dados/api.dart, Pipo's version"))],
-     "opcoes": [
-      op(L("Repetir qualquer requisição que falhar cinco vezes seguidas, inclusive o POST do pedido, para nada se perder no caminho entre o celular da pessoa e o servidor da padaria", "Retry any failed request five times in a row, including the order POST, so nothing gets lost on the way between the person's phone and the bakery's server"), 3, L("Repetir o POST sem chave de idempotência cria pedidos em dobro na padaria.", "Retrying the POST without an idempotency key creates duplicate orders at the bakery.")),
-      op(L("Mostrar na tela a exceção exatamente como veio, para a pessoa mandar um print e o suporte entender o problema", "Show the exception on screen exactly as it came, so the person can send a screenshot and support understands"), 4, L("Assusta quem usa e não diz o que fazer; o detalhe técnico vai para o registro de falhas.", "It scares users and says nothing about what to do; technical detail belongs in the crash log.")),
-      op(L("Timeout de 10 s, conferir o status HTTP, repetir com espera crescente só os GET, chave de idempotência no POST e estados de carregando, erro e vazio", "A 10 s timeout, checking the HTTP status, retrying GETs with growing waits, an idempotency key on the POST and loading, error and empty states"), 13, L("Ótimo: nada espera para sempre, erro vira mensagem útil e pedido nunca duplica.", "Great: nothing waits forever, errors become useful messages and orders never duplicate."))]},
-    {"tema": L("Permissões e privacidade", "Permissions and privacy"), "enunciado": L("Como o app trata câmera, localização e dados pessoais?", "How does the app handle camera, location and personal data?"),
-     "opcoes": [
-      op(L("Câmera só no envio da receita, seletor de fotos do sistema como alternativa, localização aproximada opcional e apagar a conta no app", "Camera only when sending a prescription, the system photo picker as an alternative, optional approximate location and account deletion in the app"), 12, L("Ótimo: o mínimo, no contexto, com plano B e com a pessoa no controle.", "Great: the minimum, in context, with a plan B and the person in control.")),
-      op(L("Pedir câmera, fotos e localização precisa logo na primeira abertura, para não interromper ninguém no meio de uma tarefa mais tarde, quando importa", "Ask for camera, photos and precise location right at first launch, so that nobody is interrupted in the middle of a task later on, when it matters"), 3, L("Pedido sem contexto vira recusa, e localização precisa não serve a nenhum dos três serviços.", "A request without context turns into a refusal, and precise location serves none of the three services.")),
-      op(L("Não usar a câmera de jeito nenhum: a pessoa digita à mão o nome e a dose de cada remédio da receita", "Don't use the camera at all: the person types each medicine's name and dose from the prescription by hand"), 5, L("Evita a permissão, mas transfere o risco para a digitação de remédios, e a farmácia precisa ver a receita.", "It avoids the permission, but shifts the risk to typing medicines, and the pharmacy needs to see the prescription."))]},
-    {"tema": L("Acessibilidade", "Accessibility"), "enunciado": L("Como garantir que a Dona Lurdes e o Seu Anselmo conseguem usar o app?", "How do you make sure Dona Lurdes and Seu Anselmo can use the app?"),
-     "opcoes": [
-      op(L("Criar um \"modo acessível\" separado, ligado nos ajustes do app, com letras grandes e botões maiores", "Create a separate \"accessible mode\", switched on in the app settings, with large text and bigger buttons"), 4, L("Duas versões envelhecem mal, e o app ignora o que a pessoa já configurou no aparelho.", "Two versions age badly, and the app ignores what the person already set on their device.")),
-      op(L("Deixar a acessibilidade para a segunda versão, depois de medir quantos moradores realmente precisam dela, com dados de uso coletados na primeira versão", "Leave accessibility for the second version, after measuring how many residents really need it, with usage data collected in the first version"), 1, L("Quem não consegue usar não aparece na medição; e consertar depois custa mais.", "People who can't use it don't show up in the measurement; and fixing it later costs more.")),
-      op(L("Rótulo em todo ícone, alvos de 48 dp, letra do sistema até 200% sem cortes, testes de diretriz no CI e teste com TalkBack e VoiceOver", "A label on every icon, 48 dp targets, system text up to 200% without clipping, guideline tests in CI and testing with TalkBack and VoiceOver"), 12, L("Ótimo: acessível por padrão, conferido por máquina e por gente.", "Great: accessible by default, checked by machines and by people."))]},
-    {"tema": L("Testes e lançamento", "Testing and release"), "enunciado": L("Como a versão chega com segurança aos moradores?", "How does the version reach residents safely?"),
-     "opcoes": [
-      op(L("Testes de unidade e de widget no CI a cada mudança, integração antes de cada versão, faixas de teste e produção escalonada com as falhas monitoradas", "Unit and widget tests in CI on every change, integration before each version, testing tracks and staged production with crashes monitored"), 12, L("Ótimo: defeito pego cedo, e o que escapar atinge poucos e pode ser pausado.", "Great: defects caught early, and whatever slips through reaches few people and can be halted.")),
-      op(L("Só testes de integração, que passam pelo app inteiro de ponta a ponta e por isso já cobrem todo o resto", "Only integration tests, which go through the whole app end to end and so already cover everything else"), 5, L("Lentos, frágeis e ruins para apontar a causa; a base da pirâmide faz falta.", "Slow, brittle and poor at pinpointing causes; the base of the pyramid is missing.")),
-      op(L("Testar à mão no celular do Pipo e da Koala e publicar 100% de uma vez, para todos receberem a novidade juntos, no mesmo dia, sem esperar fase de teste nenhuma", "Test by hand on Pipo's and Koala's phones and publish 100% at once, so everyone gets the news together, on the same day, without waiting for any testing phase"), 2, L("Dois aparelhos não são a vila, e um defeito atinge todo mundo ao mesmo tempo.", "Two phones aren't the village, and a defect hits everyone at the same time."))]},
+      op(L("Estimar o atraso com a média dos últimos dias e mostrar \"chega em 4 min\", que é o que o morador quer saber",
+           "Estimate the delay from the average of recent days and show \"arrives in 4 min\", which is what residents want to know"), 4,
+         L("Parece tempo real sem ser: no dia em que a estimativa errar, a pessoa perde o ônibus confiando no app.",
+           "It looks like real time without being it: on the day the estimate is wrong, the person misses the bus trusting the app.")),
+      op(L("Dizer na tela que é horário programado, mostrar quando a tabela foi atualizada e deixar tempo real para quando houver GPS",
+           "Say on screen that it's the scheduled time, show when the timetable was updated and leave real time for when GPS exists"), 10,
+         L("Ótimo: admite o limite com clareza, dá à pessoa o que ela precisa para decidir e não promete o que o dado não sustenta.",
+           "Great: it admits the limit clearly, gives the person what they need to decide and doesn't promise what the data can't back up.")),
+      op(L("Tirar os horários do app até os ônibus terem GPS, para não arriscar mostrar uma informação que pode estar errada",
+           "Remove the times from the app until the buses have GPS, so as not to risk showing information that may be wrong"), 3,
+         L("Joga fora um serviço útil: a tabela acerta na maioria dos dias, e o morador volta a ligar para a rodoviária.",
+           "It throws away a useful service: the timetable is right most days, and residents go back to phoning the bus station."))]},
   ],
 }
-assert sum(max(o["pontos"] for o in d["opcoes"]) for d in PROJETO["decisoes"]) == 100
+
+assert len(PROJETO["tarefas"]) in (6, 7)
+assert sum(t["pontos"] for t in PROJETO["tarefas"]) == 70
+assert sum(t["pontos"] for t in PROJETO["tarefas"]) + sum(max(o["pontos"] for o in d["opcoes"]) for d in PROJETO["decisoes"]) == 100
 
 # A melhor opção de cada decisão gira entre as posições, para a resposta não ficar sempre no mesmo lugar.
 for _k, _d in enumerate(PROJETO["decisoes"]):

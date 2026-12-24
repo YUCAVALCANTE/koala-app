@@ -1,4 +1,6 @@
-"""Ato 3 · Investigar: mundos 7 (Forms), 8 (Storage) e 9 (Network)."""
+"""Ato 3 · Investigar: mundos 7 (Forms), 8 (Storage) e 9 (Network).
+O app da vila ganha cadastro com validação de verdade, dados que sobrevivem sem internet e uma rede que falha
+sem cobrar ninguém duas vezes. m09c é a integradora do ato."""
 from conteudo import *
 
 M = []
@@ -19,6 +21,7 @@ class _CadastroFarmaciaState extends State<CadastroFarmacia> {
   Widget build(BuildContext context) {
     return Form(
       key: _form,
+      autovalidateMode: AutovalidateMode.always,
       child: Column(children: [
         TextFormField(
           decoration: const InputDecoration(labelText: 'Nome completo'),
@@ -39,65 +42,137 @@ class _CadastroFarmaciaState extends State<CadastroFarmacia> {
 
 COD_VALIDADOR_BUG = """String? validarCelular(String? v) {
   final d = (v ?? '').replaceAll(RegExp(r'\\D'), '');
-  if (d.isEmpty) return 'Informe seu celular';
+  if (d.isEmpty) return 'Informe seu celular com DDD';
   if (d.length != 11) return 'Digite DDD + 9 dígitos';
   return 'ok';
 }"""
 
+CELULAR_INI = r"""// O validator do campo de celular da farmácia.
+// Contrato do Flutter: devolve null quando está certo, ou a mensagem de erro.
+String? validarCelular(String? v) {
+  final d = (v ?? '').replaceAll(RegExp(r'\D'), '');
+  if (d.length != 11) return 'Campo inválido';
+  return null;
+}
+"""
+CELULAR_SOL = r"""String? validarCelular(String? v) {
+  final d = (v ?? '').replaceAll(RegExp(r'\D'), '');
+  if (d.isEmpty) return 'Informe seu celular com DDD';
+  if (d.length != 11) return 'Digite DDD + 9 dígitos; você digitou ${d.length}';
+  if (d[2] != '9') return 'Celular começa com 9 depois do DDD';
+  return null;
+}
+"""
+
+CPF_INI = r"""// Confere os dois dígitos verificadores do CPF.
+// Para o 1º dígito: multiplique os 9 primeiros números por 10, 9, 8 ... 2 e some.
+// resto = soma * 10 % 11; se o resto for 10, o dígito é 0.
+// Para o 2º: os 10 primeiros (já com o 1º dígito) por 11, 10 ... 2, mesma conta.
+bool cpfValido(String cpf) {
+  final d = cpf.replaceAll(RegExp(r'\D'), '');
+  return d.length == 11;
+}
+"""
+CPF_SOL = r"""bool cpfValido(String cpf) {
+  final d = cpf.replaceAll(RegExp(r'\D'), '').split('').map(int.parse).toList();
+  if (d.length != 11) return false;
+  if (d.toSet().length == 1) return false; // 111.111.111-11 passa na conta, mas não existe
+  int digito(int n) {
+    var soma = 0;
+    for (var i = 0; i < n; i++) {
+      soma += d[i] * (n + 1 - i);
+    }
+    final resto = soma * 10 % 11;
+    return resto == 10 ? 0 : resto;
+  }
+  return digito(9) == d[9] && digito(10) == d[10];
+}
+"""
+
 M.append(missao("m07a", 7, L("O cadastro da farmácia", "The pharmacy sign-up"), "lurdes",
-  L("A Dona Lurdes tentou se cadastrar no app da farmácia para retirar o remédio da pressão. Abriu a tela e o campo de celular já estava vermelho, gritando \"Campo inválido\". Digitou o número com parênteses, como está no cartão dela, e o app recusou. \"Inválido o quê? Eu sei o meu número!\" O Pipo fez esse formulário em uma tarde. Vamos consertar.",
-    "Dona Lurdes tried to sign up on the pharmacy app to collect her blood pressure medicine. She opened the screen and the mobile field was already red, shouting \"Invalid field\". She typed the number with brackets, as it appears on her card, and the app refused it. \"Invalid what? I know my own number!\" Pipo built this form in one afternoon. Let's fix it."),
-  L("No Flutter, um **Form** agrupa campos e guarda o estado deles; você o identifica com uma **GlobalKey<FormState>**. Cada **TextFormField** tem um **validator**: uma função que recebe o texto e devolve **null quando está válido** ou uma **String com a mensagem** quando não está. Chamar `_form.currentState!.validate()` roda todos os validators e mostra as mensagens. O **autovalidateMode** decide se os campos também validam sozinhos: `disabled` (só quando você chama validate), `always` (desde a abertura, inclusive vazio) ou `onUserInteraction` (depois que a pessoa mexe no campo). Uma boa mensagem diz **o que fazer**, não só que está errado.",
-    "In Flutter, a **Form** groups fields and holds their state; you identify it with a **GlobalKey<FormState>**. Each **TextFormField** has a **validator**: a function that receives the text and returns **null when it is valid** or a **String with the message** when it is not. Calling `_form.currentState!.validate()` runs every validator and shows the messages. **autovalidateMode** decides whether fields also validate on their own: `disabled` (only when you call validate), `always` (from the moment the screen opens, even empty) or `onUserInteraction` (after the person touches the field). A good message says **what to do**, not just that something is wrong."),
+  L("A Dona Lurdes tentou se cadastrar no app da farmácia para retirar o remédio da pressão. Abriu a tela e o campo de celular já estava vermelho, gritando \"Campo inválido\". Digitou o número com parênteses, como está no cartão dela, e o app recusou. \"Inválido o quê? Eu sei o meu número!\" E o farmacêutico conta que, na semana passada, o app aceitou um CPF com um número trocado e a receita foi para o cadastro errado. O Pipo fez esse formulário em uma tarde. Vamos consertar.",
+    "Dona Lurdes tried to sign up on the pharmacy app to collect her blood pressure medicine. She opened the screen and the mobile field was already red, shouting \"Invalid field\". She typed the number with brackets, as it appears on her card, and the app refused it. \"Invalid what? I know my own number!\" And the pharmacist says that last week the app accepted a CPF with one digit swapped and the prescription went to the wrong record. Pipo built this form in one afternoon. Let's fix it."),
+  L("No Flutter, um **Form** agrupa campos e guarda o estado deles; você o identifica com uma **GlobalKey<FormState>**. Cada **TextFormField** tem um **validator**: uma função que recebe o texto e devolve **null quando está válido** ou uma **String com a mensagem** quando não está. Chamar `_form.currentState!.validate()` roda todos os validators, mostra as mensagens e devolve se tudo passou. O **autovalidateMode** decide se os campos também validam sozinhos: `disabled` (só quando você chama validate), `always` (desde a abertura, inclusive vazio) ou `onUserInteraction` (depois que a pessoa mexe no campo). Uma boa regra **aceita os jeitos reais de escrever** (máscara, espaços) e confere o que importa: o CPF tem **dígitos verificadores** que pegam número trocado. E uma boa mensagem diz **o que fazer**, não só que está errado.",
+    "In Flutter, a **Form** groups fields and holds their state; you identify it with a **GlobalKey<FormState>**. Each **TextFormField** has a **validator**: a function that receives the text and returns **null when it is valid** or a **String with the message** when it is not. Calling `_form.currentState!.validate()` runs every validator, shows the messages and returns whether all passed. **autovalidateMode** decides whether fields also validate on their own: `disabled` (only when you call validate), `always` (from the moment the screen opens, even empty) or `onUserInteraction` (after the person touches the field). A good rule **accepts the real ways people type** (masks, spaces) and checks what matters: the CPF has **check digits** that catch a swapped number. And a good message says **what to do**, not just that something is wrong."),
   [termo(L("Validator", "Validator"), L("Função `String? Function(String?)`: null é válido, texto é a mensagem de erro.", "A `String? Function(String?)` function: null means valid, text is the error message.")),
-   termo(L("GlobalKey<FormState>", "GlobalKey<FormState>"), L("Chave que dá acesso ao estado do Form para validar, salvar ou limpar todos os campos.", "A key giving access to the Form's state so you can validate, save or reset every field.")),
+   termo(L("Dígito verificador", "Check digit"), L("Número calculado a partir dos outros; se alguém troca um dígito, a conta não fecha.", "A digit calculated from the others; if someone swaps a digit, the sum no longer matches.")),
    termo(L("autovalidateMode", "autovalidateMode"), L("Quando os campos validam sozinhos: nunca, sempre ou depois da interação.", "When fields validate on their own: never, always or after interaction."))],
   [escolha(L("No código, o que o validator do nome devolve quando a Dona Lurdes digita \"Lurdes Prado\"?", "In the code, what does the name validator return when Dona Lurdes types \"Lurdes Prado\"?"),
-     [(L("null, que o Form entende como campo válido", "null, which the Form reads as a valid field"), True, L("Isso: no validator, null quer dizer que não há erro.", "Right: in a validator, null means there is no error.")),
+     [(L("null, que o Form entende como campo sem erro", "null, which the Form reads as a field with no error"), True, L("Isso: no validator, null quer dizer que não há erro.", "Right: in a validator, null means there is no error.")),
       (L("true, que o Form entende como campo válido", "true, which the Form reads as a valid field"), False, L("O tipo de retorno é String?, não bool: true nem compilaria.", "The return type is String?, not bool: true would not even compile.")),
-      (L("'Lurdes Prado', o texto que passou na regra", "'Lurdes Prado', the text that passed the rule"), False, L("Qualquer String devolvida vira mensagem de erro embaixo do campo.", "Any String returned becomes an error message under the field."))],
+      (L("'Lurdes Prado', o próprio texto que passou na regra", "'Lurdes Prado', the very text that passed the field's rule"), False, L("Qualquer String devolvida vira mensagem de erro embaixo do campo.", "Any String returned becomes an error message under the field."))],
      L("O contrato do validator é **String?**: **null** = válido; qualquer texto = mensagem de erro mostrada embaixo do campo.", "The validator contract is **String?**: **null** = valid; any text = an error message shown under the field."),
      [L("Olhe o que vem depois dos dois-pontos no operador ternário.", "Look at what comes after the colon in the ternary operator."), L("Quando o nome não está vazio, a expressão cai no último ramo.", "When the name is not empty, the expression falls into the last branch.")],
      contexto=codigo(COD_FORM, L("O formulário do Pipo", "Pipo's form"), "cadastro_farmacia.dart")),
-   linha(L("Este validador de celular recusa TODO número, até os certos. Qual linha causa isso?", "This mobile validator rejects EVERY number, even correct ones. Which line causes it?"),
+   linha(L("O Pipo tentou de novo, e agora este validador recusa TODO número, até os certos. Qual linha causa isso?", "Pipo tried again, and now this validator rejects EVERY number, even correct ones. Which line causes it?"),
      COD_VALIDADOR_BUG, 5,
      L("Devolver **'ok'** é devolver uma String, e o Form mostra toda String como erro: o campo nunca passa. O certo é **return null;**.", "Returning **'ok'** returns a String, and the Form shows every String as an error: the field never passes. The right line is **return null;**."),
      [L("O que o Form faz com qualquer texto que o validator devolve?", "What does the Form do with any text the validator returns?"), L("Procure a linha que roda quando o número está certo.", "Find the line that runs when the number is right.")],
      porques={2: L("Tirar o que não é dígito está certo: aceita a máscara (61) 98888-7777.", "Stripping non-digits is right: it accepts the (61) 98888-7777 mask."),
               4: L("11 dígitos (DDD + 9) é a regra certa para celular no Brasil.", "11 digits (area code + 9) is the right rule for Brazilian mobiles.")}),
-   lab(L("Conserte o campo de celular: nada de erro ao abrir, aceitar \"(61) 98888-7777\", recusar \"6198\" e abrir o teclado de telefone.", "Fix the mobile field: no error on opening, accept \"(61) 98888-7777\", reject \"6198\" and open the phone keypad."),
+   dart(L("Escreva o validator do celular. Ele aceita qualquer máscara, e cada erro diz o que fazer: vazio → `Informe seu celular com DDD`; quantidade errada → `Digite DDD + 9 dígitos; você digitou N`; terceiro dígito diferente de 9 → `Celular começa com 9 depois do DDD`; certo → `null`. (O app é brasileiro: as mensagens ficam em português.)",
+          "Write the mobile validator. It accepts any mask, and each error says what to do: empty → `Informe seu celular com DDD`; wrong count → `Digite DDD + 9 dígitos; você digitou N`; third digit not 9 → `Celular começa com 9 depois do DDD`; correct → `null`. (The app is Brazilian: messages stay in Portuguese.)"),
+     CELULAR_INI,
+     [teste(L("com a máscara do cartão", "with the card's mask"), "validarCelular('(61) 98888-7777')", "null"),
+      teste(L("com espaços", "with spaces"), "validarCelular('61 98888 7777')", "null"),
+      teste(L("campo vazio", "empty field"), "validarCelular('')", "Informe seu celular com DDD"),
+      teste(L("campo nulo", "null field"), "validarCelular(null)", "Informe seu celular com DDD"),
+      teste(L("número curto", "short number"), "validarCelular('6198')", "Digite DDD + 9 dígitos; você digitou 4"),
+      teste(L("com +55 na frente", "with +55 in front"), "validarCelular('+55 61 98888-7777')", "Digite DDD + 9 dígitos; você digitou 13"),
+      teste(L("fixo disfarçado", "a landline in disguise"), "validarCelular('(61) 38888-7777')", "Celular começa com 9 depois do DDD")],
+     CELULAR_SOL,
+     L("A ordem importa: primeiro **vazio** (a pessoa ainda não digitou), depois **quantidade**, depois a **regra do 9**. Tirar os não dígitos com `replaceAll(RegExp(r'\\D'), '')` aceita parênteses, hífen e espaços, e dizer quantos dígitos chegaram ajuda quem colou o número com +55. O teste do +55 mostra um limite real: se o app atende estrangeiros, o campo precisa de outro desenho (seletor de país), não de uma regra mais frouxa.",
+       "Order matters: first **empty** (the person hasn't typed yet), then **count**, then the **9 rule**. Stripping non-digits with `replaceAll(RegExp(r'\\D'), '')` accepts brackets, hyphens and spaces, and saying how many digits arrived helps whoever pasted the number with +55. The +55 test shows a real limit: if the app serves foreigners, the field needs another design (a country picker), not a looser rule."),
+     [L("Faça um if por mensagem, na ordem: vazio, quantidade, nono dígito.", "Write one if per message, in order: empty, count, ninth digit."), L("`d[2]` é o primeiro dígito depois do DDD; a contagem vai na mensagem com `${d.length}`.", "`d[2]` is the first digit after the area code; put the count in the message with `${d.length}`.")]),
+   dart(L("O app aceitou um CPF com um número trocado. Escreva `cpfValido` conferindo os dois dígitos verificadores (a conta está no comentário). Pense nos casos que enganam: máscara, resto 10 e CPF com todos os números iguais.",
+          "The app accepted a CPF with one digit swapped. Write `cpfValido` checking both check digits (the calculation is in the comment). Think about the tricky cases: masks, remainder 10 and a CPF with all digits the same."),
+     CPF_INI,
+     [teste(L("válido com máscara", "valid with a mask"), "cpfValido('529.982.247-25')", "true"),
+      teste(L("válido só com números", "valid, digits only"), "cpfValido('52998224725')", "true"),
+      teste(L("último dígito trocado", "last digit swapped"), "cpfValido('529.982.247-24')", "false"),
+      teste(L("dois números do meio trocados de lugar", "two middle digits swapped round"), "cpfValido('529.892.247-25')", "false"),
+      teste(L("resto 10 vira 0", "remainder 10 becomes 0"), "cpfValido('100.000.001-08')", "true"),
+      teste(L("todos iguais", "all the same"), "cpfValido('111.111.111-11')", "false"),
+      teste(L("faltando um número", "one digit missing"), "cpfValido('529.982.247-2')", "false")],
+     CPF_SOL,
+     L("Os dígitos verificadores existem para pegar **erro de digitação**: um número trocado ou dois vizinhos invertidos mudam a soma ponderada. Dois detalhes derrubam implementações apressadas: o **resto 10 vale 0**, e **111.111.111-11** fecha a conta mas não é um CPF emitido, por isso a recusa explícita. Lembre o limite: o dígito diz que o número é **bem formado**, não que **existe** nem que é **da pessoa**; isso só o servidor confere.",
+       "Check digits exist to catch **typing mistakes**: one wrong digit or two neighbours swapped changes the weighted sum. Two details trip up hurried implementations: **remainder 10 counts as 0**, and **111.111.111-11** satisfies the sum but is not an issued CPF, hence the explicit rejection. Remember the limit: the digit says the number is **well formed**, not that it **exists** or **belongs to the person**; only the server checks that."),
+     [L("Escreva uma função interna `digito(int n)` que some `d[i] * (n + 1 - i)` para i de 0 a n-1 e use para n = 9 e n = 10.", "Write an inner function `digito(int n)` that sums `d[i] * (n + 1 - i)` for i from 0 to n-1 and use it for n = 9 and n = 10."), L("`d.toSet().length == 1` detecta todos iguais; `resto == 10 ? 0 : resto`.", "`d.toSet().length == 1` detects all the same; `resto == 10 ? 0 : resto`.")]),
+   lab(L("Conserte o campo de celular na tela: nada de erro ao abrir, aceitar \"(61) 98888-7777\", recusar \"6198\" e abrir o teclado de telefone.", "Fix the mobile field on screen: no error on opening, accept \"(61) 98888-7777\", reject \"6198\" and open the phone keypad."),
      "formulario", ["quando", "regra", "teclado"], {"quando": "always", "regra": "naoVazio", "teclado": "text"},
      ["sem_erro_inicio", "aceita_valido", "recusa_invalido", "teclado_certo"], {"quando": "onUserInteraction", "regra": "onzeDigitos", "teclado": "phone"},
      L("**onUserInteraction** espera a pessoa mexer antes de reclamar; a regra de **11 dígitos depois de tirar a máscara** aceita parênteses e hífen sem aceitar número curto; e **TextInputType.phone** abre o teclado certo. A regra \"só números\" recusaria a máscara que a Dona Lurdes usa.", "**onUserInteraction** waits for the person to touch the field before complaining; the **11 digits after removing the mask** rule accepts brackets and hyphens without accepting a short number; and **TextInputType.phone** opens the right keypad. The \"numbers only\" rule would reject the mask Dona Lurdes uses."),
      [L("Olhe as três prévias: ao abrir, número com máscara e número curto.", "Look at the three previews: on opening, masked number and short number."), L("Validar quando a pessoa interage, contar dígitos sem a máscara e teclado de telefone.", "Validate on interaction, count digits without the mask and use the phone keyboard.")]),
-   escolha(L("O app ainda deixa enviar o formulário com o campo vazio, porque com onUserInteraction quem nunca tocou no campo não vê erro. O que garante a checagem no envio?", "The app still lets the form be sent with the field empty, because with onUserInteraction nobody who never touched the field sees an error. What guarantees the check on submit?"),
-     [(L("Chamar validate() no botão e só enviar se ele devolver true", "Call validate() on the button and only send if it returns true"), True, L("Isso: validate() roda todos os validators, mostra as mensagens e devolve se tudo passou.", "Right: validate() runs every validator, shows the messages and returns whether all passed.")),
-      (L("Trocar o modo para AutovalidateMode.always só no momento de enviar", "Switch the mode to AutovalidateMode.always only at the moment of sending"), False, L("Mudar o modo mostra erros, mas não impede o envio; quem decide é o resultado de validate().", "Changing the mode shows errors but does not stop the send; the result of validate() decides.")),
-      (L("Desabilitar o botão até o TextEditingController ter qualquer texto", "Disable the button until the TextEditingController has any text"), False, L("Texto qualquer não é texto válido, e botão desabilitado sem explicação confunde.", "Any text is not valid text, and a disabled button with no explanation confuses people."))],
+   escolha(L("Com onUserInteraction, quem nunca tocou no campo não vê erro, e o Pipo descobriu que dá para enviar o formulário vazio. O que garante a checagem no envio?", "With onUserInteraction, anyone who never touched the field sees no error, and Pipo found the empty form can be sent. What guarantees the check on submit?"),
+     [(L("Chamar validate() no botão e só enviar se devolver true", "Call validate() on the button and only send if it returns true"), True, L("Isso: validate() roda todos os validators, inclusive dos campos nunca tocados, e devolve se tudo passou.", "Right: validate() runs every validator, including untouched fields, and returns whether all passed.")),
+      (L("Trocar o modo para always no momento do envio", "Switch the mode to always at the moment of sending"), False, L("Mudar o modo mostra erros, mas não impede o envio; quem decide é o resultado de validate().", "Changing the mode shows errors but does not stop the send; the result of validate() decides.")),
+      (L("Desabilitar o botão até o controller do celular ter algum texto digitado", "Disable the button until the mobile controller has some text typed"), False, L("Texto qualquer não é texto válido, e botão desabilitado sem explicação confunde.", "Any text is not valid text, and a disabled button with no explanation confuses people."))],
      L("O modo automático é conforto; a **barreira** é `validate()` no envio. Ele valida todos os campos, inclusive os nunca tocados, e devolve **false** se algum falhar.", "The automatic mode is a convenience; the **barrier** is `validate()` on submit. It validates every field, including untouched ones, and returns **false** if any fails."),
      [L("Qual método do FormState devolve um bool?", "Which FormState method returns a bool?"), L("É o mesmo usado no onPressed do código do Pipo.", "It is the same one used in onPressed in Pipo's code.")]),
    classificar(L("Para cada mensagem de erro, ela ajuda a Dona Lurdes a corrigir ou só reclama?", "For each error message, does it help Dona Lurdes fix it or just complain?"),
      [("ajuda", L("Diz o que fazer", "Says what to do")), ("reclama", L("Só diz que errou", "Only says it is wrong"))],
-     [(L("\"Digite DDD + 9 dígitos, por exemplo (61) 98888-7777\"", "\"Type area code + 9 digits, e.g. (61) 98888-7777\""), "ajuda"),
+     [(L("\"Digite DDD + 9 dígitos; você digitou 8\"", "\"Type area code + 9 digits; you typed 8\""), "ajuda"),
       (L("\"Campo inválido\"", "\"Invalid field\""), "reclama"),
       (L("\"A data de nascimento precisa ser antes de hoje\"", "\"Date of birth must be before today\""), "ajuda"),
       (L("\"Erro de validação no campo cpf\"", "\"Validation error in field cpf\""), "reclama"),
-      (L("\"O CPF tem 11 números; faltam 2\"", "\"A CPF has 11 digits; 2 are missing\""), "ajuda")],
-     L("Mensagem boa nomeia o campo em linguagem de gente, diz a regra e, quando dá, mostra um exemplo ou o quanto falta. \"Inválido\" obriga a pessoa a adivinhar.", "A good message names the field in plain words, states the rule and, when possible, shows an example or how much is missing. \"Invalid\" forces the person to guess."),
+      (L("\"Confira o CPF: algum número parece trocado\"", "\"Check the CPF: a digit looks swapped\""), "ajuda"),
+      (L("\"Formato não aceito (regex)\"", "\"Format not accepted (regex)\""), "reclama")],
+     L("Mensagem boa nomeia o campo em linguagem de gente, diz a regra e, quando dá, mostra o que chegou ou o que falta. \"Inválido\" e nome de variável obrigam a pessoa a adivinhar.", "A good message names the field in plain words, states the rule and, when possible, shows what arrived or what is missing. \"Invalid\" and variable names force the person to guess."),
      [L("Depois de ler, a pessoa sabe o que digitar?", "After reading it, does the person know what to type?"), L("Nome de variável e \"inválido\" não explicam nada.", "Variable names and \"invalid\" explain nothing.")])],
-  escolha(L("Caso novo: o posto de saúde tem um formulário de agendamento com 6 campos e AutovalidateMode.always no Form. O que a pessoa vê ao abrir a tela?", "New case: the health post has a booking form with 6 fields and AutovalidateMode.always on the Form. What does the person see when the screen opens?"),
-     [(L("Nada vermelho: always só valida depois do primeiro envio", "Nothing red: always only validates after the first submit"), False, L("Esse é o comportamento de quem chama validate() no envio, não de always.", "That is the behaviour of calling validate() on submit, not of always.")),
-      (L("Seis mensagens de erro antes de digitar qualquer letra", "Six error messages before typing a single letter"), True, L("Isso: always roda os validators a cada build, inclusive com tudo vazio.", "Right: always runs the validators on every build, even with everything empty.")),
+  escolha(L("Caso novo: o posto de saúde tem um formulário de agendamento com 6 campos obrigatórios e AutovalidateMode.always no Form. O que a pessoa vê ao abrir a tela?", "New case: the health post has a booking form with 6 required fields and AutovalidateMode.always on the Form. What does the person see when the screen opens?"),
+     [(L("Nada vermelho, porque always só começa depois do primeiro envio", "Nothing red, because always only starts after the first submit"), False, L("Esse é o comportamento de quem chama validate() no envio, não de always.", "That is the behaviour of calling validate() on submit, not of always.")),
+      (L("Seis mensagens de erro antes de digitar uma letra", "Six error messages before typing a single letter"), True, L("Isso: always roda os validators a cada build, inclusive com tudo vazio.", "Right: always runs the validators on every build, even with everything empty.")),
       (L("Só o primeiro campo vermelho, porque o foco começa nele", "Only the first field red, because focus starts there"), False, L("O modo vale para todos os campos, com ou sem foco.", "The mode applies to every field, focused or not."))],
-     L("**always** valida desde a abertura: com 6 campos obrigatórios vazios, a tela já nasce com 6 erros. Para quem está começando a preencher, isso é bronca antes da hora.", "**always** validates from the moment the screen opens: with 6 empty required fields, the screen is born with 6 errors. For someone just starting to fill it in, that is a telling-off too early."),
+     L("**always** valida desde a abertura: com 6 campos obrigatórios vazios, a tela já nasce com 6 erros. Para quem está começando a preencher, isso é bronca antes da hora; **onUserInteraction** no Form mais **validate()** no envio é o par certo.", "**always** validates from the moment the screen opens: with 6 empty required fields, the screen is born with 6 errors. For someone just starting to fill it in, that is a telling-off too early; **onUserInteraction** on the Form plus **validate()** on submit is the right pair."),
      [L("\"Sempre\" inclui o momento em que a tela abre?", "Does \"always\" include the moment the screen opens?"), L("Campo obrigatório vazio falha na regra.", "An empty required field fails the rule.")]),
-  L("O validator devolve **null quando está certo** e uma mensagem que **diz o que fazer** quando não está; o envio passa sempre por **validate()**.", "The validator returns **null when it is right** and a message that **says what to do** when it is not; sending always goes through **validate()**."),
-  [escolha(L("Qual modo valida um campo só depois que a pessoa mexe nele?", "Which mode validates a field only after the person touches it?"),
-     [(L("AutovalidateMode.onUserInteraction", "AutovalidateMode.onUserInteraction"), True, L("Isso: espera a interação.", "Right: it waits for interaction.")),
-      (L("AutovalidateMode.always (desde a abertura)", "AutovalidateMode.always (from opening on)"), False, L("Esse valida desde a abertura.", "That one validates from opening.")),
-      (L("AutovalidateMode.disabled", "AutovalidateMode.disabled"), False, L("Esse só valida quando você chama validate().", "That one only validates when you call validate()."))],
-     L("onUserInteraction = depois da interação.", "onUserInteraction = after interaction."), [L("O nome do modo já diz.", "The mode's name says it."), L("Interação do usuário.", "User interaction.")])],
-  resumo=L("O cadastro da farmácia abre com erro e recusa o celular certo da Dona Lurdes.", "The pharmacy sign-up opens with an error and rejects Dona Lurdes's correct mobile number.")))
+  L("O validator devolve **null quando está certo** e uma mensagem que **diz o que fazer** quando não está; a regra aceita os jeitos reais de escrever e confere o que importa (dígitos verificadores); o envio passa sempre por **validate()**.", "The validator returns **null when it is right** and a message that **says what to do** when it is not; the rule accepts the real ways people type and checks what matters (check digits); sending always goes through **validate()**."),
+  [escolha(L("Uma cliente digita o CPF 529.982.247-25 de outra pessoa, que ela leu numa receita. O cpfValido que você escreveu aceita. O que isso mostra?", "A customer types someone else's CPF, 529.982.247-25, which she read on a prescription. The cpfValido you wrote accepts it. What does this show?"),
+     [(L("Que falta conferir os dígitos verificadores com mais rigor no aparelho", "That the check digits need checking more strictly on the device"), False, L("Os dígitos estão certos: o número é bem formado.", "The digits are right: the number is well formed.")),
+      (L("Que o dígito verificador só pega erro de digitação; dono do CPF quem confere é o servidor", "That the check digit only catches typing mistakes; who owns the CPF is checked by the server"), True, L("Isso: formato no aparelho, identidade no servidor (e com prova, como login ou documento).", "Right: format on the device, identity on the server (and with proof, such as a login or a document).")),
+      (L("Que o validator devia ter recusado, porque CPF de terceiros tem outro formato", "That the validator should have refused, because third-party CPFs have another format"), False, L("Todo CPF tem o mesmo formato; não dá para saber de quem é pelo número.", "Every CPF has the same format; you can't tell whose it is from the number."))],
+     L("Validação no aparelho confere **forma**; **verdade** (o CPF existe, é dessa pessoa, não está em outro cadastro) é trabalho do **servidor**, que tem os dados e não pode ser enganado por um app alterado.", "Validation on the device checks **form**; **truth** (the CPF exists, belongs to this person, isn't on another record) is the **server's** job, which has the data and can't be fooled by a modified app."),
+     [L("O número de outra pessoa tem dígitos certos?", "Does another person's number have correct digits?"), L("Quem sabe de quem é cada CPF?", "Who knows whose each CPF is?")])],
+  resumo=L("O cadastro da farmácia abre com erro, recusa o celular certo da Dona Lurdes e aceita CPF com número trocado.", "The pharmacy sign-up opens with an error, rejects Dona Lurdes's correct mobile number and accepts a CPF with a swapped digit.")))
 
 COD_CONTROLLERS = """class _ProfissionalState extends State<CadastroProfissional> {
   final _nome = TextEditingController();
@@ -135,31 +210,153 @@ FilledButton(
   child: Text(_enviando ? 'Enviando…' : 'Cadastrar'),
 )"""
 
+MASCARA_INI = """class ValorTexto {
+  final String texto;
+  final int cursor;
+  const ValorTexto(this.texto, this.cursor);
+  @override
+  String toString() => '$texto|$cursor';
+}
+
+// No app, isto vira um TextInputFormatter (formatEditUpdate recebe o valor antigo e o novo).
+// Formato: (61) 98888-7777. Só dígitos, no máximo 11, cursor no fim.
+class MascaraTelefone {
+  ValorTexto formatar(ValorTexto antigo, ValorTexto novo) {
+    return novo;
+  }
+}
+"""
+MASCARA_SOL = """class ValorTexto {
+  final String texto;
+  final int cursor;
+  const ValorTexto(this.texto, this.cursor);
+  @override
+  String toString() => '$texto|$cursor';
+}
+
+class MascaraTelefone {
+  ValorTexto formatar(ValorTexto antigo, ValorTexto novo) {
+    var d = novo.texto.replaceAll(RegExp(r'\\D'), '');
+    if (d.length > 11) d = d.substring(0, 11);
+    final String t;
+    if (d.isEmpty) {
+      t = '';
+    } else if (d.length <= 2) {
+      t = '($d';
+    } else if (d.length <= 7) {
+      t = '(${d.substring(0, 2)}) ${d.substring(2)}';
+    } else {
+      t = '(${d.substring(0, 2)}) ${d.substring(2, 7)}-${d.substring(7)}';
+    }
+    return ValorTexto(t, t.length);
+  }
+}
+"""
+
+FORM_INI = """class CadastroAgente extends StatelessWidget {
+  const CadastroAgente({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Cadastro de agente')),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(children: [
+          const Text('Preencha como está no seu documento.'),
+          const TextField(decoration: InputDecoration(labelText: 'Nome completo')),
+          const TextField(decoration: InputDecoration(labelText: 'CPF', helperText: 'Os 11 números, com ou sem pontos')),
+          const TextField(decoration: InputDecoration(labelText: 'Celular com DDD')),
+          const TextField(decoration: InputDecoration(labelText: 'E-mail')),
+          const TextField(decoration: InputDecoration(labelText: 'Unidade de saúde')),
+          Row(children: [
+            OutlinedButton(onPressed: () {}, child: const Text('Salvar rascunho')),
+            const SizedBox(width: 12),
+            FilledButton(onPressed: () {}, child: const Text('Cadastrar agente')),
+          ]),
+        ]),
+      ),
+    );
+  }
+}
+"""
+FORM_SOL = """class CadastroAgente extends StatelessWidget {
+  const CadastroAgente({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Cadastro de agente')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Text('Preencha como está no seu documento.'),
+          const SizedBox(height: 12),
+          const TextField(decoration: InputDecoration(labelText: 'Nome completo')),
+          const TextField(decoration: InputDecoration(labelText: 'CPF', helperText: 'Os 11 números, com ou sem pontos')),
+          const TextField(decoration: InputDecoration(labelText: 'Celular com DDD')),
+          const TextField(decoration: InputDecoration(labelText: 'E-mail')),
+          const TextField(decoration: InputDecoration(labelText: 'Unidade de saúde')),
+          const SizedBox(height: 16),
+          Wrap(spacing: 12, runSpacing: 8, children: [
+            OutlinedButton(onPressed: () {}, child: const Text('Salvar rascunho')),
+            FilledButton(onPressed: () {}, child: const Text('Cadastrar agente')),
+          ]),
+        ]),
+      ),
+    );
+  }
+}
+"""
+
 M.append(missao("m07b", 7, L("Um formulário de quem trabalha na área", "A form fit for professionals"), "pipo",
-  L("O posto de saúde pediu ao Pipo o cadastro de agentes comunitários: nome, CPF, celular e e-mail. Na primeira semana chegaram três reclamações: um agente foi cadastrado duas vezes porque tocou duas vezes em \"Cadastrar\" com a rede lenta; outro perdeu tudo o que digitou quando a internet caiu; e o teste de memória acusou vazamento na tela. A Koala abriu o código com ele.",
-    "The health post asked Pipo for a sign-up form for community health workers: name, CPF, mobile and email. In the first week three complaints arrived: one worker was registered twice because they tapped \"Sign up\" twice on a slow network; another lost everything they typed when the internet dropped; and the memory check flagged a leak on the screen. Koala opened the code with him."),
-  L("Formulário profissional cuida do que acontece **em volta** da validação. **TextEditingController** e **FocusNode** são objetos com ouvintes: quem cria **descarta no dispose()**. **textInputAction: TextInputAction.next** e **onFieldSubmitted** levam ao próximo campo; **autofillHints** deixam o sistema preencher nome e e-mail; **inputFormatters** filtram a digitação. Checagens que dependem do servidor (CPF já cadastrado) são **assíncronas** e não cabem no validator, que é síncrono: rode-as no envio e mostre o erro no campo. Durante o envio, **desabilite o botão** (onPressed: null) para não enviar duas vezes, e num erro de rede **mantenha o que foi digitado**.",
-    "A professional form takes care of what happens **around** validation. **TextEditingController** and **FocusNode** are objects with listeners: whoever creates them **disposes of them in dispose()**. **textInputAction: TextInputAction.next** and **onFieldSubmitted** move to the next field; **autofillHints** let the system fill in name and email; **inputFormatters** filter typing. Checks that depend on the server (CPF already registered) are **asynchronous** and don't fit in the validator, which is synchronous: run them on submit and show the error on the field. While sending, **disable the button** (onPressed: null) so it isn't sent twice, and on a network error **keep what was typed**."),
+  L("O posto de saúde pediu ao Pipo o cadastro de agentes comunitários: nome, CPF, celular, e-mail e unidade. Na primeira semana chegaram quatro reclamações: um agente foi cadastrado duas vezes porque tocou duas vezes em \"Cadastrar\" com a rede lenta; outro perdeu tudo o que digitou quando a internet caiu; no celular pequeno da agente Rosa, com letra grande, o teclado cobre o campo e o botão some; e o teste de memória acusou vazamento na tela. A Koala abriu o código com ele.",
+    "The health post asked Pipo for a sign-up form for community health workers: name, CPF, mobile, email and unit. In the first week four complaints arrived: one worker was registered twice because they tapped \"Sign up\" twice on a slow network; another lost everything they typed when the internet dropped; on Rosa's small phone, with large text, the keyboard covers the field and the button disappears; and the memory check flagged a leak on the screen. Koala opened the code with him."),
+  L("Formulário profissional cuida do que acontece **em volta** da validação. **TextEditingController** e **FocusNode** são objetos com ouvintes: quem cria **descarta no dispose()**. **textInputAction: TextInputAction.next** e **onFieldSubmitted** levam ao próximo campo; **autofillHints** deixam o sistema preencher nome e e-mail; **inputFormatters** mexem no texto a cada mudança (filtrar, limitar, pôr máscara): um formatter recebe o valor antigo e o novo e devolve o valor final, com o cursor. Checagens que dependem do servidor (CPF já cadastrado) são **assíncronas** e não cabem no validator, que é síncrono: rode-as no envio e mostre o erro no campo. Durante o envio, **desabilite o botão** (onPressed: null), e num erro de rede **mantenha o que foi digitado**. Por fim, o teclado ocupa metade da tela: o Scaffold encolhe o corpo (`resizeToAvoidBottomInset`), então formulário **rola** (SingleChildScrollView) e botões lado a lado precisam poder **quebrar linha** com letra grande.",
+    "A professional form takes care of what happens **around** validation. **TextEditingController** and **FocusNode** are objects with listeners: whoever creates them **disposes of them in dispose()**. **textInputAction: TextInputAction.next** and **onFieldSubmitted** move to the next field; **autofillHints** let the system fill in name and email; **inputFormatters** change the text on every edit (filter, limit, mask): a formatter receives the old and new value and returns the final value, with the cursor. Checks that depend on the server (CPF already registered) are **asynchronous** and don't fit in the validator, which is synchronous: run them on submit and show the error on the field. While sending, **disable the button** (onPressed: null), and on a network error **keep what was typed**. Finally, the keyboard takes half the screen: the Scaffold shrinks the body (`resizeToAvoidBottomInset`), so a form **scrolls** (SingleChildScrollView) and side-by-side buttons must be able to **wrap** with large text."),
   [termo(L("FocusNode", "FocusNode"), L("Objeto que representa o foco de um campo; deixa mover o foco por código e precisa de dispose().", "An object representing a field's focus; lets you move focus in code and needs dispose().")),
-   termo(L("Envio duplo", "Double submit"), L("A mesma ação enviada duas vezes por toques repetidos enquanto a primeira ainda não terminou.", "The same action sent twice by repeated taps while the first has not finished yet.")),
+   termo(L("TextInputFormatter", "TextInputFormatter"), L("Recebe o valor antigo e o novo a cada mudança (digitada ou colada) e devolve o texto final com a seleção.", "Receives the old and new value on every change (typed or pasted) and returns the final text with the selection.")),
    termo(L("Validação assíncrona", "Async validation"), L("Checagem que precisa esperar uma resposta (servidor, banco) e por isso roda fora do validator.", "A check that must wait for an answer (server, database) and so runs outside the validator."))],
-  [linha(L("O teste de memória acusou vazamento nesta tela. Qual linha do dispose() está faltando? Aponte a linha que cria o objeto esquecido.", "The memory check flagged a leak on this screen. Which line is missing from dispose()? Point to the line that creates the forgotten object."),
+  [linha(L("O teste de memória acusou vazamento nesta tela. Aponte a linha que cria o objeto que o dispose() esqueceu.", "The memory check flagged a leak on this screen. Point to the line that creates the object dispose() forgot."),
      COD_CONTROLLERS, 4,
      L("Os dois controllers são descartados, mas o **FocusNode** criado na linha 4 não: falta `_focoCpf.dispose();`. FocusNode guarda ouvintes e se registra no gerenciador de foco; sem dispose, fica preso na memória.", "Both controllers are disposed of, but the **FocusNode** created on line 4 is not: `_focoCpf.dispose();` is missing. A FocusNode holds listeners and registers with the focus manager; without dispose, it stays stuck in memory."),
      [L("Compare o que é criado no topo com o que aparece no dispose().", "Compare what is created at the top with what appears in dispose()."), L("Um dos três objetos com dispose não aparece lá.", "One of the three disposable objects is missing there.")],
      porques={5: L("Um bool é valor simples: não tem ouvintes nem dispose.", "A bool is a plain value: it has no listeners or dispose."),
               2: L("_nome é descartado na linha 9.", "_nome is disposed of on line 9.")}),
+   dart(L("A Rosa digita o celular só com números e quer ver a máscara aparecer enquanto digita. Escreva o `formatar` da máscara: guarda só dígitos (no máximo 11), monta `(61) 98888-7777` aos poucos e põe o cursor no fim. Ele recebe também o que foi colado e o que foi apagado.",
+          "Rosa types her mobile number as digits only and wants to see the mask appear as she types. Write the mask's `formatar`: keep digits only (at most 11), build `(61) 98888-7777` step by step and put the cursor at the end. It also receives pasted and deleted text."),
+     MASCARA_INI,
+     [teste(L("primeiro dígito", "first digit"), "MascaraTelefone().formatar(const ValorTexto('', 0), const ValorTexto('6', 1))", "(6|2"),
+      teste(L("começou o número", "the number has started"), "MascaraTelefone().formatar(const ValorTexto('(61', 3), const ValorTexto('(619', 4))", "(61) 9|6"),
+      teste(L("número completo", "full number"), "MascaraTelefone().formatar(const ValorTexto('', 0), const ValorTexto('61988887777', 11))", "(61) 98888-7777|15"),
+      teste(L("colou com espaços", "pasted with spaces"), "MascaraTelefone().formatar(const ValorTexto('', 0), const ValorTexto('61 9 8888 7777 ', 15))", "(61) 98888-7777|15"),
+      teste(L("dígitos a mais", "too many digits"), "MascaraTelefone().formatar(const ValorTexto('', 0), const ValorTexto('619888877771234', 15))", "(61) 98888-7777|15"),
+      teste(L("apagou o 9", "deleted the 9"), "MascaraTelefone().formatar(const ValorTexto('(61) 9', 6), const ValorTexto('(61) ', 5))", "(61|3"),
+      teste(L("só letras", "letters only"), "MascaraTelefone().formatar(const ValorTexto('', 0), const ValorTexto('abc', 3))", "|0")],
+     MASCARA_SOL,
+     L("A máscara é uma **função do texto novo**: tira tudo que não é dígito, corta em 11 e remonta. Por isso colar, apagar e digitar caem no mesmo caminho, e apagar o 9 não deixa um \"(61) \" teimoso que a pessoa não consegue apagar. No Flutter, isso vira `class MascaraTelefone extends TextInputFormatter` com `formatEditUpdate(oldValue, newValue)` devolvendo `TextEditingValue(text: t, selection: TextSelection.collapsed(offset: t.length))`. Cursor sempre no fim é uma simplificação: editar no meio pede recalcular a posição. E a máscara é conforto: o validator e a API recebem **só os dígitos**.",
+       "The mask is a **function of the new text**: strip everything that isn't a digit, cut at 11 and rebuild. That's why pasting, deleting and typing take the same path, and deleting the 9 doesn't leave a stubborn \"(61) \" that the person can't delete. In Flutter, this becomes `class MascaraTelefone extends TextInputFormatter` with `formatEditUpdate(oldValue, newValue)` returning `TextEditingValue(text: t, selection: TextSelection.collapsed(offset: t.length))`. Cursor always at the end is a simplification: editing in the middle requires recalculating the position. And the mask is a convenience: the validator and the API receive **digits only**."),
+     [L("Comece com `var d = novo.texto.replaceAll(RegExp(r'\\D'), '');` e corte com substring se passar de 11.", "Start with `var d = novo.texto.replaceAll(RegExp(r'\\D'), '');` and cut with substring if it goes past 11."), L("Três faixas: até 2 dígitos `(d`; até 7 `(dd) resto`; depois `(dd) ddddd-resto`. Cursor = `t.length`.", "Three bands: up to 2 digits `(d`; up to 7 `(dd) rest`; after that `(dd) ddddd-rest`. Cursor = `t.length`.")]),
+   tela(L("A tela da Rosa: com letra 200% num celular de 320 px, os campos passam do fim da tela e os dois botões lado a lado estouram. Deixe o formulário rolar e os botões quebrarem linha quando não couberem.",
+          "Rosa's screen: with 200% text on a 320 px phone, the fields run past the bottom and the two side-by-side buttons overflow. Make the form scroll and let the buttons wrap when they don't fit."),
+     FORM_INI, "CadastroAgente",
+     [{"tipo": "sem_estouro", "larguras": [320, 412], "escala": 2},
+      {"tipo": "sem_estouro", "larguras": [360], "escala": 1},
+      {"tipo": "existe", "filtro": {"w": "SingleChildScrollView"}, "rotulo": L("O formulário rola (SingleChildScrollView).", "The form scrolls (SingleChildScrollView).")},
+      {"tipo": "textos", "textos": ["Preencha como está no seu documento.", "Cadastrar agente", "Salvar rascunho"]}],
+     FORM_SOL,
+     L("**SingleChildScrollView** dá ao formulário altura sem limite e rolagem: com letra grande ou com o teclado aberto (o Scaffold encolhe o corpo pela altura do teclado), nada estoura e o campo focado pode rolar até aparecer. **Wrap** põe os botões lado a lado quando cabem e um embaixo do outro quando não cabem; uma Row nunca quebra linha. Os textos continuam todos lá: tirar rótulo para caber não é solução.",
+       "**SingleChildScrollView** gives the form unlimited height and scrolling: with large text or with the keyboard open (the Scaffold shrinks the body by the keyboard's height), nothing overflows and the focused field can scroll into view. **Wrap** puts the buttons side by side when they fit and one under the other when they don't; a Row never wraps. All the texts are still there: removing labels to make things fit is not a fix."),
+     [L("Troque o Padding do body por um SingleChildScrollView com o mesmo padding.", "Replace the body's Padding with a SingleChildScrollView with the same padding."), L("Troque a Row dos botões por `Wrap(spacing: 12, runSpacing: 8, children: [...])`.", "Replace the buttons' Row with `Wrap(spacing: 12, runSpacing: 8, children: [...])`.")]),
    escolha(L("Para checar se o CPF já existe no servidor, o Pipo escreveu um validator com `await api.cpfExiste(v)`. O que acontece?", "To check whether the CPF already exists on the server, Pipo wrote a validator with `await api.cpfExiste(v)`. What happens?"),
-     [(L("Não compila: o validator é síncrono e deve devolver String?, não Future", "It won't compile: the validator is synchronous and returns String?, not Future"), True, L("Isso: um validator async devolveria Future<String?>, que não é o tipo pedido.", "Right: an async validator would return Future<String?>, which is not the required type.")),
+     [(L("Não compila: o validator é síncrono e devolve String?, não Future", "It won't compile: the validator is synchronous and returns String?, not Future"), True, L("Isso: um validator async devolveria Future<String?>, que não é o tipo pedido.", "Right: an async validator would return Future<String?>, which is not the required type.")),
       (L("Funciona, mas o Form espera a resposta e trava a tela até o servidor responder", "It works, but the Form awaits the answer and freezes the screen until the server replies"), False, L("O Form não espera Futures nos validators; ele nem aceita esse tipo.", "The Form does not await Futures in validators; it doesn't even accept that type.")),
-      (L("Funciona sem problemas, porque o Flutter roda validators em outra thread", "It works fine, because Flutter runs validators on another thread"), False, L("Validators rodam na thread de UI e de forma síncrona.", "Validators run on the UI thread, synchronously."))],
+      (L("Funciona, porque o Flutter roda os validators em outra thread", "It works, because Flutter runs validators on another thread"), False, L("Validators rodam na thread de UI e de forma síncrona.", "Validators run on the UI thread, synchronously."))],
      L("O validator é **síncrono**. Checagem no servidor vai para o **envio**: valide o formato no validator, chame a API ao enviar e, se ela disser que o CPF existe, guarde a mensagem num estado e mostre-a no campo (por exemplo com `forceErrorText` ou um validator que leia esse estado).", "The validator is **synchronous**. Server checks belong in **submit**: validate the format in the validator, call the API on sending and, if it says the CPF exists, store the message in state and show it on the field (for example with `forceErrorText` or a validator that reads that state)."),
      [L("Qual é o tipo de retorno de um validator?", "What is a validator's return type?"), L("Uma função async sempre devolve Future.", "An async function always returns a Future.")]),
    escolha(L("Com a rede lenta, um agente tocou três vezes em \"Cadastrar\". O que no código ao lado impede três cadastros?", "On a slow network, a worker tapped \"Sign up\" three times. What in the code next to it prevents three sign-ups?"),
-     [(L("onPressed recebe null enquanto _enviando é true e desativa o botão", "onPressed gets null while _enviando is true, disabling the button"), True, L("Isso: no Flutter, onPressed nulo desabilita o botão até o finally liberar.", "Right: in Flutter, a null onPressed disables the button until finally releases it.")),
+     [(L("onPressed recebe null enquanto _enviando é true", "onPressed gets null while _enviando is true"), True, L("Isso: no Flutter, onPressed nulo desabilita o botão até o finally liberar.", "Right: in Flutter, a null onPressed disables the button until finally releases it.")),
       (L("O validate() na primeira linha recusa o segundo e o terceiro toque", "validate() on the first line rejects the second and third taps"), False, L("Os dados continuam válidos no segundo toque; validate() deixaria passar.", "The data is still valid on the second tap; validate() would let it through.")),
-      (L("O if (!mounted) return; descarta os toques repetidos", "if (!mounted) return; discards the repeated taps"), False, L("mounted só diz se a tela ainda existe; não segura toques.", "mounted only says whether the screen still exists; it doesn't hold back taps."))],
-     L("O estado **_enviando** vira true antes do await e o botão recebe **onPressed: null**: desabilitado, ele não dispara de novo. O **finally** devolve o botão mesmo se der erro. (Do lado do servidor, uma chave de idempotência protege também, como você verá no Mundo 9.)", "The **_enviando** state becomes true before the await and the button gets **onPressed: null**: disabled, it won't fire again. **finally** gives the button back even on error. (On the server side, an idempotency key protects too, as you will see in World 9.)"),
+      (L("O if (!mounted) return; descarta os toques", "if (!mounted) return; discards the taps"), False, L("mounted só diz se a tela ainda existe; não segura toques.", "mounted only says whether the screen still exists; it doesn't hold back taps."))],
+     L("O estado **_enviando** vira true antes do await e o botão recebe **onPressed: null**: desabilitado, ele não dispara de novo. O **finally** devolve o botão mesmo se der erro. Do lado do servidor, uma **chave de idempotência** protege também, como você verá no Mundo 9: o botão protege contra toque duplo, a chave protege contra retentativa.", "The **_enviando** state becomes true before the await and the button gets **onPressed: null**: disabled, it won't fire again. **finally** gives the button back even on error. On the server side, an **idempotency key** protects too, as you will see in World 9: the button protects against double taps, the key against retries."),
      [L("O que um botão faz quando onPressed é null?", "What does a button do when onPressed is null?"), L("Procure onde _enviando é usado no build.", "Look for where _enviando is used in build.")],
      contexto=codigo(COD_ENVIO, L("Envio do cadastro", "Sending the sign-up"), "cadastro_profissional.dart")),
    multipla(L("A internet caiu no envio. Quais escolhas fazem o agente NÃO perder o que digitou?", "The internet dropped during sending. Which choices make sure the worker does NOT lose what they typed?"),
@@ -171,63 +368,32 @@ M.append(missao("m07b", 7, L("Um formulário de quem trabalha na área", "A form
      L("O texto sobrevive se o **State continua vivo** (controllers) e se o erro **não fecha nem limpa** a tela. Para formulários longos, um **rascunho local** protege até contra o app ser fechado pelo sistema. reset() e pushReplacement jogam tudo fora.", "The text survives if the **State stays alive** (controllers) and the error **neither closes nor clears** the screen. For long forms, a **local draft** protects even against the system killing the app. reset() and pushReplacement throw everything away."),
      [L("O que apaga o que foi digitado?", "What erases what was typed?"), L("reset e recriar a tela apagam; manter o State preserva.", "reset and recreating the screen erase; keeping the State preserves.")]),
    classificar(L("Ligue cada recurso ao problema que ele resolve no cadastro.", "Match each feature to the problem it solves in the sign-up."),
-     [("next", L("Pular de campo", "Moving between fields")), ("auto", L("Preencher sozinho", "Filling in automatically")), ("filtro", L("Filtrar a digitação", "Filtering input"))],
+     [("next", L("Pular de campo", "Moving between fields")), ("auto", L("Preencher sozinho", "Filling in automatically")), ("filtro", L("Mexer no texto digitado", "Changing the typed text")), ("tela", L("Caber na tela", "Fitting on screen"))],
      [(L("textInputAction: TextInputAction.next", "textInputAction: TextInputAction.next"), "next"),
       (L("onFieldSubmitted: (_) => _focoCpf.requestFocus()", "onFieldSubmitted: (_) => _focoCpf.requestFocus()"), "next"),
       (L("autofillHints: const [AutofillHints.email]", "autofillHints: const [AutofillHints.email]"), "auto"),
-      (L("inputFormatters: [FilteringTextInputFormatter.digitsOnly]", "inputFormatters: [FilteringTextInputFormatter.digitsOnly]"), "filtro"),
-      (L("inputFormatters: [LengthLimitingTextInputFormatter(11)]", "inputFormatters: [LengthLimitingTextInputFormatter(11)]"), "filtro")],
-     L("**textInputAction** troca a tecla do teclado para \"próximo\" e **onFieldSubmitted** move o foco; **autofillHints** conversam com o preenchimento do sistema e do gerenciador de senhas; **inputFormatters** filtram ou limitam o que entra.", "**textInputAction** changes the keyboard key to \"next\" and **onFieldSubmitted** moves focus; **autofillHints** talk to the system's autofill and password manager; **inputFormatters** filter or limit what goes in."),
-     [L("Qual deles fala com o gerenciador de senhas do celular?", "Which one talks to the phone's password manager?"), L("Formatter muda o texto; action e submitted mudam o foco.", "Formatters change the text; action and submitted change focus.")])],
+      (L("inputFormatters: [MascaraTelefone()]", "inputFormatters: [MascaraTelefone()]"), "filtro"),
+      (L("inputFormatters: [LengthLimitingTextInputFormatter(11)]", "inputFormatters: [LengthLimitingTextInputFormatter(11)]"), "filtro"),
+      (L("body: SingleChildScrollView(child: Form(...))", "body: SingleChildScrollView(child: Form(...))"), "tela")],
+     L("**textInputAction** troca a tecla do teclado para \"próximo\" e **onFieldSubmitted** move o foco; **autofillHints** conversam com o preenchimento do sistema e do gerenciador de senhas; **inputFormatters** filtram, limitam ou mascaram; e a **rolagem** deixa o formulário caber com teclado aberto e letra grande.", "**textInputAction** changes the keyboard key to \"next\" and **onFieldSubmitted** moves focus; **autofillHints** talk to the system's autofill and password manager; **inputFormatters** filter, limit or mask; and **scrolling** lets the form fit with the keyboard open and large text."),
+     [L("Qual deles fala com o gerenciador de senhas do celular?", "Which one talks to the phone's password manager?"), L("Formatter muda o texto; action e submitted mudam o foco; rolagem muda o espaço.", "Formatters change the text; action and submitted change focus; scrolling changes space.")])],
   escolha(L("Caso novo: no app da padaria, o campo de quantidade usa FilteringTextInputFormatter.digitsOnly. Um cliente cola \"2 unidades\" no campo. O que fica escrito?", "New case: in the bakery app, the quantity field uses FilteringTextInputFormatter.digitsOnly. A customer pastes \"2 units\" into it. What ends up written?"),
-     [(L("\"2 unidades\", porque formatter só age em tecla digitada", "\"2 units\", because formatters only act on typed keys"), False, L("Formatters agem em toda mudança de texto, inclusive colar.", "Formatters act on every text change, including pasting.")),
-      (L("\"2\", porque o formatter filtra também o texto colado", "\"2\", because the formatter also filters pasted text"), True, L("Isso: o formatter recebe o valor novo inteiro e tira o que não é dígito.", "Right: the formatter receives the whole new value and removes non-digits.")),
+     [(L("\"2 unidades\", porque o formatter só age em tecla digitada no teclado", "\"2 units\", because formatters only act on keys typed on the keyboard"), False, L("Formatters agem em toda mudança de texto, inclusive colar.", "Formatters act on every text change, including pasting.")),
+      (L("\"2\", porque o formatter também filtra o texto colado no campo", "\"2\", because the formatter also filters text pasted into the field"), True, L("Isso: o formatter recebe o valor novo inteiro e tira o que não é dígito.", "Right: the formatter receives the whole new value and removes non-digits.")),
       (L("Campo vazio, porque o formatter recusa a colagem inteira", "An empty field, because the formatter rejects the whole paste"), False, L("O filtro tira caracteres; não recusa tudo.", "The filter removes characters; it doesn't reject everything."))],
-     L("Um **TextInputFormatter** recebe o valor antigo e o novo a **cada mudança**, digitada ou colada. O digitsOnly mantém só 0 a 9: fica **\"2\"**. Ainda assim, valide no envio: formatter é conforto, não regra de negócio.", "A **TextInputFormatter** receives the old and new value on **every change**, typed or pasted. digitsOnly keeps only 0 to 9: it becomes **\"2\"**. Still validate on submit: a formatter is a convenience, not a business rule."),
+     L("Um **TextInputFormatter** recebe o valor antigo e o novo a **cada mudança**, digitada ou colada, como a sua máscara de telefone. O digitsOnly mantém só 0 a 9: fica **\"2\"**. Ainda assim, valide no envio: formatter é conforto, não regra de negócio.", "A **TextInputFormatter** receives the old and new value on **every change**, typed or pasted, just like your phone mask. digitsOnly keeps only 0 to 9: it becomes **\"2\"**. Still validate on submit: a formatter is a convenience, not a business rule."),
      [L("Colar também é uma mudança no texto do campo.", "Pasting is also a change to the field's text."), L("digitsOnly remove letras e espaços.", "digitsOnly removes letters and spaces.")]),
-  L("Formulário profissional: **dispose** em controllers e FocusNodes, checagem no servidor **no envio**, botão **desabilitado enquanto envia** e erro que **não apaga** o que foi digitado.", "A professional form: **dispose** of controllers and FocusNodes, server checks **on submit**, button **disabled while sending** and errors that **don't erase** what was typed."),
-  [escolha(L("Como evitar o envio duplo enquanto a requisição não volta?", "How do you avoid a double submit while the request hasn't come back?"),
-     [(L("Passar onPressed: null enquanto envia", "Pass onPressed: null while sending"), True, L("Isso: o botão fica desabilitado.", "Right: the button is disabled.")),
-      (L("Chamar validate() duas vezes seguidas", "Call validate() twice, one after another"), False, L("Validar de novo não segura o segundo toque.", "Validating again doesn't hold back the second tap.")),
-      (L("Esconder o teclado com unfocus()", "Hide the keyboard with unfocus()"), False, L("O botão continua tocável.", "The button stays tappable."))],
-     L("Botão desabilitado durante o envio.", "Button disabled while sending."), [L("Pense no estado do botão.", "Think about the button's state."), L("onPressed nulo.", "A null onPressed.")]),
-   escolha(L("Onde mora a checagem de \"CPF já cadastrado\"?", "Where does the \"CPF already registered\" check live?"),
-     [(L("No validator síncrono do campo", "In the field's synchronous validator"), False, L("Ele não pode esperar o servidor.", "It can't wait for the server.")),
-      (L("No envio, com o erro no campo", "On submit, error on the field"), True, L("Isso: assíncrono, no envio.", "Right: async, on submit.")),
-      (L("No inputFormatter, a cada tecla", "In the inputFormatter, on every key"), False, L("Formatter não chama servidor e não mostra erro.", "A formatter doesn't call servers or show errors."))],
-     L("Assíncrono vai para o envio.", "Async goes on submit."), [L("Precisa esperar a resposta.", "It must wait for an answer."), L("O validator não espera.", "The validator doesn't wait.")])],
-  resumo=L("O cadastro dos agentes duplica gente, perde texto e vaza memória.", "The worker sign-up duplicates people, loses text and leaks memory.")))
+  L("Formulário profissional: **dispose** em controllers e FocusNodes, máscara como **função do texto novo**, checagem no servidor **no envio**, botão **desabilitado enquanto envia**, erro que **não apaga** o que foi digitado e tela que **rola** com teclado e letra grande.", "A professional form: **dispose** of controllers and FocusNodes, a mask as a **function of the new text**, server checks **on submit**, button **disabled while sending**, errors that **don't erase** what was typed and a screen that **scrolls** with the keyboard and large text."),
+  [escolha(L("No celular pequeno, a Rosa toca no último campo e o teclado cobre o campo e o botão. A tela é um Column dentro de um Padding. O que o Flutter mostra e qual é a correção?", "On the small phone, Rosa taps the last field and the keyboard covers the field and the button. The screen is a Column inside a Padding. What does Flutter show and what is the fix?"),
+     [(L("Faixa de estouro embaixo; pôr o Column num SingleChildScrollView", "An overflow stripe at the bottom; put the Column in a SingleChildScrollView"), True, L("Isso: o Scaffold encolhe o corpo pela altura do teclado, o Column não cabe e não rola.", "Right: the Scaffold shrinks the body by the keyboard's height, and the Column doesn't fit or scroll.")),
+      (L("Nada de errado; desligar o resizeToAvoidBottomInset resolve de vez", "Nothing wrong; turning off resizeToAvoidBottomInset fixes it once and for all"), False, L("Desligar faz o teclado ficar por cima dos campos, sem estouro mas sem acesso.", "Turning it off lets the keyboard sit over the fields: no overflow, but no access either.")),
+      (L("Erro de layout; trocar os TextField por campos com altura fixa", "A layout error; replace the TextFields with fixed-height fields"), False, L("Altura fixa não faz caber o que é maior que a tela.", "A fixed height doesn't make something taller than the screen fit."))],
+     L("Com o teclado aberto, o **Scaffold encolhe o corpo** (viewInsets.bottom). Um Column que não rola estoura (\"bottom overflowed by N pixels\") e o campo fica atrás do teclado. **SingleChildScrollView** resolve, e o TextField focado rola até aparecer.", "With the keyboard open, the **Scaffold shrinks the body** (viewInsets.bottom). A Column that doesn't scroll overflows (\"bottom overflowed by N pixels\") and the field ends up behind the keyboard. **SingleChildScrollView** fixes it, and the focused TextField scrolls into view."),
+     [L("O que o Scaffold faz com o corpo quando o teclado abre?", "What does the Scaffold do with the body when the keyboard opens?"), L("Column não rola.", "A Column doesn't scroll.")])],
+  resumo=L("O cadastro dos agentes duplica gente, perde texto, some atrás do teclado e vaza memória.", "The worker sign-up duplicates people, loses text, hides behind the keyboard and leaks memory.")))
 
 # ======================= Mundo 8 · Storage =======================
-M.append(missao("m08a", 8, L("Cada dado na sua gaveta", "Every piece of data in its drawer"), "koala",
-  L("O app da padaria precisa lembrar quatro coisas entre uma abertura e outra: o tema escuro que a Dona Lurdes escolheu, o token de login dela, a lista de compras do mês (800 itens, com busca) e as fotos dos bolos de encomenda. O Pipo guardou tudo no shared_preferences, \"porque é o mais fácil\". A Koala pegou o celular velho da vila e mediu.",
-    "The bakery app needs to remember four things between launches: the dark theme Dona Lurdes chose, her login token, the monthly shopping list (800 items, with search) and the photos of the cakes ordered. Pipo stored everything in shared_preferences, \"because it's the easiest\". Koala picked up the village's old phone and measured."),
-  L("Cada tipo de dado tem sua gaveta. **shared_preferences** guarda **poucos valores pequenos** (bool, número, texto curto) num arquivo simples, sem cifrar: ótimo para preferências. **flutter_secure_storage** usa o **Keychain** (iOS) e o **Keystore** (Android) para **segredos** como tokens. **SQLite** (com **drift** ou **sqflite**) guarda **dados estruturados** com consultas, índices e transações. Arquivos grandes (fotos, PDFs) vão para o disco, numa pasta de **path_provider**, e no banco fica só o caminho. E todo formato que vai mudar precisa de **versão e migração**.",
-    "Every kind of data has its drawer. **shared_preferences** stores **a few small values** (bool, number, short text) in a simple, unencrypted file: great for preferences. **flutter_secure_storage** uses the **Keychain** (iOS) and **Keystore** (Android) for **secrets** such as tokens. **SQLite** (with **drift** or **sqflite**) stores **structured data** with queries, indexes and transactions. Large files (photos, PDFs) go to disk, in a **path_provider** folder, with only the path kept in the database. And every format that will change needs a **version and a migration**."),
-  [termo(L("Keystore / Keychain", "Keystore / Keychain"), L("Cofres do Android e do iOS para chaves e segredos, protegidos pelo sistema.", "Android and iOS vaults for keys and secrets, protected by the system.")),
-   termo(L("Migração", "Migration"), L("Código que converte os dados do formato antigo para o novo quando o app atualiza.", "Code that converts data from the old format to the new one when the app updates.")),
-   termo(L("path_provider", "path_provider"), L("Pacote que informa as pastas certas do app no aparelho (documentos, cache, suporte).", "A package that gives the app's proper folders on the device (documents, cache, support)."))],
-  [classificar(L("Em que gaveta vai cada dado do app da padaria?", "Which drawer does each piece of the bakery app's data go in?"),
-     [("prefs", L("shared_preferences", "shared_preferences")), ("seguro", L("Armazenamento seguro", "Secure storage")), ("banco", L("Banco SQLite", "SQLite database")), ("arquivo", L("Arquivo no disco", "File on disk"))],
-     [(L("Tema escuro ligado", "Dark theme on"), "prefs"),
-      (L("Token de login da Dona Lurdes", "Dona Lurdes's login token"), "seguro"),
-      (L("Lista de 800 itens com busca por nome", "List of 800 items with search by name"), "banco"),
-      (L("Foto de 3 MB do bolo de encomenda", "3 MB photo of the ordered cake"), "arquivo"),
-      (L("Idioma escolhido (pt ou en)", "Chosen language (pt or en)"), "prefs"),
-      (L("Histórico de pedidos com data, total e itens", "Order history with date, total and items"), "banco")],
-     L("Preferência pequena → **shared_preferences**; segredo → **armazenamento seguro**; dados com estrutura e consulta → **banco**; binário grande → **arquivo** (e o caminho no banco).", "Small preference → **shared_preferences**; secret → **secure storage**; structured, queryable data → **database**; large binary → **file** (with the path in the database)."),
-     [L("Pergunte: é segredo? É grande? Precisa de busca?", "Ask: is it secret? Is it large? Does it need searching?"), L("Foto em banco ou em preferência pesa; token em preferência fica legível.", "A photo in a database or preference is heavy; a token in preferences is readable.")]),
-   lab(L("Arrume as gavetas: token protegido, lista que aguenta busca e uma atualização que não quebre quem já tem dados.", "Sort the drawers: a protected token, a list that handles search and an update that doesn't break existing users."),
-     "armazenar", ["token", "lista", "versao"], {"token": "prefs", "lista": "prefsJson", "versao": "sem"},
-     ["token_seguro", "lista_consultavel", "migra"], {"token": "seguro", "lista": "banco", "versao": "migracao"},
-     L("Token no **flutter_secure_storage** (cifrado pelo sistema), lista no **banco** com consulta e índice, e **schemaVersion + migração** para a versão 2 acrescentar a coluna \"comprado\" sem apagar nada.", "Token in **flutter_secure_storage** (encrypted by the system), list in the **database** with queries and an index, and **schemaVersion + migration** so version 2 can add the \"bought\" column without wiping anything."),
-     [L("Leia o relatório da prévia: cada linha vermelha aponta um ajuste.", "Read the preview report: each red line points to a setting."), L("Segredo no cofre, lista no banco, versão com migração.", "Secret in the vault, list in the database, version with migration.")]),
-   numero(L("A lista de 800 itens está num JSON de 96 KB numa chave do shared_preferences. Cada busca lê e decodifica o JSON inteiro. Se a Dona Lurdes digita \"farinha\" e o app busca a cada letra, quantos KB são decodificados nessa palavra?", "The 800-item list sits in a 96 KB JSON in one shared_preferences key. Every search reads and decodes the whole JSON. If Dona Lurdes types \"farinha\" and the app searches on each letter, how many KB are decoded for that word?"),
-     672, L("\"farinha\" tem 7 letras: 7 × 96 KB = **672 KB** decodificados para achar uma palavra. Num banco com índice, cada busca lê só as linhas que casam.", "\"farinha\" has 7 letters: 7 × 96 KB = **672 KB** decoded to find one word. In a database with an index, each search reads only the matching rows."),
-     [L("Conte as letras de \"farinha\".", "Count the letters in \"farinha\"."), L("7 buscas, cada uma com 96 KB.", "7 searches, each with 96 KB.")], unidade="KB", tolerancia=0.5,
-     dica_erro=L("Uma busca por letra: multiplique o número de letras por 96.", "One search per letter: multiply the number of letters by 96.")),
-   linha(L("Na versão 2 do banco, a lista ganhou a coluna \"comprado\". Quem já tinha o app abre e trava. Qual linha precisa mudar para a migração rodar?", "In version 2 of the database, the list gained a \"bought\" column. Anyone who already had the app opens it and it crashes. Which line must change for the migration to run?"),
-     """class Itens extends Table {
+COD_DRIFT = """class Itens extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get nome => text()();
   BoolColumn get comprado => boolean().withDefault(const Constant(false))();
@@ -246,39 +412,200 @@ class BancoPadaria extends _$BancoPadaria {
       if (de < 2) await m.addColumn(itens, itens.comprado);
     },
   );
-}""", 12,
-     L("A migração está escrita, mas o **schemaVersion** continua **1**: o drift compara a versão salva no aparelho (1) com a do código (1), não vê mudança e nunca chama onUpgrade. Subir para **2** faz a migração rodar uma vez.", "The migration is written, but **schemaVersion** is still **1**: drift compares the version stored on the device (1) with the one in the code (1), sees no change and never calls onUpgrade. Raising it to **2** makes the migration run once."),
+}"""
+
+COFRE_INI = """// Falsos do shared_preferences e do flutter_secure_storage, só para o exercício.
+class Preferencias {
+  final Map<String, Object> _dados;
+  Preferencias([Map<String, Object>? dados]) : _dados = {...?dados};
+  Future<bool?> getBool(String chave) async => _dados[chave] as bool?;
+  Future<void> setBool(String chave, bool valor) async => _dados[chave] = valor;
+}
+
+class Cofre {
+  final Map<String, String> _dados;
+  Cofre([Map<String, String>? dados]) : _dados = {...?dados};
+  Future<String?> read(String chave) async => _dados[chave];
+  Future<void> write(String chave, String valor) async => _dados[chave] = valor;
+  Future<void> deleteAll() async => _dados.clear();
+}
+
+// Roda no main(), antes da primeira tela.
+Future<void> prepararArmazenamento(Preferencias prefs, Cofre cofre) async {
+}
+
+// O app abre logado se houver token no cofre.
+Future<bool> abreLogado(Preferencias prefs, Cofre cofre) async {
+  await prepararArmazenamento(prefs, cofre);
+  return await cofre.read('token') != null;
+}
+"""
+COFRE_SOL = COFRE_INI.replace("""Future<void> prepararArmazenamento(Preferencias prefs, Cofre cofre) async {
+}""", """Future<void> prepararArmazenamento(Preferencias prefs, Cofre cofre) async {
+  // As preferências somem ao desinstalar; o Keychain do iOS, não.
+  // Sem a marca, é uma instalação nova: o que estiver no cofre é de outra vida do app.
+  if (await prefs.getBool('ja_abriu') != true) {
+    await cofre.deleteAll();
+    await prefs.setBool('ja_abriu', true);
+  }
+}""")
+
+M.append(missao("m08a", 8, L("Cada dado na sua gaveta", "Every piece of data in its drawer"), "koala",
+  L("O app da padaria precisa lembrar coisas entre uma abertura e outra: o tema escuro que a Dona Lurdes escolheu, o token de login dela, a lista de compras do mês (800 itens, com busca) e as fotos dos bolos de encomenda. O Pipo guardou tudo no shared_preferences, \"porque é o mais fácil\". Depois vieram dois mistérios: no iPhone do neto, que desinstalou e instalou o app de novo, ele abriu já logado na conta de outra pessoa da família; e no celular novo da Dona Lurdes, restaurado do backup, o app quebra ao abrir. A Koala pegou o caderno.",
+    "The bakery app needs to remember things between launches: the dark theme Dona Lurdes chose, her login token, the monthly shopping list (800 items, with search) and the photos of the cakes ordered. Pipo stored everything in shared_preferences, \"because it's the easiest\". Then came two mysteries: on her grandson's iPhone, which uninstalled and reinstalled the app, it opened already logged in to another family member's account; and on Dona Lurdes's new phone, restored from a backup, the app crashes on launch. Koala picked up her notebook."),
+  L("Cada tipo de dado tem sua gaveta. **shared_preferences** guarda **poucos valores pequenos** num arquivo simples, sem cifrar; a API nova tem **SharedPreferencesAsync** (cada leitura vai à plataforma, sempre fresca) e **SharedPreferencesWithCache** (lê do cache na hora, com uma lista de chaves permitidas). **flutter_secure_storage** usa o **Keychain** (iOS) e o **Keystore** (Android) para **segredos** como tokens, com dois cuidados: no iOS o Keychain **sobrevive à desinstalação**, e no Android o **backup automático** pode restaurar dados cifrados num aparelho que não tem a chave. **SQLite** (com **drift** ou **sqflite**) guarda **dados estruturados** com consultas, índices e transações; se forem dados de saúde, que a **LGPD (art. 5º, II, e art. 11)** trata como **sensíveis**, o banco vai **cifrado** (por exemplo SQLCipher), com a chave no cofre. Arquivos grandes vão para o disco (pasta do **path_provider**) e no banco fica o caminho. E todo formato que muda precisa de **versão e migração**.",
+    "Every kind of data has its drawer. **shared_preferences** stores **a few small values** in a simple, unencrypted file; the newer API has **SharedPreferencesAsync** (every read goes to the platform, always fresh) and **SharedPreferencesWithCache** (reads from a cache instantly, with an allow-list of keys). **flutter_secure_storage** uses the **Keychain** (iOS) and **Keystore** (Android) for **secrets** such as tokens, with two caveats: on iOS the Keychain **survives uninstalling**, and on Android **auto backup** can restore encrypted data onto a device that doesn't have the key. **SQLite** (with **drift** or **sqflite**) stores **structured data** with queries, indexes and transactions; if it is health data, which Brazil's **LGPD (art. 5, II, and art. 11)** treats as **sensitive**, the database is **encrypted** (for example SQLCipher), with the key in the vault. Large files go to disk (a **path_provider** folder) with the path in the database. And every format that changes needs a **version and a migration**."),
+  [termo(L("Keystore / Keychain", "Keystore / Keychain"), L("Cofres do Android e do iOS para chaves e segredos, protegidos pelo sistema.", "Android and iOS vaults for keys and secrets, protected by the system.")),
+   termo(L("Dado pessoal sensível", "Sensitive personal data"), L("Na LGPD, entre outros, dado de saúde: pede base legal específica e proteção reforçada.", "Under the LGPD, among others, health data: it needs a specific legal basis and stronger protection.")),
+   termo(L("Migração", "Migration"), L("Código que converte os dados do formato antigo para o novo quando o app atualiza.", "Code that converts data from the old format to the new one when the app updates."))],
+  [classificar(L("Em que gaveta vai cada dado do app da padaria?", "Which drawer does each piece of the bakery app's data go in?"),
+     [("prefs", L("shared_preferences", "shared_preferences")), ("seguro", L("Armazenamento seguro", "Secure storage")), ("banco", L("Banco SQLite", "SQLite database")), ("arquivo", L("Arquivo no disco", "File on disk"))],
+     [(L("Tema escuro ligado", "Dark theme on"), "prefs"),
+      (L("Token de login da Dona Lurdes", "Dona Lurdes's login token"), "seguro"),
+      (L("Lista de 800 itens com busca por nome", "List of 800 items with search by name"), "banco"),
+      (L("Foto de 3 MB do bolo de encomenda", "3 MB photo of the ordered cake"), "arquivo"),
+      (L("Idioma escolhido (pt ou en)", "Chosen language (pt or en)"), "prefs"),
+      (L("Histórico de pedidos com data, total e itens", "Order history with date, total and items"), "banco"),
+      (L("Chave que cifra o banco", "The key that encrypts the database"), "seguro")],
+     L("Preferência pequena → **shared_preferences**; segredo (inclusive a chave de um banco cifrado) → **armazenamento seguro**; dados com estrutura e consulta → **banco**; binário grande → **arquivo**, com o caminho no banco. Foto em base64 no banco cresce um terço e pesa em toda consulta.", "Small preference → **shared_preferences**; secret (including the key of an encrypted database) → **secure storage**; structured, queryable data → **database**; large binary → **file**, with the path in the database. A base64 photo in the database grows by a third and weighs on every query."),
+     [L("Pergunte: é segredo? É grande? Precisa de busca?", "Ask: is it secret? Is it large? Does it need searching?"), L("A chave de um cofre também é segredo.", "The key to a vault is a secret too.")]),
+   lab(L("Arrume as gavetas: token protegido, lista que aguenta busca e uma atualização que não quebre quem já tem dados.", "Sort the drawers: a protected token, a list that handles search and an update that doesn't break existing users."),
+     "armazenar", ["token", "lista", "versao"], {"token": "prefs", "lista": "prefsJson", "versao": "sem"},
+     ["token_seguro", "lista_consultavel", "migra"], {"token": "seguro", "lista": "banco", "versao": "migracao"},
+     L("Token no **flutter_secure_storage** (cifrado pelo sistema), lista no **banco** com consulta e índice, e **schemaVersion + migração** para a versão 2 acrescentar a coluna \"comprado\" sem apagar nada.", "Token in **flutter_secure_storage** (encrypted by the system), list in the **database** with queries and an index, and **schemaVersion + migration** so version 2 can add the \"bought\" column without wiping anything."),
+     [L("Leia o relatório da prévia: cada linha vermelha aponta um ajuste.", "Read the preview report: each red line points to a setting."), L("Segredo no cofre, lista no banco, versão com migração.", "Secret in the vault, list in the database, version with migration.")]),
+   numero(L("A lista de 800 itens está num JSON de 96 KB numa chave do shared_preferences. Cada busca lê e decodifica o JSON inteiro. Se a Dona Lurdes digita \"farinha\" e o app busca a cada letra, quantos KB são decodificados nessa palavra?", "The 800-item list sits in a 96 KB JSON in one shared_preferences key. Every search reads and decodes the whole JSON. If Dona Lurdes types \"farinha\" and the app searches on each letter, how many KB are decoded for that word?"),
+     672, L("\"farinha\" tem 7 letras: 7 × 96 KB = **672 KB** decodificados para achar uma palavra. Num banco com índice, cada busca lê só as linhas que casam.", "\"farinha\" has 7 letters: 7 × 96 KB = **672 KB** decoded to find one word. In a database with an index, each search reads only the matching rows."),
+     [L("Conte as letras de \"farinha\".", "Count the letters in \"farinha\"."), L("7 buscas, cada uma com 96 KB.", "7 searches, each with 96 KB.")], unidade="KB", tolerancia=0.5,
+     dica_erro=L("Uma busca por letra: multiplique o número de letras por 96.", "One search per letter: multiply the number of letters by 96.")),
+   linha(L("Na versão 2 do banco, a lista ganhou a coluna \"comprado\". Quem já tinha o app abre e trava. Qual linha precisa mudar para a migração rodar?", "In version 2 of the database, the list gained a \"bought\" column. Anyone who already had the app opens it and it crashes. Which line must change for the migration to run?"),
+     COD_DRIFT, 12,
+     L("A migração está escrita, mas o **schemaVersion** continua **1**: o drift compara a versão salva no aparelho (1) com a do código (1), não vê mudança e nunca chama onUpgrade. Subir para **2** faz a migração rodar uma vez. Esse erro escapa de quem só testa com o app instalado do zero; por isso o drift gera **testes de migração** a partir de fotos do esquema de cada versão (`drift_dev make-migrations`).", "The migration is written, but **schemaVersion** is still **1**: drift compares the version stored on the device (1) with the one in the code (1), sees no change and never calls onUpgrade. Raising it to **2** makes the migration run once. This mistake slips past anyone who only tests with a fresh install; that's why drift generates **migration tests** from snapshots of each version's schema (`drift_dev make-migrations`)."),
      [L("O que o drift compara para decidir se roda onUpgrade?", "What does drift compare to decide whether to run onUpgrade?"), L("A migração pede de < 2, mas qual número o banco anuncia?", "The migration asks for de < 2, but which number does the database announce?")],
      porques={4: L("A coluna nova está certa, com valor padrão para as linhas antigas.", "The new column is right, with a default for old rows."),
               16: L("A condição está certa: roda para quem vem da versão 1.", "The condition is right: it runs for anyone coming from version 1.")}),
-   escolha(L("A foto de 3 MB do bolo foi salva em base64 numa coluna TEXT do banco. Qual é o problema principal?", "The 3 MB cake photo was saved as base64 in a TEXT column of the database. What is the main problem?"),
-     [(L("O base64 cresce um terço e toda consulta da tabela arrasta esses megabytes", "Base64 grows it by a third and every query on the table drags those megabytes"), True, L("Isso: binário grande vai para arquivo; no banco fica o caminho.", "Right: large binaries go to files; the database keeps the path.")),
-      (L("O SQLite não aceita textos com mais de 1 MB em nenhuma coluna, então a gravação falha", "SQLite doesn't accept text over 1 MB in any column, so the write fails"), False, L("O SQLite aceita textos bem maiores; o problema é desempenho e tamanho.", "SQLite accepts much larger text; the problem is performance and size.")),
-      (L("Fotos em banco são apagadas pelo sistema quando falta espaço, junto com o cache do app", "Photos in a database are deleted by the system when space runs low, along with the app cache"), False, L("O sistema limpa a pasta de cache, não o banco na pasta de dados.", "The system clears the cache folder, not the database in the data folder."))],
-     L("Base64 ocupa **~33% a mais** e deixa linhas gordas: consultas, backups e migrações ficam lentos. Grave a foto como **arquivo** (pasta de documentos do path_provider) e guarde o **caminho** no banco.", "Base64 takes **~33% more** space and makes fat rows: queries, backups and migrations get slow. Save the photo as a **file** (path_provider's documents folder) and store the **path** in the database."),
-     [L("Quanto o base64 aumenta um arquivo?", "How much does base64 grow a file?"), L("Pense em cada SELECT da tabela de encomendas.", "Think of every SELECT on the orders table.")])],
-  escolha(L("Caso novo: o app do posto de saúde precisa guardar o número do cartão do SUS para preencher formulários e a data da última vacina de cada pessoa da família, com histórico. Qual combinação faz sentido?", "New case: the health post app needs to keep the SUS card number to fill in forms and the date of each family member's last vaccine, with history. Which combination makes sense?"),
-     [(L("Cartão no armazenamento seguro e vacinas num banco com uma tabela por pessoa", "Card in secure storage and vaccines in a database with one table per person"), False, L("Uma tabela por pessoa não escala: é uma tabela de vacinas com coluna de pessoa.", "One table per person doesn't scale: it's one vaccines table with a person column.")),
-      (L("Cartão no cofre seguro e vacinas numa tabela com pessoa, vacina e data", "Card in the secure vault and vaccines in one table: person, vaccine, date"), True, L("Isso: dado pessoal sensível protegido, histórico estruturado e consultável.", "Right: sensitive personal data protected, structured and queryable history.")),
-      (L("Tudo no shared_preferences, com uma chave por pessoa e o histórico em JSON", "Everything in shared_preferences, one key per person and the history as JSON"), False, L("Dado de saúde em texto puro e histórico sem consulta.", "Health data in plain text and history without queries."))],
-     L("Número de documento de saúde é **dado pessoal sensível**: vai para o **cofre**. O histórico é estruturado e cresce: **uma tabela** com pessoa, vacina e data, consultável e com migração.", "A health document number is **sensitive personal data**: it goes in the **vault**. The history is structured and grows: **one table** with person, vaccine and date, queryable and migratable."),
-     [L("Qual dado é sensível? Qual dado é uma lista que cresce?", "Which data is sensitive? Which is a growing list?"), L("Uma tabela com uma coluna para a pessoa basta.", "One table with a column for the person is enough.")]),
-  L("**Preferência** pequena, **segredo** no cofre, **estrutura** no banco, **binário** em arquivo, e todo formato com **versão e migração**.", "Small **preference**, **secret** in the vault, **structure** in the database, **binary** in a file, and every format with a **version and migration**."),
-  [escolha(L("Onde guardar um token de login no Flutter?", "Where do you keep a login token in Flutter?"),
-     [(L("flutter_secure_storage", "flutter_secure_storage"), True, L("Isso: Keychain e Keystore.", "Right: Keychain and Keystore.")),
-      (L("shared_preferences", "shared_preferences"), False, L("Fica em texto puro.", "It stays in plain text.")),
-      (L("Uma constante no código", "A constant in the code"), False, L("Token muda por pessoa e não vai no código.", "Tokens differ per person and never go in code."))],
-     L("Segredo vai para o armazenamento seguro.", "Secrets go to secure storage."), [L("É segredo.", "It's a secret."), L("Cofre do sistema.", "The system vault.")])],
-  resumo=L("O Pipo guardou preferência, token, lista e fotos tudo no mesmo lugar.", "Pipo stored preferences, token, list and photos all in the same place.")))
+   dart(L("O mistério do neto: no iOS, o Keychain guarda o token mesmo depois de desinstalar o app, mas as preferências somem. Escreva `prepararArmazenamento`: numa instalação nova (sem a preferência `ja_abriu`), apague o cofre e marque `ja_abriu = true`. Depois disso, o login normal precisa sobreviver às próximas aberturas.",
+          "The grandson's mystery: on iOS, the Keychain keeps the token even after uninstalling the app, but preferences disappear. Write `prepararArmazenamento`: on a fresh install (no `ja_abriu` preference), wipe the vault and set `ja_abriu = true`. After that, a normal login must survive later launches."),
+     COFRE_INI,
+     [teste(L("reinstalou: não abre logado com o token antigo", "reinstalled: doesn't open logged in with the old token"), "await abreLogado(Preferencias(), Cofre({'token': 'do-primo'}))", "false"),
+      teste(L("abertura comum continua logada", "a normal launch stays logged in"), "await abreLogado(Preferencias({'ja_abriu': true}), Cofre({'token': 'da-lurdes'}))", "true"),
+      teste(L("a primeira abertura deixa a marca", "the first launch leaves the mark"), "await (() async { final p = Preferencias(); await prepararArmazenamento(p, Cofre()); return p.getBool('ja_abriu'); })()", "true"),
+      teste(L("login feito depois da primeira abertura sobrevive à segunda", "a login made after the first launch survives the second"), "await (() async { final p = Preferencias(); final c = Cofre(); await abreLogado(p, c); await c.write('token', 'novo'); return abreLogado(p, c); })()", "true")],
+     COFRE_SOL,
+     L("No iOS, itens do **Keychain** pertencem ao aparelho e **não são apagados** quando o app é desinstalado; as **preferências** são. A diferença entre os dois vira um detector de instalação nova: sem a marca, o cofre é de outra vida do app e deve ser limpo **antes** de qualquer tela ler o token. A mesma ideia vale para o Android com backup: trate um cofre ilegível como \"sem login\", nunca como erro fatal.", "On iOS, **Keychain** items belong to the device and are **not deleted** when the app is uninstalled; **preferences** are. The difference between the two becomes a fresh-install detector: without the mark, the vault is from another life of the app and must be cleared **before** any screen reads the token. The same idea applies to Android with backups: treat an unreadable vault as \"not logged in\", never as a fatal error."),
+     [L("Leia a marca com `await prefs.getBool('ja_abriu')`; ela é null numa instalação nova.", "Read the mark with `await prefs.getBool('ja_abriu')`; it is null on a fresh install."), L("Se não for true: `await cofre.deleteAll();` e depois `await prefs.setBool('ja_abriu', true);`.", "If it isn't true: `await cofre.deleteAll();` then `await prefs.setBool('ja_abriu', true);`.")]),
+   escolha(L("O outro mistério: a Dona Lurdes trocou de celular Android, restaurou o backup do Google e o app quebra ao ler o token. O que aconteceu?", "The other mystery: Dona Lurdes switched Android phones, restored her Google backup and the app crashes reading the token. What happened?"),
+     [(L("O backup trouxe o token cifrado, mas a chave do Keystore não sai do aparelho antigo", "The backup brought the encrypted token, but the Keystore key never leaves the old phone"), True, L("Isso: dado cifrado sem a chave é ilegível; exclua o cofre do backup e trate a falha como sem login.", "Right: encrypted data without the key is unreadable; exclude the vault from backup and treat the failure as not logged in.")),
+      (L("O backup do Google não inclui dados de apps, só fotos e contatos", "Google backup doesn't include app data, only photos and contacts"), False, L("O backup automático inclui preferências e bancos do app, a menos que você exclua.", "Auto backup includes the app's preferences and databases unless you exclude them.")),
+      (L("O token expirou durante a troca, e o servidor recusou o login", "The token expired during the switch, and the server refused the login"), False, L("Token vencido dá 401, não quebra ao ler o arquivo.", "An expired token gives a 401; it doesn't crash reading the file."))],
+     L("O **backup automático do Android** copia os arquivos do app (preferências, bancos) para a nuvem e restaura no aparelho novo. As chaves do **Keystore** ficam presas ao hardware do aparelho antigo: o token cifrado chega, a chave não. Correção dupla: **excluir** o arquivo do cofre do backup (`dataExtractionRules` / `fullBackupContent` no manifesto) e **tratar a falha de leitura** como \"faça login de novo\".", "**Android auto backup** copies the app's files (preferences, databases) to the cloud and restores them on the new device. **Keystore** keys stay bound to the old device's hardware: the encrypted token arrives, the key doesn't. Two-part fix: **exclude** the vault's file from backup (`dataExtractionRules` / `fullBackupContent` in the manifest) and **handle the read failure** as \"please log in again\"."),
+     [L("O que viaja no backup e o que fica preso ao aparelho?", "What travels in the backup and what stays bound to the device?"), L("Cifrado sem chave não abre.", "Encrypted without a key doesn't open.")]),
+   escolha(L("O Pipo vai trocar o SharedPreferences.getInstance() antigo. O tema é lido no build, sem await, e só o app mexe nele. Qual API nova combina?", "Pipo is replacing the old SharedPreferences.getInstance(). The theme is read in build, without await, and only the app changes it. Which new API fits?"),
+     [(L("SharedPreferencesAsync, porque toda leitura vai direto à plataforma e nunca fica velha", "SharedPreferencesAsync, because every read goes straight to the platform and is never stale"), False, L("Sempre fresca, mas toda leitura é Future: não serve para ler no build sem await.", "Always fresh, but every read is a Future: it doesn't suit reading in build without await.")),
+      (L("SharedPreferencesWithCache com allowList {'tema'}, criado no início do app", "SharedPreferencesWithCache with allowList {'tema'}, created at app start"), True, L("Isso: depois de criado, lê do cache de forma síncrona, só as chaves permitidas.", "Right: once created, it reads synchronously from the cache, only the allowed keys.")),
+      (L("flutter_secure_storage, porque é mais rápido que preferências", "flutter_secure_storage, because it's faster than preferences"), False, L("O cofre é assíncrono e mais lento; e tema não é segredo.", "The vault is asynchronous and slower; and a theme isn't a secret."))],
+     L("**WithCache** carrega as chaves permitidas uma vez e responde **na hora** depois: bom para o que a tela lê sempre. **Async** vai à plataforma a cada leitura: bom quando outro código (um isolate de segundo plano, código nativo) também escreve, para nunca ler valor velho.", "**WithCache** loads the allowed keys once and answers **instantly** afterwards: good for what the screen reads all the time. **Async** goes to the platform on every read: good when other code (a background isolate, native code) also writes, so you never read a stale value."),
+     [L("Ler no build sem await pede leitura síncrona.", "Reading in build without await needs a synchronous read."), L("Qual das duas guarda um cache?", "Which of the two keeps a cache?")])],
+  escolha(L("Caso novo: o app do posto de saúde vai guardar no aparelho o número do cartão do SUS de cada pessoa da família e o histórico de vacinas, para funcionar sem sinal. Qual desenho respeita a LGPD e o bom senso?", "New case: the health post app will store each family member's SUS card number and vaccine history on the device, to work without signal. Which design respects the LGPD and common sense?"),
+     [(L("Cartões no cofre e vacinas numa tabela comum do SQLite, porque datas de vacina não são segredo", "Cards in the vault and vaccines in a plain SQLite table, because vaccine dates aren't secrets"), False, L("Histórico de vacinas é dado de saúde: sensível pela LGPD, pede proteção reforçada.", "Vaccine history is health data: sensitive under the LGPD, it needs stronger protection.")),
+      (L("Cartões no cofre e vacinas num banco cifrado, com a chave do banco no cofre", "Cards in the vault and vaccines in an encrypted database, with its key in the vault"), True, L("Isso: dado de saúde é sensível (art. 11); banco cifrado e chave protegida pelo sistema.", "Right: health data is sensitive (art. 11); an encrypted database and a key protected by the system.")),
+      (L("Tudo no cofre seguro, com o histórico em JSON numa chave por pessoa", "Everything in the secure vault, the history as JSON in one key per person"), False, L("O cofre é para segredos pequenos; histórico precisa de consulta e migração.", "The vault is for small secrets; history needs queries and migrations."))],
+     L("A LGPD chama dado referente à **saúde** de **dado pessoal sensível** (art. 5º, II) e pede tratamento com base legal própria e segurança reforçada (art. 11). No aparelho, isso vira **banco cifrado** (SQLCipher, por exemplo) para o histórico, com a **chave no Keystore/Keychain**, e só o necessário guardado. Banco comum fica legível em backup, aparelho com root ou perícia.", "The LGPD calls data about **health** **sensitive personal data** (art. 5, II) and requires its own legal basis and stronger security (art. 11). On the device, that means an **encrypted database** (SQLCipher, for example) for the history, with the **key in the Keystore/Keychain**, and only what is needed stored. A plain database is readable in backups, on rooted phones or in forensics."),
+     [L("Vacina é dado de saúde?", "Is a vaccine record health data?"), L("Estrutura pede banco; sensível pede cifra.", "Structure calls for a database; sensitive calls for encryption.")]),
+  L("**Preferência** pequena (com cache ou sempre fresca), **segredo** no cofre (que sobrevive à desinstalação no iOS e não viaja no backup), **estrutura** no banco (cifrado se for dado sensível), **binário** em arquivo, e todo formato com **versão, migração e teste**.", "Small **preference** (cached or always fresh), **secret** in the vault (which survives uninstalling on iOS and doesn't travel in backups), **structure** in the database (encrypted if the data is sensitive), **binary** in a file, and every format with a **version, migration and test**."),
+  [escolha(L("O app da farmácia guarda o token no shared_preferences \"só por enquanto\". Um técnico com o celular emprestado e um cabo USB faz backup do app. O que ele consegue?", "The pharmacy app keeps the token in shared_preferences \"just for now\". A technician with a borrowed phone and a USB cable backs up the app. What can he get?"),
+     [(L("Ler o token em texto puro e entrar na conta da cliente", "Read the token in plain text and get into the customer's account"), True, L("Isso: preferências são um arquivo XML ou plist sem cifra.", "Right: preferences are an unencrypted XML or plist file.")),
+      (L("Nada, porque o backup do Android vem cifrado", "Nothing, because Android backups come encrypted"), False, L("Backup por cabo de app depurável ou aparelho com root expõe os arquivos.", "A cable backup of a debuggable app or a rooted phone exposes the files.")),
+      (L("Só o tema e o idioma, porque o token fica na memória do app", "Only the theme and language, because the token stays in app memory"), False, L("Se foi gravado no shared_preferences, está no disco.", "If it was written to shared_preferences, it's on disk."))],
+     L("\"Só por enquanto\" vira produção. Segredo vai para o **cofre** desde o primeiro dia.", "\"Just for now\" becomes production. Secrets go to the **vault** from day one."),
+     [L("Preferência é cifrada?", "Are preferences encrypted?"), L("Arquivo de texto no disco.", "A text file on disk.")])],
+  resumo=L("O Pipo guardou tudo no mesmo lugar; o neto abriu logado na conta errada e o celular restaurado quebra.", "Pipo stored everything in one place; the grandson opened logged into the wrong account and the restored phone crashes.")))
+
+COD_STREAM_BUILD = """class _ListaState extends State<ListaCompras> {
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<List<Item>>(
+      stream: banco.observarItens(),
+      builder: (context, snap) {
+        final itens = snap.data ?? const <Item>[];
+        return ListView.builder(
+          itemCount: itens.length,
+          itemBuilder: (_, i) => LinhaItem(itens[i]),
+        );
+      },
+    );
+  }
+}"""
+
+MESCLAR_INI = """class Item {
+  final String id;        // UUID criado no aparelho
+  final String nome;
+  final bool comprado;
+  final int alteradoEm;   // milissegundos; maior = mais recente
+  final bool apagado;     // lápide: a remoção também viaja
+  const Item(this.id, this.nome, {this.comprado = false, required this.alteradoEm, this.apagado = false});
+  @override
+  String toString() => apagado ? '$id:apagado' : '$id:$nome${comprado ? ' (ok)' : ''}';
+}
+
+// Junta a lista do aparelho com a do servidor, item por item.
+// Para o mesmo id, vence a alteração mais recente; empate, vence o servidor.
+// Devolve todos os itens (lápides inclusive), em ordem de id.
+List<Item> mesclar(List<Item> local, List<Item> remoto) {
+  return local; // assim o fermento do filho sumiu
+}
+
+// O que a tela mostra: sem lápides.
+List<Item> visiveis(List<Item> itens) => [for (final i in itens) if (!i.apagado) i];
+"""
+MESCLAR_SOL = MESCLAR_INI.replace("""List<Item> mesclar(List<Item> local, List<Item> remoto) {
+  return local; // assim o fermento do filho sumiu
+}""", """List<Item> mesclar(List<Item> local, List<Item> remoto) {
+  final porId = <String, Item>{for (final i in local) i.id: i};
+  for (final r in remoto) {
+    final l = porId[r.id];
+    if (l == null || r.alteradoEm >= l.alteradoEm) porId[r.id] = r;
+  }
+  final ids = porId.keys.toList()..sort();
+  return [for (final id in ids) porId[id]!];
+}""")
+
+MIGRAR_INI = """// Versão 1 guardava cada item assim: {'nome': 'Farinha', 'qtd': '2'} (quantidade em texto).
+// Versão 2: {'nome': 'Farinha', 'quantidade': 2} (int; texto que não é número vira 1).
+// Versão 3: acrescenta 'comprado': false.
+// migrar recebe uma linha salva na versão `de` e devolve a linha na versão 3, sem mexer na original.
+Map<String, Object?> migrar(Map<String, Object?> linha, int de) {
+  if (de == 1) {
+    return {'nome': linha['nome'], 'quantidade': int.parse(linha['qtd'] as String)};
+  }
+  if (de == 2) {
+    linha['comprado'] = false;
+    return linha;
+  }
+  return linha;
+}
+"""
+MIGRAR_SOL = """Map<String, Object?> migrar(Map<String, Object?> linha, int de) {
+  final l = {...linha};          // cópia: a linha original fica intacta
+  if (de < 2) {                  // passo 1 → 2
+    final q = int.tryParse('${l.remove('qtd') ?? ''}') ?? 1;
+    l['quantidade'] = q;
+  }
+  if (de < 3) {                  // passo 2 → 3
+    l['comprado'] = false;
+  }
+  return l;
+}
+"""
 
 M.append(missao("m08b", 8, L("A lista que funciona sem internet", "The list that works offline"), "lurdes",
-  L("No mercado da vila não pega sinal. A Dona Lurdes abre a lista de compras lá dentro e o app mostra \"Sem conexão\" no lugar da lista. Ela marca os itens no papel. Pior: o filho dela, de casa, tinha acrescentado \"fermento\" pelo celular dele, e quando ela voltou a ter sinal a lista dela sobrescreveu a do filho. O fermento sumiu.",
-    "There's no signal inside the village market. Dona Lurdes opens the shopping list there and the app shows \"No connection\" instead of the list. She ticks items on paper. Worse: her son, at home, had added \"yeast\" from his phone, and when she got signal back her list overwrote her son's. The yeast vanished."),
-  L("**Offline primeiro** inverte a ordem: o app **lê e grava no banco local** sempre, e a tela mostra o banco. A rede só **sincroniza** em segundo plano. Cada alteração vira um registro numa **fila de sincronização** (com id único), enviada quando há conexão e apagada só quando o servidor confirma. Quando dois aparelhos mudam o mesmo dado, há **conflito**: \"**última escrita vence**\" é simples mas perde dados; **mesclar por item** (cada item com seu id e sua data de alteração, remoções marcadas em vez de apagadas) preserva o trabalho dos dois. E lembre: o que está no aparelho pode ser alterado por quem tem o aparelho, então **regra de segurança mora no servidor**.",
-    "**Offline first** flips the order: the app **always reads and writes the local database**, and the screen shows the database. The network only **syncs** in the background. Every change becomes a record in a **sync queue** (with a unique id), sent when there is a connection and deleted only when the server confirms. When two devices change the same data, there is a **conflict**: \"**last write wins**\" is simple but loses data; **merging per item** (each item with its own id and change time, deletions marked rather than erased) preserves both people's work. And remember: what's on the device can be changed by whoever holds it, so **security rules live on the server**."),
+  L("No mercado da vila não pega sinal. A Dona Lurdes abre a lista de compras lá dentro e o app mostra \"Sem conexão\" no lugar da lista. Ela marca os itens no papel. Pior: o filho dela, de casa, tinha acrescentado \"fermento\" pelo celular dele, e quando ela voltou a ter sinal a lista dela sobrescreveu a do filho. O fermento sumiu. E na atualização da semana passada, quem tinha a versão de um ano atrás perdeu as quantidades. \"Esse app esquece mais que eu\", diz ela.",
+    "There's no signal inside the village market. Dona Lurdes opens the shopping list there and the app shows \"No connection\" instead of the list. She ticks items on paper. Worse: her son, at home, had added \"yeast\" from his phone, and when she got signal back her list overwrote her son's. The yeast vanished. And in last week's update, anyone on the year-old version lost their quantities. \"This app forgets more than I do\", she says."),
+  L("**Offline primeiro** inverte a ordem: o app **lê e grava no banco local** sempre, e a tela **observa o banco** (um Stream, como o `watch()` do drift, criado **uma vez** no State). A rede só **sincroniza** em segundo plano. Cada alteração vira um registro numa **fila de sincronização** (com id único), apagado só quando o servidor confirma. Quando dois aparelhos mudam a lista, há **conflito**: substituir a lista inteira é \"**última escrita vence**\" e perde dados; **mesclar por item** (id próprio, hora da alteração, remoções como **lápides**) preserva o trabalho dos dois. Recurso único (vaga, estoque) precisa do **servidor como juiz**. E o formato muda com o tempo: a migração é uma **cadeia de passos** (1→2→3), testada a partir de cada versão antiga. Por fim: o que está no aparelho pode ser alterado por quem o tem, então **regra de confiança mora no servidor**.",
+    "**Offline first** flips the order: the app always **reads and writes the local database**, and the screen **watches the database** (a Stream, like drift's `watch()`, created **once** in the State). The network only **syncs** in the background. Each change becomes a record in a **sync queue** (with a unique id), deleted only when the server confirms. When two devices change the list, there's a **conflict**: replacing the whole list is \"**last write wins**\" and loses data; **merging per item** (own id, change time, deletions as **tombstones**) keeps both people's work. A single resource (a slot, stock) needs the **server as judge**. And the format changes over time: a migration is a **chain of steps** (1→2→3), tested from every old version. Finally: what's on the device can be changed by whoever holds it, so **trust rules live on the server**."),
   [termo(L("Fila de sincronização", "Sync queue"), L("Lista local de alterações ainda não confirmadas pelo servidor.", "A local list of changes the server hasn't confirmed yet.")),
-   termo(L("Conflito", "Conflict"), L("Duas alterações no mesmo dado, feitas em aparelhos diferentes sem um saber do outro.", "Two changes to the same data, made on different devices without either knowing.")),
-   termo(L("Lápide (tombstone)", "Tombstone"), L("Marca de \"apagado\" que fica guardada para a remoção também ser sincronizada.", "A \"deleted\" mark kept so the deletion can be synced too."))],
+   termo(L("Lápide", "Tombstone"), L("Marca de \"apagado\" que fica no registro para a remoção chegar aos outros aparelhos.", "A \"deleted\" mark kept on the record so the deletion reaches the other devices.")),
+   termo(L("Cadeia de migração", "Migration chain"), L("Passos pequenos de uma versão para a seguinte, aplicados em sequência a partir da versão salva.", "Small steps from one version to the next, applied in sequence from the stored version."))],
   [ordenar(L("Ponha em ordem o que acontece quando a Dona Lurdes marca \"farinha\" como comprada dentro do mercado, sem sinal.", "Put in order what happens when Dona Lurdes ticks \"flour\" as bought inside the market, with no signal."),
      [L("O app grava comprado = true no banco local, com a hora da alteração", "The app writes bought = true in the local database, with the change time"),
       L("A tela, que observa o banco, mostra a farinha riscada na hora", "The screen, which watches the database, shows flour crossed out at once"),
@@ -287,54 +614,83 @@ M.append(missao("m08b", 8, L("A lista que funciona sem internet", "The list that
       L("O servidor confirma e só então o item sai da fila", "The server confirms and only then the item leaves the queue")],
      L("Local primeiro (banco e tela), depois fila, depois rede, e a fila só esvazia com **confirmação**: se a conexão cair no meio do envio, nada se perde.", "Local first (database and screen), then queue, then network, and the queue only empties on **confirmation**: if the connection drops mid-send, nothing is lost."),
      [L("A tela depende da rede ou do banco?", "Does the screen depend on the network or the database?"), L("Apagar da fila antes da confirmação arrisca perder a alteração.", "Removing from the queue before confirmation risks losing the change.")]),
+   linha(L("A lista pisca vazia toda vez que a Dona Lurdes abre o teclado para acrescentar um item, e o banco recebe uma consulta nova a cada redesenho. Qual linha causa isso?", "The list blinks empty every time Dona Lurdes opens the keyboard to add an item, and the database gets a new query on every rebuild. Which line causes it?"),
+     COD_STREAM_BUILD, 5,
+     L("`banco.observarItens()` é chamado **dentro do build**: cada redesenho (teclado, tema, setState do pai) cria um **Stream novo**, o StreamBuilder cancela a inscrição antiga, assina a nova e volta ao estado sem dados até a primeira emissão, daí a piscada. Crie o Stream **uma vez** no State: `late final _itens = banco.observarItens();` e passe `stream: _itens`.", "`banco.observarItens()` is called **inside build**: every rebuild (keyboard, theme, a parent's setState) creates a **new Stream**, the StreamBuilder cancels the old subscription, subscribes to the new one and goes back to having no data until the first emission, hence the blink. Create the Stream **once** in the State: `late final _itens = banco.observarItens();` and pass `stream: _itens`."),
+     [L("Quantas vezes o build roda enquanto a tela está aberta?", "How many times does build run while the screen is open?"), L("Procure a chamada que cria o Stream.", "Find the call that creates the Stream.")],
+     porques={7: L("Tratar snap.data nulo com lista vazia está certo; o problema é por que ele volta a ser nulo.", "Handling a null snap.data with an empty list is right; the problem is why it becomes null again."),
+              8: L("ListView.builder está certo para listas longas.", "ListView.builder is right for long lists.")}),
    escolha(L("O app do Pipo sincroniza assim: ao voltar o sinal, envia a lista inteira do aparelho e o servidor substitui a dele. Por que o fermento do filho sumiu?", "Pipo's app syncs like this: when signal returns, it sends the device's whole list and the server replaces its own. Why did the son's yeast vanish?"),
-     [(L("Última escrita vence: a lista inteira da mãe, enviada depois, apagou a do filho", "Last write wins: the mother's whole list, sent later, erased the son's"), True, L("Isso: substituir o todo descarta tudo o que o outro aparelho fez.", "Right: replacing the whole thing discards everything the other device did.")),
+     [(L("Última escrita vence: a lista da mãe, enviada depois, apagou a do filho", "Last write wins: the mother's list, sent later, erased the son's"), True, L("Isso: substituir o todo descarta tudo o que o outro aparelho fez.", "Right: replacing the whole thing discards everything the other device did.")),
       (L("Porque o servidor estava fora do ar quando o filho acrescentou o fermento pelo celular", "Because the server was down when the son added the yeast from his phone"), False, L("O filho tinha sinal em casa e o fermento chegou ao servidor.", "The son had signal at home and the yeast reached the server.")),
-      (L("Porque o banco local da Dona Lurdes não tinha a coluna de data e perdeu a migração", "Because Dona Lurdes's local database lacked the date column and missed the migration"), False, L("A migração não tem relação: o problema é a estratégia de mesclagem.", "The migration is unrelated: the problem is the merge strategy."))],
+      (L("Porque o banco local da Dona Lurdes perdeu a migração da coluna de data", "Because Dona Lurdes's local database missed the date column migration"), False, L("A migração não tem relação: o problema é a estratégia de mesclagem.", "The migration is unrelated: the problem is the merge strategy."))],
      L("Enviar o **estado inteiro** e substituir é \"última escrita vence\" no nível da lista: quem sincroniza por último apaga o que o outro fez. Sincronize **alterações por item** e mescle.", "Sending the **whole state** and replacing it is \"last write wins\" at list level: whoever syncs last erases what the other did. Sync **per-item changes** and merge."),
      [L("O que o servidor faz com a lista que chega?", "What does the server do with the list that arrives?"), L("Substituir o todo apaga o que o filho fez.", "Replacing the whole thing erases what the son did.")]),
+   dart(L("Escreva `mesclar`, a mesclagem por item: para cada id, vence a alteração mais recente (empate: servidor); itens que só existem de um lado ficam; lápides também são itens e vencem pela hora como qualquer alteração. Devolva em ordem de id.",
+          "Write `mesclar`, the per-item merge: for each id, the most recent change wins (tie: the server); items that exist on only one side stay; tombstones are items too and win by time like any change. Return them in id order."),
+     MESCLAR_INI,
+     [teste(L("o fermento do filho fica", "the son's yeast stays"), "mesclar([Item('a', 'Farinha', alteradoEm: 1)], [Item('a', 'Farinha', alteradoEm: 1), Item('b', 'Fermento', alteradoEm: 5)])", "[a:Farinha, b:Fermento]"),
+      teste(L("a marcação da mãe, mais nova, vence", "the mother's newer tick wins"), "mesclar([Item('a', 'Farinha', comprado: true, alteradoEm: 9)], [Item('a', 'Farinha', alteradoEm: 3)])", "[a:Farinha (ok)]"),
+      teste(L("a edição do filho, mais nova, vence", "the son's newer edit wins"), "mesclar([Item('a', 'Farinha', comprado: true, alteradoEm: 2)], [Item('a', 'Farinha integral', alteradoEm: 7)])", "[a:Farinha integral]"),
+      teste(L("a remoção viaja como lápide", "the deletion travels as a tombstone"), "visiveis(mesclar([Item('a', 'Farinha', alteradoEm: 2)], [Item('a', 'Farinha', alteradoEm: 6, apagado: true)]))", "[]"),
+      teste(L("item criado offline fica", "an item created offline stays"), "mesclar([Item('c', 'Ovos', alteradoEm: 4)], [])", "[c:Ovos]"),
+      teste(L("ordem por id", "ordered by id"), "mesclar([Item('z', 'Sal', alteradoEm: 1), Item('a', 'Pão', alteradoEm: 1)], [Item('m', 'Leite', alteradoEm: 1)])", "[a:Pão, m:Leite, z:Sal]"),
+      teste(L("empate: vence o servidor", "tie: the server wins"), "mesclar([Item('a', 'Pão', alteradoEm: 5)], [Item('a', 'Pão francês', alteradoEm: 5)])", "[a:Pão francês]")],
+     MESCLAR_SOL,
+     L("Um **mapa por id** resolve: começa com os itens locais e, para cada item remoto, fica com ele se o id é novo ou se a hora dele é **maior ou igual** (empate vai para o servidor, que é a referência comum dos aparelhos). A **lápide** é só um item com `apagado: true`: ela vence pela hora e a tela a esconde. Na vida real, a hora do aparelho mente (relógio errado): servidores sérios usam um contador de versão por item ou relógios lógicos, mas a forma da mesclagem é esta.", "A **map by id** solves it: start with the local items and, for each remote item, keep it if the id is new or its time is **greater or equal** (ties go to the server, the devices' common reference). The **tombstone** is just an item with `apagado: true`: it wins by time and the screen hides it. In real life the device clock lies (wrong time): serious servers use a per-item version counter or logical clocks, but the shape of the merge is this."),
+     [L("Monte `final porId = <String, Item>{for (final i in local) i.id: i};` e percorra o remoto.", "Build `final porId = <String, Item>{for (final i in local) i.id: i};` and walk through the remote list."), L("Troque quando `l == null || r.alteradoEm >= l.alteradoEm`; no fim, ordene `porId.keys` e monte a lista.", "Replace when `l == null || r.alteradoEm >= l.alteradoEm`; at the end, sort `porId.keys` and build the list.")]),
+   dart(L("A atualização que apagou as quantidades: quem pulou da versão 1 direto para a 3 nunca recebeu o passo 2→3, e um \"dois\" escrito por extenso derrubou o app. Reescreva `migrar` como uma cadeia de passos que roda a partir de qualquer versão, sem quebrar com dado torto e sem alterar a linha original.",
+          "The update that wiped the quantities: anyone who jumped from version 1 straight to 3 never got the 2→3 step, and a \"two\" written out in words crashed the app. Rewrite `migrar` as a chain of steps that runs from any version, without crashing on bad data and without changing the original row."),
+     MIGRAR_INI,
+     [teste(L("da versão 1 chega à 3", "from version 1 reaches 3"), "migrar({'nome': 'Farinha', 'qtd': '2'}, 1)", "{nome: Farinha, quantidade: 2, comprado: false}"),
+      teste(L("quantidade por extenso vira 1", "a quantity in words becomes 1"), "migrar({'nome': 'Ovos', 'qtd': 'dois'}, 1)", "{nome: Ovos, quantidade: 1, comprado: false}"),
+      teste(L("sem quantidade vira 1", "no quantity becomes 1"), "migrar({'nome': 'Sal'}, 1)", "{nome: Sal, quantidade: 1, comprado: false}"),
+      teste(L("da versão 2 só acrescenta comprado", "from version 2 only adds comprado"), "migrar({'nome': 'Pão', 'quantidade': 6}, 2)", "{nome: Pão, quantidade: 6, comprado: false}"),
+      teste(L("na versão 3 não muda nada", "on version 3 nothing changes"), "migrar({'nome': 'Leite', 'quantidade': 1, 'comprado': true}, 3)", "{nome: Leite, quantidade: 1, comprado: true}"),
+      teste(L("a linha original fica intacta", "the original row stays intact"), "(() { final l = <String, Object?>{'nome': 'Pão', 'quantidade': 6}; migrar(l, 2); return l; })()", "{nome: Pão, quantidade: 6}")],
+     MIGRAR_SOL,
+     L("Migração boa é uma **escada**: um `if (de < 2)` para o passo 1→2, um `if (de < 3)` para o 2→3, e quem vem da 1 sobe os dois degraus. Escrever \"de 1 para 3\" à parte esquece casos e duplica regras a cada versão. **int.tryParse** com valor padrão aguenta o dado que o mundo real escreveu, e **copiar** antes de mexer evita estragar quem chamou. É exatamente isso que um teste de migração confere: uma linha de **cada versão antiga** chega certa à atual. No drift, a mesma escada fica em `onUpgrade` (ou nos `stepByStep` gerados pelo `drift_dev make-migrations`), com testes que abrem um banco de cada versão.", "A good migration is a **staircase**: one `if (de < 2)` for step 1→2, one `if (de < 3)` for 2→3, and anyone coming from 1 climbs both steps. Writing \"from 1 to 3\" separately misses cases and duplicates rules with every version. **int.tryParse** with a default copes with the data the real world wrote, and **copying** before changing avoids spoiling the caller's map. That is exactly what a migration test checks: a row from **every old version** arrives correct at the current one. In drift, the same staircase lives in `onUpgrade` (or the `stepByStep` generated by `drift_dev make-migrations`), with tests that open a database from each version."),
+     [L("Comece com `final l = {...linha};` e use `if (de < 2)` e `if (de < 3)`, sem return no meio.", "Start with `final l = {...linha};` and use `if (de < 2)` and `if (de < 3)`, with no return in between."), L("`int.tryParse('${l.remove('qtd') ?? ''}') ?? 1` tira a chave velha e converte com segurança.", "`int.tryParse('${l.remove('qtd') ?? ''}') ?? 1` removes the old key and converts safely.")]),
    multipla(L("Para mesclar a lista sem perder o trabalho de ninguém, o que cada item precisa ter?", "To merge the list without losing anyone's work, what does each item need?"),
      [(L("Um id único gerado no aparelho (por exemplo um UUID)", "A unique id generated on the device (for example a UUID)"), True),
       (L("A data e hora da última alteração daquele item", "The date and time of that item's last change"), True),
       (L("Uma marca de apagado em vez de sumir da tabela", "A deleted mark instead of disappearing from the table"), True),
       (L("A posição na lista como identificador", "Its position in the list as the identifier"), False),
       (L("O nome do item como chave única", "The item's name as the unique key"), False)],
-     L("Com **id próprio**, dois aparelhos criam itens sem colidir; com **data de alteração** por item, o servidor decide campo a campo; com **lápide**, a remoção também viaja. Posição muda quando alguém insere, e nome repete (\"pão\" duas vezes).", "With **its own id**, two devices create items without colliding; with a per-item **change time**, the server decides field by field; with a **tombstone**, deletion travels too. Position changes when someone inserts, and names repeat (\"bread\" twice)."),
+     L("Com **id próprio**, dois aparelhos criam itens sem colidir; com **hora de alteração** por item, a mesclagem decide item a item; com **lápide**, a remoção também viaja. Posição muda quando alguém insere, e nome repete (\"pão\" duas vezes).", "With **its own id**, two devices create items without colliding; with a per-item **change time**, the merge decides item by item; with a **tombstone**, deletion travels too. Position changes when someone inserts, and names repeat (\"bread\" twice)."),
      [L("O que identifica um item para sempre, mesmo se a lista mudar?", "What identifies an item forever, even if the list changes?"), L("Se o item some da tabela, como o outro aparelho fica sabendo?", "If the item disappears from the table, how does the other device find out?")]),
    escolha(L("O app da padaria guarda no banco local o campo `desconto_funcionario = true` e, se estiver true, manda o pedido com 20% de desconto. O que está errado?", "The bakery app stores `desconto_funcionario = true` in the local database and, if true, sends the order with a 20% discount. What is wrong?"),
-     [(L("Quem tem o aparelho pode editar o banco local e se dar o desconto; o servidor precisa decidir", "Whoever holds the device can edit the local database and grant themselves the discount; the server must decide"), True, L("Isso: dado local é do aparelho, não é prova de nada.", "Right: local data belongs to the device and proves nothing.")),
-      (L("O SQLite não guarda bool, então o valor vira texto e o desconto nunca é aplicado", "SQLite has no bool, so the value becomes text and the discount is never applied"), False, L("Drift guarda bool como inteiro 0/1 e lê de volta sem problema.", "Drift stores bools as integers 0/1 and reads them back fine.")),
-      (L("O desconto devia ficar no shared_preferences, que o sistema operacional protege melhor", "The discount should be in shared_preferences, which the operating system protects better"), False, L("Preferências são ainda mais fáceis de editar.", "Preferences are even easier to edit."))],
+     [(L("Quem tem o aparelho pode editar o banco e se dar o desconto; o servidor decide", "Whoever holds the device can edit the database for the discount; the server decides"), True, L("Isso: dado local é do aparelho, não é prova de nada.", "Right: local data belongs to the device and proves nothing.")),
+      (L("O SQLite não guarda bool, então o valor vira texto e o desconto nunca é aplicado", "SQLite has no bool type, so the value becomes text and the discount is never applied"), False, L("Drift guarda bool como inteiro 0/1 e lê de volta sem problema.", "Drift stores bools as integers 0/1 and reads them back fine.")),
+      (L("O desconto devia ficar no shared_preferences, que o sistema protege melhor", "The discount should be in shared_preferences, which the system protects better"), False, L("Preferências são ainda mais fáceis de editar.", "Preferences are even easier to edit."))],
      L("Banco local, preferências e até o código do app estão **nas mãos de quem tem o aparelho** (root, backup, app modificado). Preço, desconto e permissão são decididos **no servidor**; o local serve para experiência, não para confiança.", "Local database, preferences and even the app's code are **in the hands of whoever holds the device** (root, backups, modified apps). Price, discount and permission are decided **on the server**; local data is for experience, not trust."),
-     [L("Quem controla o arquivo do banco no celular?", "Who controls the database file on the phone?"), L("Regra de dinheiro não pode depender do aparelho.", "Money rules can't depend on the device.")]),
-   escolha(L("Para a tela mostrar o banco e se atualizar sozinha a cada mudança, qual código de drift combina com offline primeiro?", "For the screen to show the database and update itself on every change, which drift code fits offline first?"),
-     [(L("StreamBuilder sobre db.select(db.itens).watch()", "StreamBuilder over db.select(db.itens).watch()"), True, L("Isso: watch() emite de novo a cada alteração na tabela.", "Right: watch() emits again on every change to the table.")),
-      (L("FutureBuilder sobre http.get da lista no servidor", "FutureBuilder over an http.get of the list on the server"), False, L("Isso depende da rede, o contrário de offline primeiro.", "That depends on the network, the opposite of offline first.")),
-      (L("FutureBuilder sobre db.select(db.itens).get() no build", "FutureBuilder over db.select(db.itens).get() in build"), False, L("get() lê uma vez só; e criar o Future no build repete a consulta.", "get() reads only once; and creating the Future in build repeats the query."))],
-     L("**watch()** devolve um **Stream** que emite a lista nova sempre que a tabela muda, seja pelo toque da pessoa, seja pela sincronização. A tela observa o banco; a rede só alimenta o banco.", "**watch()** returns a **Stream** that emits the new list whenever the table changes, whether from a tap or from sync. The screen watches the database; the network only feeds the database."),
-     [L("Qual método fica avisando mudanças, em vez de ler uma vez?", "Which method keeps announcing changes, instead of reading once?"), L("Stream continua; Future termina.", "A Stream continues; a Future ends.")])],
+     [L("Quem controla o arquivo do banco no celular?", "Who controls the database file on the phone?"), L("Regra de dinheiro não pode depender do aparelho.", "Money rules can't depend on the device.")])],
   escolha(L("Caso novo: o app de agendamento do posto funciona offline. Dois agentes, sem sinal, marcam pessoas diferentes para o mesmo horário das 9h com a única médica. Qual estratégia é honesta?", "New case: the health post booking app works offline. Two workers, with no signal, book different people into the same 9am slot with the only doctor. Which strategy is honest?"),
-     [(L("Última escrita vence, porque quem sincronizou por último tem a informação mais recente", "Last write wins, because whoever synced last has the most recent information"), False, L("Uma pessoa perde a consulta sem saber.", "One person loses the appointment without knowing.")),
-      (L("Mesclar os dois, deixando as duas pessoas marcadas no mesmo horário da mesma médica", "Merge both, leaving both people booked into the same slot with the same doctor"), False, L("Mesclar aqui cria uma agenda impossível.", "Merging here creates an impossible schedule.")),
-      (L("Marcar como pendente e o servidor confirmar ou recusar, avisando quem perdeu", "Mark it pending and let the server confirm or refuse, telling whoever lost"), True, L("Isso: recurso único exige um juiz central e aviso claro.", "Right: a single resource needs a central judge and a clear notice."))],
+     [(L("Mesclar por item, como na lista de compras: vence a marcação mais recente", "Merge per item, as with the shopping list: the most recent booking wins"), False, L("Uma pessoa perde a consulta sem saber.", "One person loses the appointment without knowing.")),
+      (L("Manter as duas marcações, porque mesclar nunca deve perder dados", "Keep both bookings, because merging must never lose data"), False, L("Mesclar aqui cria uma agenda impossível.", "Merging here creates an impossible schedule.")),
+      (L("Deixar pendente e o servidor confirmar ou recusar, avisando quem perdeu", "Leave it pending; the server confirms or refuses and tells whoever lost"), True, L("Isso: recurso único exige um juiz central e aviso claro.", "Right: a single resource needs a central judge and a clear notice."))],
      L("Nem todo dado se mescla. Lista de compras aceita mesclar; **recurso único** (vaga, estoque, assento) precisa do **servidor como juiz**: offline, o app registra como **pendente**, e quem perde a disputa é **avisado** com alternativa.", "Not all data merges. A shopping list accepts merging; a **single resource** (slot, stock, seat) needs the **server as judge**: offline, the app records it as **pending**, and whoever loses the race is **told**, with an alternative."),
      [L("Duas pessoas podem ocupar a mesma vaga?", "Can two people take the same slot?"), L("Quem decide de verdade é o servidor, e alguém precisa ser avisado.", "The server truly decides, and someone must be told.")]),
-  L("**Offline primeiro**: tela lê o banco, alterações vão para uma **fila** confirmada pelo servidor, conflito se resolve **por item** (ou pelo servidor, se o recurso é único), e **regra de confiança mora no servidor**.", "**Offline first**: the screen reads the database, changes go to a **queue** confirmed by the server, conflicts are resolved **per item** (or by the server, if the resource is unique), and **trust rules live on the server**."),
-  [escolha(L("Quando um item sai da fila de sincronização?", "When does an item leave the sync queue?"),
-     [(L("Quando o servidor confirma", "When the server confirms receipt"), True, L("Isso.", "Right.")),
-      (L("Assim que o app tenta enviar", "As soon as the app tries to send"), False, L("Se a conexão cair no meio, perde-se.", "If the connection drops midway, it's lost.")),
-      (L("Quando o app é fechado", "When the app is closed"), False, L("Fechar o app não confirma nada.", "Closing the app confirms nothing."))],
-     L("Só com confirmação.", "Only on confirmation."), [L("E se a rede cair no meio?", "What if the network drops midway?"), L("Confirmação do servidor.", "Server confirmation.")]),
-   escolha(L("Por que usar lápide em vez de apagar a linha?", "Why use a tombstone instead of deleting the row?"),
-     [(L("Para o servidor ir rápido", "To speed the server up"), False, L("Lápides até ocupam espaço.", "Tombstones even take up space.")),
-      (L("Para a remoção sincronizar", "So the deletion syncs too"), True, L("Isso: sem marca, o outro aparelho não sabe.", "Right: without a mark, the other device doesn't know.")),
-      (L("Para poder desfazer sem internet", "To be able to undo offline"), False, L("Pode ajudar, mas não é o motivo principal.", "It may help, but it isn't the main reason."))],
-     L("A remoção precisa viajar.", "The deletion needs to travel."), [L("Como o outro aparelho fica sabendo?", "How does the other device find out?"), L("Sincronizar a remoção.", "Syncing the deletion.")])],
-  resumo=L("A lista some no mercado sem sinal, e a sincronização apaga o fermento do filho.", "The list vanishes in the market with no signal, and syncing erases the son's yeast.")))
+  L("**Offline primeiro**: a tela observa o banco (Stream criado uma vez), alterações vão para uma **fila** confirmada pelo servidor, conflito se resolve **por item com lápides** (ou pelo servidor, se o recurso é único), migração é uma **escada testada** e **regra de confiança mora no servidor**.", "**Offline first**: the screen watches the database (a Stream created once), changes go to a **queue** confirmed by the server, conflicts are resolved **per item with tombstones** (or by the server, if the resource is unique), a migration is a **tested staircase** and **trust rules live on the server**."),
+  [escolha(L("O Pipo apaga cada alteração da fila logo depois de chamar o envio, \"para não mandar duas vezes\". A conexão cai no meio do envio de três alterações. O que acontece?", "Pipo deletes each change from the queue right after calling send, \"so it isn't sent twice\". The connection drops while sending three changes. What happens?"),
+     [(L("As alterações que não chegaram somem para sempre, sem ninguém saber", "The changes that didn't arrive are gone for good, and nobody ever knows"), True, L("Isso: saíram da fila sem confirmação. A duplicação se resolve com chave, não apagando antes.", "Right: they left the queue unconfirmed. Duplication is solved with a key, not by deleting early.")),
+      (L("Nada se perde, porque o banco local ainda tem a lista atualizada", "Nothing is lost, because the local database still has the updated list"), False, L("O banco tem o estado, mas o servidor nunca saberá dessas mudanças: a fila era o recado.", "The database has the state, but the server will never learn of those changes: the queue was the message.")),
+      (L("O servidor recebe as três, porque o envio continua em segundo plano", "The server gets all three, because sending carries on quietly in the background"), False, L("Com a conexão caída, o envio falha; nada continua.", "With the connection down, the send fails; nothing carries on."))],
+     L("A fila só esvazia com **confirmação**. Medo de duplicar se resolve com **chave de idempotência**, assunto do próximo mundo.", "The queue only empties on **confirmation**. Fear of duplicates is solved with an **idempotency key**, the next world's topic."),
+     [L("Quem lembra o servidor das mudanças que não chegaram?", "Who reminds the server of the changes that didn't arrive?"), L("Apagar antes de confirmar.", "Deleting before confirming.")])],
+  resumo=L("A lista some no mercado sem sinal, a sincronização apaga o fermento do filho e a atualização perde quantidades.", "The list vanishes in the market with no signal, syncing erases the son's yeast and the update loses quantities.")))
 
 # ======================= Mundo 9 · Network =======================
 COD_ONIBUS = """import 'dart:convert';
 import 'package:http/http.dart' as http;
+
+// Exceção do próprio app: HttpException é do dart:io e não existe na web.
+class ApiException implements Exception {
+  final int status;
+  const ApiException(this.status);
+  @override
+  String toString() => 'ApiException: HTTP $status';
+}
 
 class Horario {
   final String linha;
@@ -349,12 +705,10 @@ class Horario {
   }
 }
 
-Future<List<Horario>> buscarHorarios(String linha) async {
+Future<List<Horario>> buscarHorarios(http.Client cliente, String linha) async {
   final url = Uri.https('api.kora.app', '/onibus/$linha', {'dia': 'hoje'});
-  final r = await http.get(url);
-  if (r.statusCode != 200) {
-    throw HttpException('HTTP ${r.statusCode}');
-  }
+  final r = await cliente.get(url);
+  if (r.statusCode != 200) throw ApiException(r.statusCode);
   final lista = jsonDecode(r.body) as List<Object?>;
   return [for (final j in lista) Horario.fromJson(j as Map<String, Object?>)];
 }"""
@@ -363,7 +717,7 @@ COD_FUTURE_BUILD = """class _OnibusState extends State<Onibus> {
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<List<Horario>>(
-      future: buscarHorarios('110'),
+      future: buscarHorarios(cliente, '110'),
       builder: (context, snap) {
         if (!snap.hasData) return const CircularProgressIndicator();
         return ListaHorarios(snap.data!);
@@ -372,68 +726,190 @@ COD_FUTURE_BUILD = """class _OnibusState extends State<Onibus> {
   }
 }"""
 
+HORARIOS_INI = """import 'dart:convert';
+
+class ApiException implements Exception {
+  final int status;
+  const ApiException(this.status);
+  @override
+  String toString() => 'ApiException: HTTP $status';
+}
+
+class Horario {
+  final String linha;
+  final DateTime saida;
+  const Horario(this.linha, this.saida);
+  @override
+  String toString() => '$linha ${saida.hour}:${saida.minute.toString().padLeft(2, '0')}';
+}
+
+// Recebe o status e o corpo da resposta da prefeitura e devolve os horários.
+// Status fora de 200..299 → ApiException. Item torto → FormatException. Campos a mais: ignore.
+List<Horario> lerHorarios(int status, String corpo) {
+  final lista = jsonDecode(corpo) as List;
+  return [for (final j in lista) Horario(j['linha'], DateTime.parse(j['saida']))];
+}
+
+// Usado pelos testes: mostra o resultado ou o tipo do erro.
+String resultado(Object? Function() f) {
+  try {
+    return '${f()}';
+  } on ApiException catch (e) {
+    return '$e';
+  } on FormatException {
+    return 'FormatException';
+  } catch (e) {
+    return 'outro erro';
+  }
+}
+"""
+HORARIOS_SOL = HORARIOS_INI.replace("""List<Horario> lerHorarios(int status, String corpo) {
+  final lista = jsonDecode(corpo) as List;
+  return [for (final j in lista) Horario(j['linha'], DateTime.parse(j['saida']))];
+}""", """List<Horario> lerHorarios(int status, String corpo) {
+  if (status < 200 || status > 299) throw ApiException(status);
+  final dados = jsonDecode(corpo);
+  if (dados is! List) throw const FormatException('Esperava uma lista de horários');
+  return [
+    for (final j in dados)
+      switch (j) {
+        {'linha': String l, 'saida': String s} => Horario(l, DateTime.parse(s)),
+        _ => throw FormatException('Horário inválido: $j'),
+      }
+  ];
+}""")
+
+PAGINAS_INI = """class Pagina {
+  final List<String> itens;
+  final String? proxima;   // cursor da próxima página; null = acabou
+  const Pagina(this.itens, this.proxima);
+}
+
+abstract interface class ApiEstoque {
+  Future<Pagina> pagina(String? cursor);
+}
+
+// Servidor falso para os testes.
+class ApiFalsa implements ApiEstoque {
+  final Map<String, Pagina> paginas;   // a primeira página fica na chave 'inicio'
+  int chamadas = 0;
+  ApiFalsa(this.paginas);
+  @override
+  Future<Pagina> pagina(String? cursor) async {
+    chamadas++;
+    if (chamadas > 200) throw StateError('o servidor cansou');
+    return paginas[cursor ?? 'inicio']!;
+  }
+}
+
+// Junta todas as páginas do estoque da farmácia, na ordem.
+// Se passar de maxPaginas, o servidor está em laço: lance StateError.
+Future<List<String>> todoEstoque(ApiEstoque api, {int maxPaginas = 50}) async {
+  final todos = <String>[];
+  var p = await api.pagina(null);
+  while (p.proxima != null) {
+    todos.addAll(p.itens);
+    p = await api.pagina(p.proxima);
+  }
+  return todos;
+}
+"""
+PAGINAS_SOL = PAGINAS_INI.replace("""  final todos = <String>[];
+  var p = await api.pagina(null);
+  while (p.proxima != null) {
+    todos.addAll(p.itens);
+    p = await api.pagina(p.proxima);
+  }
+  return todos;""", """  final todos = <String>[];
+  String? cursor;
+  for (var n = 0; n < maxPaginas; n++) {
+    final p = await api.pagina(cursor);
+    todos.addAll(p.itens);
+    cursor = p.proxima;
+    if (cursor == null) return todos;
+  }
+  throw StateError('A paginação passou de $maxPaginas páginas');""")
+
+TRES_PAGINAS = "ApiFalsa({'inicio': const Pagina(['dipirona', 'soro'], 'p2'), 'p2': const Pagina(['gaze'], 'p3'), 'p3': const Pagina(['pomada'], null)})"
+
 M.append(missao("m09a", 9, L("Os horários do ônibus 110", "The number 110 bus times"), "pipo",
-  L("O Pipo fez a tela de horários do ônibus 110 consumindo a API da prefeitura de Kora. Na mesa dele funciona. No ponto de ônibus, a Dona Lurdes vê uma bolinha girando para sempre quando a rede está ruim, uma tela branca quando a API sai do ar e, toda vez que ela gira o celular, o app faz outra requisição. A Koala sentou com ele para entender o caminho do dado.",
-    "Pipo built the number 110 bus times screen using the Kora council's API. On his desk it works. At the bus stop, Dona Lurdes sees a spinner forever when the network is bad, a white screen when the API goes down and, every time she rotates her phone, the app makes another request. Koala sat down with him to follow the data's path."),
-  L("Uma chamada de rede tem etapas e cada uma pode falhar. Monte a URL com **Uri.https** (escapa os parâmetros). **http.get** devolve uma **Response**: confira o **statusCode** antes de ler o corpo (404, 500 e 503 também chegam como resposta). **jsonDecode** devolve `Object?`: converta para tipos seus com **fromJson**; no Dart 3, um **switch com padrão de mapa** confere chaves e tipos de uma vez e falha com clareza. Na tela, o **Future** de um **FutureBuilder** deve ser criado **uma vez** (no initState, guardado num campo): se ele nasce no build, cada redesenho (girar a tela, abrir o teclado) dispara outra requisição. E trate **quatro estados**: carregando, erro, vazio e dados.",
-    "A network call has stages and each can fail. Build the URL with **Uri.https** (it escapes the parameters). **http.get** returns a **Response**: check **statusCode** before reading the body (404, 500 and 503 arrive as responses too). **jsonDecode** returns `Object?`: turn it into your own types with **fromJson**; in Dart 3, a **switch with a map pattern** checks keys and types at once and fails clearly. On screen, the **Future** of a **FutureBuilder** must be created **once** (in initState, kept in a field): if it is born in build, every rebuild (rotating, opening the keyboard) fires another request. And handle **four states**: loading, error, empty and data."),
+  L("O Pipo fez a tela de horários do ônibus 110 consumindo a API da prefeitura de Kora. Na mesa dele funciona. No ponto de ônibus, a Dona Lurdes vê uma bolinha girando para sempre quando a rede está ruim, uma tela branca quando a API sai do ar e, toda vez que ela gira o celular, o app faz outra requisição. Na farmácia, a busca de estoque mostra só os 20 primeiros remédios. A Koala sentou com ele para seguir o caminho do dado, do servidor até a tela.",
+    "Pipo built the number 110 bus times screen using the Kora council's API. On his desk it works. At the bus stop, Dona Lurdes sees a spinner forever when the network is bad, a white screen when the API goes down and, every time she rotates her phone, the app makes another request. At the pharmacy, the stock search shows only the first 20 medicines. Koala sat down with him to follow the data's path, from the server to the screen."),
+  L("Uma chamada de rede tem etapas e cada uma pode falhar. Monte a URL com **Uri.https** (escapa os parâmetros). O **http** devolve uma **Response**: confira o **statusCode** antes de ler o corpo, porque 404, 500 e 503 também chegam como resposta; para sinalizar erro, crie uma **exceção sua** (`ApiException`), já que `HttpException` vem do `dart:io` e não existe na web. **jsonDecode** devolve `Object?`: converta para tipos seus com **fromJson**; no Dart 3, um **switch com padrão de mapa** confere chaves e tipos de uma vez e falha com clareza. Com dezenas de modelos, **json_serializable** (ou **freezed**, que também gera `copyWith`, `==` e uniões) escreve esse código por você com **build_runner**. Listas grandes vêm em **páginas**: siga o **cursor** até ele acabar. Na tela, o **Future** de um **FutureBuilder** é criado **uma vez** (initState) e há **quatro estados**: carregando, erro, vazio e dados.",
+    "A network call has stages and each can fail. Build the URL with **Uri.https** (it escapes the parameters). **http** returns a **Response**: check **statusCode** before reading the body, because 404, 500 and 503 arrive as responses too; to signal an error, create **your own exception** (`ApiException`), since `HttpException` comes from `dart:io` and doesn't exist on the web. **jsonDecode** returns `Object?`: turn it into your own types with **fromJson**; in Dart 3, a **switch with a map pattern** checks keys and types at once and fails clearly. With dozens of models, **json_serializable** (or **freezed**, which also generates `copyWith`, `==` and unions) writes that code for you with **build_runner**. Big lists come in **pages**: follow the **cursor** until it runs out. On screen, a **FutureBuilder**'s **Future** is created **once** (initState) and there are **four states**: loading, error, empty and data."),
   [termo(L("statusCode", "statusCode"), L("Número da resposta HTTP: 2xx sucesso, 4xx erro do pedido, 5xx erro do servidor.", "The HTTP response number: 2xx success, 4xx request error, 5xx server error.")),
-   termo(L("fromJson", "fromJson"), L("Construtor que transforma o mapa genérico do JSON num objeto com tipos.", "A constructor that turns the JSON's generic map into a typed object.")),
-   termo(L("Padrão de mapa", "Map pattern"), L("No Dart 3, `{'chave': String x}` confere a chave e o tipo e já extrai o valor.", "In Dart 3, `{'key': String x}` checks the key and type and extracts the value."))],
+   termo(L("Padrão de mapa", "Map pattern"), L("No Dart 3, `{'chave': String x}` confere a chave e o tipo e já extrai o valor.", "In Dart 3, `{'key': String x}` checks the key and type and extracts the value.")),
+   termo(L("Cursor de paginação", "Pagination cursor"), L("Marcador que o servidor devolve para pedir a próxima página; null quando acabou.", "A marker the server returns to ask for the next page; null when it's over."))],
   [escolha(L("A API respondeu 503 (servidor fora). O que este código faz?", "The API answered 503 (server down). What does this code do?"),
-     [(L("Lança HttpException('HTTP 503') antes de tentar ler o JSON", "Throws HttpException('HTTP 503') before trying to read the JSON"), True, L("Isso: o if do statusCode barra a resposta de erro.", "Right: the statusCode check stops the error response.")),
-      (L("http.get lança uma exceção sozinho, porque 503 não é sucesso", "http.get throws an exception on its own, because 503 isn't success"), False, L("O pacote http não lança por status: 503 chega como Response normal.", "The http package doesn't throw on status: 503 arrives as a normal Response.")),
-      (L("Devolve uma lista vazia, porque o corpo do 503 não tem horários", "Returns an empty list, because the 503 body has no times"), False, L("O código nunca chega ao jsonDecode com status diferente de 200.", "The code never reaches jsonDecode with a status other than 200."))],
-     L("O pacote **http** só lança erro quando **não há resposta** (sem rede, DNS). Um **503** é uma resposta: quem decide que é erro é o seu **if (r.statusCode != 200)**. Sem esse if, o app tentaria decodificar uma página de erro como JSON.", "The **http** package only throws when there is **no response** (no network, DNS). A **503** is a response: your **if (r.statusCode != 200)** decides it is an error. Without that if, the app would try to decode an error page as JSON."),
-     [L("O http.get lança exceção por causa do número do status?", "Does http.get throw because of the status number?"), L("Veja o que vem logo depois do await.", "See what comes right after the await.")],
+     [(L("Lança ApiException(503) antes de tentar ler o corpo como JSON", "Throws ApiException(503) before trying to read the body as JSON"), True, L("Isso: o if do statusCode barra a resposta de erro.", "Right: the statusCode check stops the error response.")),
+      (L("O cliente http lança uma exceção sozinho, porque 503 não é sucesso", "The http client throws an exception on its own, because 503 isn't success"), False, L("O pacote http não lança por status: 503 chega como Response normal.", "The http package doesn't throw on status: 503 arrives as a normal Response.")),
+      (L("Devolve uma lista vazia, porque o corpo do 503 não tem nenhum horário", "Returns an empty list, because the 503 body has no bus times at all"), False, L("O código nunca chega ao jsonDecode com status diferente de 200.", "The code never reaches jsonDecode with a status other than 200."))],
+     L("O pacote **http** só lança erro quando **não há resposta** (sem rede, DNS): um `ClientException`. Um **503** é uma resposta: quem decide que é erro é o seu **if (r.statusCode != 200)**. Sem esse if, o app tentaria decodificar uma página de erro como JSON.", "The **http** package only throws when there is **no response** (no network, DNS): a `ClientException`. A **503** is a response: your **if (r.statusCode != 200)** decides it is an error. Without that if, the app would try to decode an error page as JSON."),
+     [L("O cliente lança exceção por causa do número do status?", "Does the client throw because of the status number?"), L("Veja o que vem logo depois do await.", "See what comes right after the await.")],
      contexto=codigo(COD_ONIBUS, L("Buscando os horários", "Fetching the times"), "onibus_api.dart")),
    escolha(L("A prefeitura mudou a API e agora manda `{\"linha\": 110, \"saida\": \"...\"}`, com a linha como número. O que o fromJson com switch faz?", "The council changed the API and now sends `{\"linha\": 110, \"saida\": \"...\"}`, with the line as a number. What does the switch-based fromJson do?"),
      [(L("Converte 110 para \"110\" automaticamente e segue normal", "Converts 110 to \"110\" automatically and carries on"), False, L("Dart não converte tipos sozinho; o padrão exige String.", "Dart doesn't convert types on its own; the pattern requires a String.")),
-      (L("Cai no ramo _ e lança FormatException com o horário errado", "Falls into the _ branch and throws a FormatException with the bad time"), True, L("Isso: o padrão {'linha': String l} não casa com um int.", "Right: the pattern {'linha': String l} doesn't match an int.")),
-      (L("Cria o Horario com linha nula, porque a chave existe mas o tipo não", "Creates the Horario with a null line, because the key exists but the type doesn't"), False, L("O campo é String não anulável; o padrão simplesmente não casa.", "The field is a non-nullable String; the pattern just doesn't match."))],
+      (L("Cai no ramo _ e lança FormatException com o JSON recebido", "Falls into the _ branch and throws a FormatException with the JSON received"), True, L("Isso: o padrão {'linha': String l} não casa com um int.", "Right: the pattern {'linha': String l} doesn't match an int.")),
+      (L("Cria o Horario com linha nula, porque a chave existe mas o tipo não bate", "Creates the Horario with a null line, because the key exists but the type doesn't match"), False, L("O campo é String não anulável; o padrão simplesmente não casa.", "The field is a non-nullable String; the pattern just doesn't match."))],
      L("O padrão de mapa confere **chave e tipo**. 110 é int, não String: nenhum caso casa, e o **_** lança **FormatException** com o JSON recebido. Falhar alto e cedo é melhor que gravar um horário torto.", "The map pattern checks **key and type**. 110 is an int, not a String: no case matches, and **_** throws a **FormatException** with the JSON received. Failing loudly and early beats storing a crooked time."),
      [L("O padrão diz String l. O que chegou?", "The pattern says String l. What arrived?"), L("Quando nenhum caso casa, qual ramo roda?", "When no case matches, which branch runs?")],
      contexto=codigo(COD_ONIBUS, L("Buscando os horários", "Fetching the times"), "onibus_api.dart")),
+   dart(L("Escreva `lerHorarios`: status fora de 2xx vira `ApiException`; corpo que não é lista ou item sem `linha` e `saida` em texto vira `FormatException`; campos a mais são ignorados. Use padrões do Dart 3 em vez de `j['linha']` solto.",
+          "Write `lerHorarios`: a status outside 2xx becomes an `ApiException`; a body that isn't a list or an item without text `linha` and `saida` becomes a `FormatException`; extra fields are ignored. Use Dart 3 patterns instead of a loose `j['linha']`."),
+     HORARIOS_INI,
+     [teste(L("dois horários", "two times"), "resultado(() => lerHorarios(200, '[{\"linha\": \"110\", \"saida\": \"2026-12-24T07:30:00\"}, {\"linha\": \"110\", \"saida\": \"2026-12-24T08:05:00\"}]'))", "[110 7:30, 110 8:05]"),
+      teste(L("servidor fora", "server down"), "resultado(() => lerHorarios(503, '<html>Manutenção</html>'))", "ApiException: HTTP 503"),
+      teste(L("linha como número", "line as a number"), "resultado(() => lerHorarios(200, '[{\"linha\": 110, \"saida\": \"2026-12-24T07:30:00\"}]'))", "FormatException"),
+      teste(L("campo a mais é ignorado", "an extra field is ignored"), "resultado(() => lerHorarios(200, '[{\"linha\": \"110\", \"saida\": \"2026-12-24T09:00:00\", \"motorista\": \"Zé\"}]'))", "[110 9:00]"),
+      teste(L("feriado sem ônibus", "a holiday with no buses"), "resultado(() => lerHorarios(200, '[]'))", "[]"),
+      teste(L("erro disfarçado de 200", "an error disguised as 200"), "resultado(() => lerHorarios(200, '{\"erro\": \"linha suspensa\"}'))", "FormatException"),
+      teste(L("201 também é sucesso", "201 is success too"), "resultado(() => lerHorarios(201, '[]'))", "[]")],
+     HORARIOS_SOL,
+     L("Três barreiras, na ordem em que o dado chega: **status** (2xx ou ApiException, antes de tocar no corpo), **forma** (`dados is! List`: há APIs que respondem 200 com um objeto de erro) e **cada item** (o padrão `{'linha': String l, 'saida': String s}` casa só com o tipo certo e ignora campos a mais). `j['linha']` solto passaria um int para um campo String e quebraria longe dali, com uma mensagem que ninguém entende. Com 40 modelos, o **json_serializable** gera esse fromJson, mas a ideia é a mesma: o tipo errado falha **na fronteira**.", "Three barriers, in the order the data arrives: **status** (2xx or ApiException, before touching the body), **shape** (`dados is! List`: some APIs answer 200 with an error object) and **each item** (the pattern `{'linha': String l, 'saida': String s}` only matches the right types and ignores extra fields). A loose `j['linha']` would pass an int into a String field and break far away, with a message nobody understands. With 40 models, **json_serializable** generates this fromJson, but the idea is the same: the wrong type fails **at the border**."),
+     [L("Primeiro `if (status < 200 || status > 299) throw ApiException(status);`, depois `if (dados is! List) throw const FormatException('...');`.", "First `if (status < 200 || status > 299) throw ApiException(status);`, then `if (dados is! List) throw const FormatException('...');`."), L("Dentro do for da lista: `switch (j) { {'linha': String l, 'saida': String s} => Horario(l, DateTime.parse(s)), _ => throw FormatException('...') }`.", "Inside the list's for: `switch (j) { {'linha': String l, 'saida': String s} => Horario(l, DateTime.parse(s)), _ => throw FormatException('...') }`.")]),
+   dart(L("A busca da farmácia mostra só 20 remédios porque a API devolve páginas. Escreva `todoEstoque`: siga o cursor até ele ser null, sem perder a última página, e, se o servidor entrar em laço e passar de `maxPaginas`, lance `StateError`.",
+          "The pharmacy search shows only 20 medicines because the API returns pages. Write `todoEstoque`: follow the cursor until it is null, without losing the last page, and, if the server loops and goes past `maxPaginas`, throw a `StateError`."),
+     PAGINAS_INI,
+     [teste(L("três páginas, na ordem", "three pages, in order"), f"await todoEstoque({TRES_PAGINAS})", "[dipirona, soro, gaze, pomada]"),
+      teste(L("uma página só", "a single page"), "await todoEstoque(ApiFalsa({'inicio': const Pagina(['soro'], null)}))", "[soro]"),
+      teste(L("estoque vazio", "empty stock"), "await todoEstoque(ApiFalsa({'inicio': const Pagina([], null)}))", "[]"),
+      teste(L("não pede página depois do fim", "doesn't ask for a page after the end"), f"await (() async {{ final api = {TRES_PAGINAS}; await todoEstoque(api); return api.chamadas; }})()", "3"),
+      teste(L("servidor em laço vira StateError", "a looping server becomes a StateError"), "await (() async { try { await todoEstoque(ApiFalsa({'inicio': const Pagina(['a'], 'x'), 'x': const Pagina(['b'], 'x')}), maxPaginas: 5); return 'terminou'; } on StateError { return 'StateError'; } })()", "StateError")],
+     PAGINAS_SOL,
+     L("O erro clássico é o `while (p.proxima != null)` que soma a página **antes** de olhar o cursor e por isso **esquece a última**. Somar sempre e só então decidir resolve. O limite de páginas é cinto de segurança: servidor com defeito que repete o cursor não pode prender o app num laço. Na tela, não junte tudo de uma vez: carregue a próxima página quando a pessoa chega perto do fim (ListView.builder), e prefira **cursor** a **offset**, que duplica ou pula itens quando alguém insere um remédio no meio.", "The classic mistake is the `while (p.proxima != null)` that adds the page **before** looking at the cursor and so **forgets the last one**. Always adding and only then deciding fixes it. The page limit is a seat belt: a buggy server repeating the cursor mustn't trap the app in a loop. On screen, don't gather everything at once: load the next page when the person nears the end (ListView.builder), and prefer a **cursor** to an **offset**, which duplicates or skips items when someone inserts a medicine in the middle."),
+     [L("Use um `for (var n = 0; n < maxPaginas; n++)` com `String? cursor` começando em null.", "Use a `for (var n = 0; n < maxPaginas; n++)` with a `String? cursor` starting at null."), L("Em cada volta: pede, `addAll`, atualiza o cursor e `return` se for null. Depois do for: `throw StateError('...')`.", "Each turn: request, `addAll`, update the cursor and `return` if it's null. After the for: `throw StateError('...')`.")]),
    linha(L("Cada vez que a Dona Lurdes gira o celular, o app chama a API de novo. Qual linha causa isso?", "Every time Dona Lurdes rotates her phone, the app calls the API again. Which line causes it?"),
      COD_FUTURE_BUILD, 5,
-     L("O Future é criado **dentro do build**: girar a tela, abrir o teclado ou qualquer setState redesenha, cria um **Future novo** e o FutureBuilder recomeça a requisição. Crie no **initState** (`_horarios = buscarHorarios('110');`) e passe o campo.", "The Future is created **inside build**: rotating, opening the keyboard or any setState rebuilds, creates a **new Future** and the FutureBuilder restarts the request. Create it in **initState** (`_horarios = buscarHorarios('110');`) and pass the field."),
+     L("O Future é criado **dentro do build**: girar a tela, abrir o teclado ou qualquer setState redesenha, cria um **Future novo** e o FutureBuilder recomeça a requisição. Crie no **initState** (`_horarios = buscarHorarios(cliente, '110');`) e passe o campo.", "The Future is created **inside build**: rotating, opening the keyboard or any setState rebuilds, creates a **new Future** and the FutureBuilder restarts the request. Create it in **initState** (`_horarios = buscarHorarios(cliente, '110');`) and pass the field."),
      [L("Quantas vezes o build roda na vida de uma tela?", "How many times does build run in a screen's life?"), L("Procure onde buscarHorarios é chamado.", "Find where buscarHorarios is called.")],
-     porques={7: L("Essa linha trata o carregamento (de um jeito incompleto), mas não cria requisições.", "This line handles loading (incompletely), but creates no requests.")}),
+     porques={7: L("Essa linha trata o carregamento (de um jeito incompleto: um erro também deixa hasData falso para sempre), mas não cria requisições.", "This line handles loading (incompletely: an error also leaves hasData false forever), but creates no requests.")}),
    lab(L("Deixe a tela dos horários honesta nos quatro casos: resposta ok, rede lenta, servidor fora e dia sem ônibus.", "Make the bus times screen honest in all four cases: ok answer, slow network, server down and a day with no buses."),
      "rede", ["carregando", "erro", "limite", "vazio"], {"carregando": False, "erro": "ignora", "limite": "sem", "vazio": False},
      ["trata_carregando", "trata_erro", "trata_lenta", "trata_vazio"], {"carregando": True, "erro": "amigavel", "limite": "dez", "vazio": True},
      L("Quatro estados, quatro respostas: **indicador** enquanto espera, **timeout de 10 s** para a rede lenta virar erro, **mensagem clara com Tentar de novo** no erro e **estado vazio** que explica o feriado. A exceção crua assusta e não diz o que fazer.", "Four states, four answers: an **indicator** while waiting, a **10 s timeout** so a slow network becomes an error, a **clear message with Try again** on error and an **empty state** explaining the holiday. The raw exception scares and doesn't say what to do."),
      [L("Olhe as quatro prévias lado a lado; cada uma pede um ajuste.", "Look at the four previews side by side; each asks for a setting."), L("Sem timeout, a rede lenta nunca vira erro.", "Without a timeout, a slow network never becomes an error.")]),
-   ordenar(L("Ponha em ordem o caminho do dado, da tela até a lista de horários.", "Put the data's path in order, from the screen to the list of times."),
-     [L("initState cria o Future e guarda num campo", "initState creates the Future and keeps it in a field"),
-      L("Uri.https monta a URL com o parâmetro dia=hoje escapado", "Uri.https builds the URL with the dia=hoje parameter escaped"),
-      L("http.get envia a requisição e espera a Response", "http.get sends the request and awaits the Response"),
-      L("O statusCode é conferido antes de ler o corpo", "The statusCode is checked before reading the body"),
-      L("jsonDecode e fromJson transformam o corpo em List<Horario>", "jsonDecode and fromJson turn the body into List<Horario>"),
-      L("O FutureBuilder recebe os dados e desenha a lista", "The FutureBuilder receives the data and draws the list")],
-     L("Criar uma vez, montar, enviar, **conferir o status**, converter com tipos e só então desenhar. Pular a conferência do status é o erro mais comum.", "Create once, build, send, **check the status**, convert with types and only then draw. Skipping the status check is the most common mistake."),
-     [L("O que precisa acontecer antes de qualquer requisição?", "What has to happen before any request?"), L("Status antes de JSON; JSON antes da tela.", "Status before JSON; JSON before the screen.")])],
+   escolha(L("A API da prefeitura tem 40 modelos, todos com nomes em snake_case (`saida_em`, `numero_linha`). O Pipo escreve cada fromJson à mão e já errou três chaves. O que faz sentido?", "The council API has 40 models, all with snake_case names (`saida_em`, `numero_linha`). Pipo writes every fromJson by hand and has already got three keys wrong. What makes sense?"),
+     [(L("json_serializable com build_runner e `fieldRename: FieldRename.snake` na anotação", "json_serializable with build_runner and `fieldRename: FieldRename.snake` on the annotation"), True, L("Isso: o gerador escreve fromJson e toJson a partir da classe e converte os nomes.", "Right: the generator writes fromJson and toJson from the class and converts the names.")),
+      (L("Trocar as classes por Map<String, dynamic> em todo o app", "Replace the classes with Map<String, dynamic> throughout the app"), False, L("Isso tira os tipos e espalha o erro de chave pelo app inteiro.", "That removes the types and spreads key mistakes across the whole app.")),
+      (L("Usar dart:mirrors para ler os campos em tempo de execução", "Use dart:mirrors to read the fields at run time"), False, L("dart:mirrors não está disponível no Flutter.", "dart:mirrors isn't available in Flutter."))],
+     L("Com muitos modelos, **geração de código** evita erro de digitação: `@JsonSerializable(fieldRename: FieldRename.snake)` e `dart run build_runner build` geram o `_$HorarioFromJson`. O **freezed** vai além: classes imutáveis com `copyWith`, `==` e uniões seladas. Para um ou dois modelos, o fromJson à mão com padrões continua ótimo.", "With many models, **code generation** avoids typos: `@JsonSerializable(fieldRename: FieldRename.snake)` and `dart run build_runner build` generate `_$HorarioFromJson`. **freezed** goes further: immutable classes with `copyWith`, `==` and sealed unions. For one or two models, a hand-written fromJson with patterns is still great."),
+     [L("Flutter não tem reflexão em tempo de execução.", "Flutter has no run-time reflection."), L("Quem escreve o código repetitivo por você?", "Who writes the repetitive code for you?")])],
   escolha(L("Caso novo: a farmácia busca o estoque com `http.get(Uri.parse('https://api.kora.app/estoque?busca=' + termo))`. A Dona Lurdes busca \"pomada & curativo\". O que acontece?", "New case: the pharmacy fetches stock with `http.get(Uri.parse('https://api.kora.app/estoque?busca=' + termo))`. Dona Lurdes searches \"ointment & plaster\". What happens?"),
      [(L("O & corta a busca em dois e o servidor recebe só \"pomada \"", "The & splits the search and the server only gets \"ointment \""), True, L("Isso: & separa parâmetros na query string; concatenar não escapa.", "Right: & separates parameters in the query string; concatenation doesn't escape.")),
       (L("Uri.parse escapa o & sozinho e o servidor recebe o termo completo", "Uri.parse escapes the & by itself and the server gets the full term"), False, L("Uri.parse lê o texto como já é: o & vira separador.", "Uri.parse reads the text as it is: the & becomes a separator.")),
       (L("O http.get lança FormatException por causa do espaço no endereço", "http.get throws a FormatException because of the space in the address"), False, L("O espaço é tolerado; o problema silencioso é o &.", "The space is tolerated; the silent problem is the &."))],
      L("Concatenar texto em URL é bug à espera: **&**, **#** e **?** mudam o sentido. `Uri.https('api.kora.app', '/estoque', {'busca': termo})` escapa cada valor (& vira %26) e o servidor recebe o termo inteiro.", "Concatenating text into a URL is a bug waiting to happen: **&**, **#** and **?** change the meaning. `Uri.https('api.kora.app', '/estoque', {'busca': termo})` escapes each value (& becomes %26) and the server gets the whole term."),
      [L("Que papel o & tem numa query string?", "What role does & play in a query string?"), L("Concatenação não escapa nada.", "Concatenation escapes nothing.")]),
-  L("Rede tem **quatro estados**: confira o **status**, converta com **tipos**, crie o **Future uma vez** e mostre carregando, erro, vazio e dados.", "The network has **four states**: check the **status**, convert with **types**, create the **Future once** and show loading, error, empty and data."),
-  [escolha(L("Onde criar o Future de um FutureBuilder?", "Where should a FutureBuilder's Future be created?"),
-     [(L("No initState, guardado num campo", "In initState, kept in a field"), True, L("Isso: uma vez só.", "Right: once only.")),
-      (L("Direto no parâmetro future do build", "Directly in build's future parameter"), False, L("Cada build cria outra requisição.", "Each build creates another request.")),
-      (L("Dentro do builder do FutureBuilder", "Inside the FutureBuilder's builder"), False, L("O builder roda a cada mudança de estado.", "The builder runs on every state change."))],
-     L("Uma vez, no initState.", "Once, in initState."), [L("Quantas vezes o build roda?", "How many times does build run?"), L("initState roda uma vez.", "initState runs once.")]),
-   escolha(L("O pacote http lança exceção quando a resposta é 404?", "Does the http package throw when the response is 404?"),
-     [(L("Não: chega como Response", "No: it arrives as a Response"), True, L("Isso: confira o statusCode.", "Right: check statusCode.")),
-      (L("Sim: lança uma ClientException", "Yes: it throws a ClientException"), False, L("ClientException é falha de conexão, não status.", "ClientException is a connection failure, not a status.")),
-      (L("Só no Android", "Only on Android"), False, L("O comportamento é o mesmo nas plataformas.", "The behaviour is the same on all platforms."))],
-     L("Status não lança.", "Status doesn't throw."), [L("Houve resposta?", "Was there a response?"), L("Você confere o número.", "You check the number.")])],
-  resumo=L("A tela do ônibus gira para sempre, fica branca no erro e chama a API a cada giro do celular.", "The bus screen spins forever, goes white on error and calls the API on every rotation.")))
+  L("Rede tem barreiras e estados: confira o **status** com uma exceção **sua**, valide a **forma** com padrões, siga o **cursor** até o fim com limite, crie o **Future uma vez** e mostre carregando, erro, vazio e dados.", "The network has barriers and states: check the **status** with **your own** exception, validate the **shape** with patterns, follow the **cursor** to the end with a limit, create the **Future once** and show loading, error, empty and data."),
+  [escolha(L("No ponto de ônibus, o celular está sem rede nenhuma. O Pipo esperava ver ApiException no log, mas viu outra coisa. O quê?", "At the bus stop, the phone has no network at all. Pipo expected to see ApiException in the log, but saw something else. What?"),
+     [(L("Um ClientException lançado pelo http, porque nem houve resposta", "A ClientException thrown by http, because there was no response at all"), True, L("Isso: sem resposta não há status; o http lança e o seu if nem roda.", "Right: with no response there's no status; http throws and your if never runs.")),
+      (L("ApiException(0), porque o status de quem está sem rede nenhuma é zero", "ApiException(0), because the status of someone with no network at all is zero"), False, L("Não existe status sem resposta; o código nem chega ao if.", "There's no status without a response; the code never reaches the if.")),
+      (L("Um SocketException do dart:io, igual no celular e na web", "A SocketException from dart:io, the same on phone and web"), False, L("SocketException não existe na web; o http embrulha a falha em ClientException.", "SocketException doesn't exist on the web; http wraps the failure in ClientException."))],
+     L("Duas famílias de falha: **sem resposta** (o http lança `ClientException`) e **resposta de erro** (status que o seu código transforma em `ApiException`). Trate as duas.", "Two families of failure: **no response** (http throws `ClientException`) and **error response** (a status your code turns into `ApiException`). Handle both."),
+     [L("Houve resposta?", "Was there a response?"), L("Qual exceção o pacote http usa para falha de conexão?", "Which exception does the http package use for connection failures?")])],
+  resumo=L("A tela do ônibus gira para sempre, fica branca no erro e chama a API a cada giro; a farmácia mostra só a primeira página.", "The bus screen spins forever, goes white on error and calls the API on every rotation; the pharmacy shows only the first page.")))
 
-COD_RETRY = """Future<T> comRetentativas<T>(Future<T> Function() pedido) async {
-  final sorte = Random();
+COD_RETRY_BUG = """Future<http.Response> comRetentativas(Future<http.Response> Function() pedido) async {
   for (var tentativa = 0; ; tentativa++) {
     try {
       return await pedido().timeout(const Duration(seconds: 10));
@@ -442,15 +918,13 @@ COD_RETRY = """Future<T> comRetentativas<T>(Future<T> Function() pedido) async {
     } on SocketException {
       if (tentativa == 3) rethrow;
     }
-    final base = 1000 * pow(2, tentativa); // 1 s, 2 s, 4 s
-    final espera = base + sorte.nextInt(500);
-    await Future.delayed(Duration(milliseconds: espera.toInt()));
+    await Future.delayed(Duration(seconds: 1 << tentativa));
   }
 }"""
 
 COD_PEDIDO = """Future<void> pagarEncomenda(Encomenda e) async {
   final chave = e.chaveIdempotencia; // UUID criado quando a encomenda nasceu
-  await comRetentativas(() => http.post(
+  await comRetentativas(() => cliente.post(
     Uri.https('api.kora.app', '/pagamentos'),
     headers: {
       'Content-Type': 'application/json',
@@ -460,71 +934,449 @@ COD_PEDIDO = """Future<void> pagarEncomenda(Encomenda e) async {
   ));
 }"""
 
+REPETIR_INI = """sealed class Resultado {}
+
+class Resposta extends Resultado {     // o servidor respondeu, com algum status
+  final int status;
+  Resposta(this.status);
+}
+
+class SemResposta extends Resultado {  // ClientException ou timeout: não se sabe se o servidor recebeu
+  final String motivo;                 // 'conexao' ou 'timeout'
+  SemResposta(this.motivo);
+}
+
+// Decide se o app tenta de novo SOZINHO.
+// Seguro repetir: GET, HEAD, PUT, DELETE, ou qualquer método com chave de idempotência.
+// Vale a pena repetir: sem resposta, 408, 429, 500, 502, 503 e 504.
+bool deveRepetir(String metodo, Resultado r, {bool temChave = false}) {
+  return r is SemResposta;
+}
+"""
+REPETIR_SOL = REPETIR_INI.replace("""bool deveRepetir(String metodo, Resultado r, {bool temChave = false}) {
+  return r is SemResposta;
+}""", """bool deveRepetir(String metodo, Resultado r, {bool temChave = false}) {
+  final seguro = temChave || const {'GET', 'HEAD', 'PUT', 'DELETE'}.contains(metodo);
+  final temporario = switch (r) {
+    SemResposta() => true,
+    Resposta(status: 408 || 429 || 500 || 502 || 503 || 504) => true,
+    Resposta() => false,
+  };
+  return seguro && temporario;
+}""")
+
+ATRASO_INI = """import 'dart:math';
+
+// Quanto esperar antes de tentar de novo (tentativa 0 = depois da primeira falha).
+// base = 500 ms × 2^tentativa, sem passar de 8000 ms.
+// Jitter: metade da base fixa + metade sorteada (sorteio vem de Random().nextDouble(), de 0 a 1).
+// Se o servidor mandou Retry-After, espere pelo menos isso.
+Duration atraso(int tentativa, double sorteio, {Duration? retryAfter}) {
+  return Duration(milliseconds: 1000 * pow(2, tentativa).toInt());
+}
+"""
+ATRASO_SOL = """import 'dart:math';
+
+const _inicio = 500;
+const _teto = 8000;
+
+Duration atraso(int tentativa, double sorteio, {Duration? retryAfter}) {
+  final expoente = min(tentativa, 10);          // 500 × 2^62 estoura o int
+  final base = min(_teto, _inicio * (1 << expoente));
+  final metade = base ~/ 2;
+  final calculado = Duration(milliseconds: metade + (sorteio * metade).floor());
+  if (retryAfter != null && retryAfter > calculado) return retryAfter;
+  return calculado;
+}
+"""
+
 M.append(missao("m09b", 9, L("Quando a rede falha de verdade", "When the network really fails"), "koala",
-  L("Sexta à noite, véspera de feriado. O app da padaria recebe 300 encomendas de pão de queijo e a rede da vila oscila. A Dona Lurdes recebe duas reclamações: uma cliente foi cobrada duas vezes e outro viu o cardápio carregando por um minuto antes de o app desistir. E o celular velho da vila trava 2 segundos ao abrir o histórico de 5.000 pedidos. A Koala quer que você explique cada escolha, porque esta é a entrega do ato.",
-    "Friday night, eve of a holiday. The bakery app receives 300 orders for cheese bread and the village network wobbles. Dona Lurdes gets two complaints: one customer was charged twice and another saw the menu loading for a minute before the app gave up. And the village's old phone freezes for 2 seconds opening the 5,000-order history. Koala wants you to explain each choice, because this is the act's deliverable."),
-  L("Rede de verdade falha de jeitos diferentes, e cada um tem remédio. **Timeout** transforma espera infinita em erro tratável. **Retentativa com backoff exponencial** (1 s, 2 s, 4 s...) dá tempo para a rede voltar sem martelar o servidor, e o **jitter** (um atraso aleatório) evita que 300 celulares tentem no mesmo instante. Só se repete o que é **seguro repetir**: um GET é idempotente; um **POST de pagamento** só fica seguro com uma **chave de idempotência** criada uma vez por operação, que o servidor usa para reconhecer a repetição. **Cache** com a hora deixa mostrar \"cardápio de 5 min atrás\" com honestidade. Trabalho pesado de CPU, como decodificar um JSON enorme, vai para outro isolate com **Isolate.run** ou **compute**, para a tela não congelar. E segredo de API **não mora no app**: tudo que está no pacote pode ser extraído; use **HTTPS** e deixe a chave no servidor.",
-    "A real network fails in different ways, and each has a remedy. A **timeout** turns endless waiting into a handleable error. **Retry with exponential backoff** (1 s, 2 s, 4 s...) gives the network time to recover without hammering the server, and **jitter** (a random delay) stops 300 phones retrying at the same instant. Only retry what is **safe to repeat**: a GET is idempotent; a **payment POST** is only safe with an **idempotency key** created once per operation, which the server uses to recognise the repeat. A **cache** with a timestamp lets you honestly show \"menu from 5 min ago\". Heavy CPU work, such as decoding a huge JSON, goes to another isolate with **Isolate.run** or **compute**, so the screen doesn't freeze. And an API secret **doesn't live in the app**: anything in the package can be extracted; use **HTTPS** and keep the key on the server."),
+  L("Sexta à noite, véspera de feriado. O app da padaria recebe 300 encomendas de pão de queijo e a rede da vila oscila. A Dona Lurdes recebe três reclamações: uma cliente foi cobrada duas vezes; outro viu o cardápio carregando por um minuto antes de o app desistir; e, quando o servidor respondeu 503 por dois minutos, o app nem tentou de novo e mostrou \"pedido feito\" para quem não tinha pedido nada. A Koala quer cada escolha explicada: rede ruim não é exceção, é o normal da vila.",
+    "Friday night, eve of a holiday. The bakery app receives 300 orders for cheese bread and the village network wobbles. Dona Lurdes gets three complaints: one customer was charged twice; another saw the menu loading for a minute before the app gave up; and, when the server answered 503 for two minutes, the app didn't even retry and showed \"order placed\" to people who had ordered nothing. Koala wants every choice explained: a bad network isn't the exception, it's normal in the village."),
+  L("Rede de verdade falha de jeitos diferentes. **Sem resposta** (o http lança `ClientException`; na web não existe `SocketException`, que é do `dart:io`) e **timeout** são incerteza: o servidor pode ter recebido. **Resposta de erro** chega como Response: 503 só é repetido se o seu código olhar o status. Repita só o que é **temporário** (sem resposta, 408, 429, 5xx de sobrecarga) e **seguro** (GET, PUT, DELETE, ou POST com **chave de idempotência**, criada uma vez por operação). Espere com **backoff exponencial**, com **teto** e **jitter**, e respeite o **Retry-After**. Lembre que `.timeout()` **para de esperar, mas não cancela** a requisição (cancelar de verdade: `AbortableRequest` no http, `CancelToken` no dio). O **connectivity_plus** diz o tipo de rede, não se há internet. Login com conta externa usa **OAuth 2.0 com PKCE** no navegador do sistema, sem segredo no app; o token de acesso vence e é renovado com o **refresh token** quando chega um **401**. E trabalho pesado de CPU vai para **Isolate.run**.",
+    "A real network fails in different ways. **No response** (http throws `ClientException`; on the web there's no `SocketException`, which is from `dart:io`) and a **timeout** are uncertainty: the server may have received it. An **error response** arrives as a Response: a 503 is only retried if your code looks at the status. Retry only what is **temporary** (no response, 408, 429, overload 5xx) and **safe** (GET, PUT, DELETE, or a POST with an **idempotency key**, created once per operation). Wait with **exponential backoff**, with a **cap** and **jitter**, and respect **Retry-After**. Remember that `.timeout()` **stops waiting but doesn't cancel** the request (to really cancel: `AbortableRequest` in http, `CancelToken` in dio). **connectivity_plus** tells you the network type, not whether there's internet. Logging in with an external account uses **OAuth 2.0 with PKCE** in the system browser, with no secret in the app; the access token expires and is renewed with the **refresh token** when a **401** arrives. And heavy CPU work goes to **Isolate.run**."),
   [termo(L("Idempotente", "Idempotent"), L("Operação que, repetida, tem o mesmo efeito de uma vez só.", "An operation that, repeated, has the same effect as doing it once.")),
-   termo(L("Backoff exponencial com jitter", "Exponential backoff with jitter"), L("Esperas que dobram a cada tentativa, somadas a um pouco de acaso.", "Waits that double on each attempt, plus a little randomness.")),
-   termo(L("Isolate", "Isolate"), L("Linha de execução do Dart com memória própria; trabalho pesado nela não trava a tela.", "A Dart thread of execution with its own memory; heavy work there doesn't freeze the screen."))],
-  [numero(L("Pelo código, a primeira tentativa estoura o timeout e as outras também, até desistir. Sem contar o jitter, quantos segundos de espera entre tentativas (só os Future.delayed) a pessoa acumula antes do erro final?", "Per the code, the first attempt times out and so do the rest, until it gives up. Not counting jitter, how many seconds of waiting between attempts (only the Future.delayed calls) does the person accumulate before the final error?"),
-     7, L("As tentativas são 0, 1, 2 e 3. Depois das tentativas 0, 1 e 2 há esperas de **1 + 2 + 4 = 7 s**; na tentativa 3 o rethrow sai antes de esperar. Somando os 4 timeouts de 10 s, são 47 s no total: por isso o número de tentativas é pequeno.", "Attempts are 0, 1, 2 and 3. After attempts 0, 1 and 2 there are waits of **1 + 2 + 4 = 7 s**; on attempt 3 the rethrow leaves before waiting. Adding the four 10 s timeouts, it's 47 s in total: that's why the number of attempts is small."),
-     [L("Na tentativa 3, o código espera antes de desistir?", "On attempt 3, does the code wait before giving up?"), L("2 elevado a 0, 1 e 2.", "2 to the power of 0, 1 and 2.")], unidade="s", tolerancia=0.1,
-     contexto=codigo(COD_RETRY, L("Retentativas", "Retries"), "rede.dart"),
-     dica_erro=L("O rethrow da tentativa 3 sai antes do Future.delayed. Some só as esperas depois das tentativas 0, 1 e 2.", "The rethrow on attempt 3 leaves before Future.delayed. Add only the waits after attempts 0, 1 and 2.")),
-   escolha(L("Por que somar `sorte.nextInt(500)` à espera?", "Why add `sorte.nextInt(500)` to the wait?"),
-     [(L("Para os 300 celulares que falharam juntos não tentarem de novo no mesmo milissegundo", "So the 300 phones that failed together don't retry in the same millisecond"), True, L("Isso: o jitter espalha as tentativas e alivia o servidor que acabou de voltar.", "Right: jitter spreads the retries and eases the server that has just come back.")),
-      (L("Para o tempo total parecer mais natural para quem está olhando a tela de carregamento", "So the total time feels more natural to whoever is watching the loading screen"), False, L("Meio segundo não muda a percepção; o motivo é o servidor.", "Half a second doesn't change perception; the reason is the server.")),
-      (L("Para driblar o limite de requisições que o servidor aplica por endereço de IP do aparelho", "To dodge the request limit the server applies per device IP address"), False, L("Jitter não engana limite; ele evita a avalanche sincronizada.", "Jitter doesn't trick limits; it avoids the synchronised avalanche."))],
-     L("Sem jitter, todos que falharam no mesmo instante voltam no mesmo instante (a \"manada\"), derrubando o servidor de novo. Um pouco de **acaso** espalha a carga.", "Without jitter, everyone who failed at the same instant comes back at the same instant (the \"thundering herd\"), knocking the server over again. A little **randomness** spreads the load."),
-     [L("Pense no servidor, não em uma pessoa só.", "Think about the server, not one person."), L("300 aparelhos com a mesma conta de espera.", "300 devices with the same wait calculation.")],
-     contexto=codigo(COD_RETRY, L("Retentativas", "Retries"), "rede.dart")),
+   termo(L("Backoff com jitter", "Backoff with jitter"), L("Esperas que dobram a cada tentativa, até um teto, com uma parte sorteada.", "Waits that double on each attempt, up to a cap, with a random part.")),
+   termo(L("PKCE", "PKCE"), L("Extensão do OAuth: o app prova, com um segredo de uso único que ele mesmo gerou, que foi ele quem pediu o código de login.", "An OAuth extension: the app proves, with a one-time secret it generated itself, that it was the one that asked for the login code."))],
+  [linha(L("O servidor respondeu 503 por dois minutos e o app não tentou de novo nenhuma vez: tratou o 503 como sucesso. Qual linha explica isso?", "The server answered 503 for two minutes and the app didn't retry once: it treated the 503 as success. Which line explains it?"),
+     COD_RETRY_BUG, 4,
+     L("A linha 4 **devolve qualquer Response**, inclusive 503: retentativa só acontece quando há **exceção**, e status de erro não é exceção. Olhe o status antes de devolver (`if (deveRepetir(...))`). De quebra, a linha 7 só compila no celular: na web, `SocketException` não existe; o http lança `ClientException` nos dois.", "Line 4 **returns any Response**, including 503: retries only happen on an **exception**, and an error status isn't one. Check the status before returning (`if (deveRepetir(...))`). Also, line 7 only compiles on mobile: on the web, `SocketException` doesn't exist; http throws `ClientException` on both."),
+     [L("O que acontece com uma Response 503 dentro do try?", "What happens to a 503 Response inside the try?"), L("Procure o return.", "Find the return.")],
+     porques={7: L("É um problema (não existe na web; use ClientException), mas não é por isso que o 503 passou.", "It is a problem (it doesn't exist on the web; use ClientException), but it isn't why the 503 got through."),
+              10: L("Falta jitter e teto, mas o laço nem chega aqui com um 503.", "Jitter and a cap are missing, but with a 503 the loop never gets here.")}),
+   dart(L("Escreva `deveRepetir`, a regra que decide se o app tenta de novo sozinho. Use o `switch` com padrões no `Resultado` selado: só repete o que é **temporário** e **seguro** (as listas estão no comentário).",
+          "Write `deveRepetir`, the rule that decides whether the app retries on its own. Use a `switch` with patterns on the sealed `Resultado`: only retry what is **temporary** and **safe** (the lists are in the comment)."),
+     REPETIR_INI,
+     [teste(L("GET sem resposta", "GET with no response"), "deveRepetir('GET', SemResposta('timeout'))", "true"),
+      teste(L("POST sem chave, sem resposta", "POST without a key, no response"), "deveRepetir('POST', SemResposta('timeout'))", "false"),
+      teste(L("POST com chave, sem resposta", "POST with a key, no response"), "deveRepetir('POST', SemResposta('conexao'), temChave: true)", "true"),
+      teste(L("GET com 503", "GET with 503"), "deveRepetir('GET', Resposta(503))", "true"),
+      teste(L("PUT com 429", "PUT with 429"), "deveRepetir('PUT', Resposta(429))", "true"),
+      teste(L("GET com 404", "GET with 404"), "deveRepetir('GET', Resposta(404))", "false"),
+      teste(L("POST com chave e 422", "POST with a key and 422"), "deveRepetir('POST', Resposta(422), temChave: true)", "false"),
+      teste(L("GET com 401", "GET with 401"), "deveRepetir('GET', Resposta(401))", "false"),
+      teste(L("GET com 200", "GET with 200"), "deveRepetir('GET', Resposta(200))", "false")],
+     REPETIR_SOL,
+     L("Duas perguntas independentes: **vale a pena?** (o problema pode passar sozinho: sem resposta, 408, 429, 500, 502, 503, 504) e **é seguro?** (repetir não soma efeito: GET, HEAD, PUT, DELETE ou chave de idempotência). Só repete com **as duas**. 404 e 422 não mudam tentando de novo; **401** pede outra coisa, renovar o token, como você fará na próxima missão. O `switch` sobre a classe **selada** obriga a tratar `SemResposta` e `Resposta`: se alguém criar um terceiro tipo, o compilador avisa.", "Two independent questions: **is it worth it?** (the problem may clear by itself: no response, 408, 429, 500, 502, 503, 504) and **is it safe?** (repeating doesn't add an effect: GET, HEAD, PUT, DELETE or an idempotency key). Only retry with **both**. 404 and 422 won't change by trying again; **401** calls for something else, renewing the token, as you'll do in the next mission. The `switch` over the **sealed** class forces you to handle `SemResposta` and `Resposta`: if someone adds a third type, the compiler warns."),
+     [L("Calcule `seguro` com `temChave || const {'GET', 'HEAD', 'PUT', 'DELETE'}.contains(metodo)`.", "Compute `seguro` with `temChave || const {'GET', 'HEAD', 'PUT', 'DELETE'}.contains(metodo)`."), L("`final temporario = switch (r) { SemResposta() => true, Resposta(status: 408 || 429 || 500 || 502 || 503 || 504) => true, Resposta() => false };`", "`final temporario = switch (r) { SemResposta() => true, Resposta(status: 408 || 429 || 500 || 502 || 503 || 504) => true, Resposta() => false };`")]),
+   dart(L("Agora o tempo de espera. Escreva `atraso` com backoff exponencial (500 ms dobrando), teto de 8 s, jitter de meia base e respeito ao Retry-After. Cuidado com a tentativa 62: 500 × 2^62 não cabe num int.",
+          "Now the waiting time. Write `atraso` with exponential backoff (500 ms doubling), an 8 s cap, half-base jitter and respect for Retry-After. Watch out for attempt 62: 500 × 2^62 doesn't fit in an int."),
+     ATRASO_INI,
+     [teste(L("primeira espera, sorteio 0", "first wait, draw 0"), "atraso(0, 0)", "0:00:00.250000"),
+      teste(L("primeira espera, sorteio quase 1", "first wait, draw almost 1"), "atraso(0, 0.999)", "0:00:00.499000"),
+      teste(L("quarta espera, sorteio no meio", "fourth wait, draw in the middle"), "atraso(3, 0.5)", "0:00:03.000000"),
+      teste(L("chegou ao teto", "reached the cap"), "atraso(4, 0.5)", "0:00:06.000000"),
+      teste(L("tentativa 62 não estoura", "attempt 62 doesn't overflow"), "atraso(62, 0)", "0:00:04.000000"),
+      teste(L("Retry-After maior manda", "a longer Retry-After rules"), "atraso(1, 0, retryAfter: const Duration(seconds: 30))", "0:00:30.000000"),
+      teste(L("Retry-After menor não encurta", "a shorter Retry-After doesn't shorten"), "atraso(5, 0.9, retryAfter: const Duration(seconds: 1))", "0:00:07.600000")],
+     ATRASO_SOL,
+     L("Dobrar a espera dá tempo para a rede voltar; o **teto** impede esperas absurdas; o **jitter** espalha os 300 celulares que falharam juntos, para não voltarem todos no mesmo milissegundo e derrubarem de novo o servidor que acabou de levantar. O **Retry-After** é o servidor dizendo quanto aguentar: obedeça, mas sem encurtar a sua conta. E limitar o expoente **antes** de multiplicar evita o estouro silencioso de inteiro, que transformaria a espera num número negativo.", "Doubling the wait gives the network time to recover; the **cap** prevents absurd waits; **jitter** spreads out the 300 phones that failed together, so they don't all come back in the same millisecond and knock over the server that just got back up. **Retry-After** is the server saying how long to hold off: obey it, but without shortening your own figure. And limiting the exponent **before** multiplying avoids silent integer overflow, which would turn the wait into a negative number."),
+     [L("`final base = min(8000, 500 * (1 << min(tentativa, 10)));` e `final metade = base ~/ 2;`.", "`final base = min(8000, 500 * (1 << min(tentativa, 10)));` and `final metade = base ~/ 2;`."), L("Espera = `metade + (sorteio * metade).floor()` ms; se `retryAfter` for maior, devolva ele.", "Wait = `metade + (sorteio * metade).floor()` ms; if `retryAfter` is longer, return it.")]),
    escolha(L("A cliente foi cobrada duas vezes: o POST de pagamento chegou ao servidor, a resposta se perdeu no caminho e a retentativa enviou de novo. O que o código novo faz para impedir isso?", "The customer was charged twice: the payment POST reached the server, the answer got lost on the way and the retry sent it again. What does the new code do to prevent that?"),
-     [(L("Gera um UUID novo a cada tentativa, para o servidor não confundir pedidos", "Generates a new UUID on every try, so the server never mixes up requests"), False, L("Chave nova a cada tentativa é o oposto: o servidor veria pedidos diferentes.", "A new key per attempt is the opposite: the server would see different requests.")),
-      (L("Manda a mesma Idempotency-Key em toda tentativa, e o servidor reconhece", "Sends the same Idempotency-Key on every try, and the server recognises it"), True, L("Isso: a chave nasce com a encomenda e identifica a operação, não a tentativa.", "Right: the key is born with the order and identifies the operation, not the attempt.")),
-      (L("Desliga as retentativas para POST e mostra erro sempre que a resposta não chega", "Turns off retries for POST and shows an error whenever the answer doesn't arrive"), False, L("Seguro, mas a cliente nem saberia se pagou ou não.", "Safe, but the customer wouldn't even know whether she paid."))],
-     L("A **chave de idempotência** é criada **uma vez por operação** (quando a encomenda nasce) e vai em **todas** as tentativas. O servidor guarda a chave com o resultado: se ela aparecer de novo, devolve a mesma resposta sem cobrar outra vez. Assim, repetir vira seguro.", "The **idempotency key** is created **once per operation** (when the order is born) and goes in **every** attempt. The server stores the key with the result: if it shows up again, it returns the same answer without charging again. So retrying becomes safe."),
+     [(L("Gera um UUID novo a cada tentativa, para o servidor nunca confundir pedidos", "Generates a new UUID on every try, so the server never mixes up requests"), False, L("Chave nova a cada tentativa é o oposto: o servidor veria pedidos diferentes.", "A new key per attempt is the opposite: the server would see different requests.")),
+      (L("Manda a mesma Idempotency-Key em toda tentativa", "Sends the same Idempotency-Key on every try"), True, L("Isso: a chave nasce com a encomenda e identifica a operação, não a tentativa; o servidor reconhece a repetição.", "Right: the key is born with the order and identifies the operation, not the attempt; the server recognises the repeat.")),
+      (L("Desliga as retentativas para POST e mostra erro quando a resposta não chega", "Turns off retries for POST and shows an error when the answer doesn't arrive"), False, L("Seguro, mas a cliente nem saberia se pagou ou não.", "Safe, but the customer wouldn't even know whether she paid."))],
+     L("A **chave de idempotência** é criada **uma vez por operação** (quando a encomenda nasce, e guardada com ela no banco) e vai em **todas** as tentativas. O servidor guarda a chave com o resultado: se ela aparecer de novo, devolve a mesma resposta sem cobrar outra vez. Assim, repetir vira seguro.", "The **idempotency key** is created **once per operation** (when the order is born, and stored with it in the database) and goes in **every** attempt. The server stores the key with the result: if it shows up again, it returns the same answer without charging again. So retrying becomes safe."),
      [L("A chave identifica a tentativa ou a encomenda?", "Does the key identify the attempt or the order?"), L("Veja onde a chave é criada no código.", "See where the key is created in the code.")],
      contexto=codigo(COD_PEDIDO, L("Pagando a encomenda", "Paying for the order"), "pagamento.dart")),
-   classificar(L("Quais operações podem ser repetidas automaticamente sem cuidado extra?", "Which operations can be retried automatically with no extra care?"),
-     [("pode", L("Pode repetir", "Can retry")), ("chave", L("Só com chave de idempotência", "Only with an idempotency key"))],
-     [(L("GET dos horários do ônibus", "GET of the bus times"), "pode"),
-      (L("POST que cobra a encomenda no cartão", "POST charging the order to the card"), "chave"),
-      (L("PUT que define a quantidade do item 42 como 3", "PUT setting item 42's quantity to 3"), "pode"),
-      (L("POST que cria um pedido novo", "POST creating a new order"), "chave"),
-      (L("DELETE do item 42 da lista", "DELETE of item 42 from the list"), "pode")],
-     L("**GET**, **PUT** com valor absoluto e **DELETE** de um id dão o mesmo resultado repetidos: são idempotentes. **POST** que cria ou cobra soma efeito a cada repetição: só com **chave de idempotência**.", "**GET**, **PUT** with an absolute value and **DELETE** of an id give the same result when repeated: they are idempotent. A **POST** that creates or charges adds an effect each time: only with an **idempotency key**."),
-     [L("Repetir duas vezes muda o resultado final?", "Does repeating it twice change the final result?"), L("\"Definir como 3\" duas vezes ainda dá 3; \"criar\" duas vezes dá dois.", "\"Set to 3\" twice still gives 3; \"create\" twice gives two.")]),
+   escolha(L("O Pipo pôs `.timeout(Duration(seconds: 10))` no POST da encomenda. Aos 10 s o app mostra erro e a cliente toca em Tentar de novo. O que aconteceu com a primeira requisição?", "Pipo added `.timeout(Duration(seconds: 10))` to the order POST. At 10 s the app shows an error and the customer taps Try again. What happened to the first request?"),
+     [(L("Foi cancelada: o timeout fecha a conexão e o servidor nunca a recebe", "It was cancelled: the timeout closes the connection and the server never gets it"), False, L("O timeout só completa o Future com erro; a conexão segue.", "The timeout only completes the Future with an error; the connection carries on.")),
+      (L("Continua viva: o app parou de esperar, e o servidor pode gravá-la", "It's still alive: the app stopped waiting, and the server may save it"), True, L("Isso: por isso a segunda tentativa precisa da mesma chave.", "Right: that's why the second attempt needs the same key.")),
+      (L("O servidor descarta sozinho todo pedido que demora mais de 10 s", "The server discards on its own any request that takes over 10 s"), False, L("O servidor não sabe do seu timeout.", "The server doesn't know about your timeout."))],
+     L("`.timeout()` é sobre o **Future**, não sobre a rede: ele para de esperar e lança `TimeoutException`, mas a requisição continua e pode chegar. Para cancelar de verdade, use **AbortableRequest** (com `abortTrigger`) no http ou **CancelToken** no dio, por exemplo quando a pessoa sai da tela. Mesmo cancelada, ela pode já ter chegado: a **chave de idempotência** continua necessária.", "`.timeout()` is about the **Future**, not the network: it stops waiting and throws `TimeoutException`, but the request carries on and may arrive. To really cancel, use **AbortableRequest** (with `abortTrigger`) in http or **CancelToken** in dio, for example when the person leaves the screen. Even cancelled, it may already have arrived: the **idempotency key** is still needed."),
+     [L("O timeout mexe na conexão ou no Future?", "Does the timeout touch the connection or the Future?"), L("O servidor sabe que você desistiu?", "Does the server know you gave up?")]),
+   escolha(L("O app mostra \"Sem internet\" com base no connectivity_plus. No wifi da padaria, que pede login num portal, ele diz \"conectado\" e tudo falha; no 4G fraco do ponto, diz \"mobile\" e nada carrega. O que está errado?", "The app shows \"No internet\" based on connectivity_plus. On the bakery wifi, which asks for a portal login, it says \"connected\" and everything fails; on the weak 4G at the bus stop, it says \"mobile\" and nothing loads. What's wrong?"),
+     [(L("O pacote só informa o tipo de rede; quem diz se há internet é a requisição", "The package only reports the network type; the request tells you whether there's internet"), True, L("Isso: trate timeout e erro em cada chamada; use o pacote, no máximo, para tentar de novo quando a rede muda.", "Right: handle timeouts and errors on every call; use the package, at most, to retry when the network changes.")),
+      (L("Falta pedir a permissão de rede do Android para o pacote funcionar direito", "The Android network permission is missing for the package to work properly"), False, L("Com a permissão, ele continua dizendo só wifi ou mobile.", "With the permission, it still only says wifi or mobile.")),
+      (L("O pacote precisa de um ping no Google a cada segundo para ficar preciso", "The package needs to ping Google every second to be accurate"), False, L("Ping constante gasta bateria e dados, e o Google responder não garante a sua API.", "Constant pinging burns battery and data, and Google answering doesn't guarantee your API."))],
+     L("A própria documentação do **connectivity_plus** avisa: o estado da rede **não garante** que uma requisição vai funcionar. Wifi com portal, 4G sem dados, servidor fora: só a chamada sabe. Use o sinal de mudança de rede como gatilho para **tentar a fila de novo**, nunca como porteiro.", "**connectivity_plus**'s own documentation warns: the network state **doesn't guarantee** a request will work. Wifi with a portal, 4G with no data, a server that's down: only the call knows. Use the network-change signal as a trigger to **retry the queue**, never as a gatekeeper."),
+     [L("\"Conectado ao wifi\" quer dizer \"tem internet\"?", "Does \"connected to wifi\" mean \"has internet\"?"), L("Quem sabe se a API respondeu?", "Who knows whether the API answered?")]),
+   escolha(L("O app vai entrar com a conta da prefeitura (OAuth 2.0). O Pipo pôs o client_secret numa constante e abriu a página de login num WebView dentro do app. Qual é o desenho certo?", "The app will sign in with the council account (OAuth 2.0). Pipo put the client_secret in a constant and opened the login page in a WebView inside the app. What is the right design?"),
+     [(L("Manter o WebView, mas cifrar o client_secret dentro do pacote do app instalado", "Keep the WebView, but encrypt the client_secret inside the installed app package"), False, L("Cifrado no pacote, a chave de decifrar também está lá.", "Encrypted in the package, the decryption key is there too.")),
+      (L("Código de autorização com PKCE, no navegador do sistema, sem segredo no app", "Authorisation code with PKCE, in the system browser, with no secret in the app"), True, L("Isso: o app é cliente público; PKCE protege o código e o navegador protege a senha.", "Right: the app is a public client; PKCE protects the code and the browser protects the password.")),
+      (L("Pedir usuário e senha da prefeitura num formulário do próprio app", "Ask for the council username and password in the app's own form"), False, L("O app veria a senha de outro serviço; é o que o OAuth existe para evitar.", "The app would see another service's password; that's what OAuth exists to avoid."))],
+     L("App instalado não guarda segredo: é **cliente público**. O fluxo certo é **authorization code + PKCE** (o app gera um `code_verifier`, manda o hash `code_challenge` e só quem tem o verifier troca o código por tokens), aberto no **navegador do sistema** (AppAuth, `flutter_appauth`), como manda a RFC 8252: no WebView, o app poderia ler a senha digitada. O **refresh token** vai para o cofre; o **access token** vence logo e é renovado num 401.", "An installed app can't keep a secret: it's a **public client**. The right flow is **authorization code + PKCE** (the app generates a `code_verifier`, sends its hash `code_challenge`, and only whoever holds the verifier can swap the code for tokens), opened in the **system browser** (AppAuth, `flutter_appauth`), as RFC 8252 says: in a WebView, the app could read the typed password. The **refresh token** goes in the vault; the **access token** expires soon and is renewed on a 401."),
+     [L("Dá para esconder um segredo num app que qualquer um baixa?", "Can you hide a secret in an app anyone can download?"), L("Quem deve ver a senha da prefeitura: o app ou o navegador?", "Who should see the council password: the app or the browser?")]),
    escolha(L("O histórico de 5.000 pedidos chega num JSON de 4 MB e o celular velho trava 2 s ao decodificar. Qual mudança resolve sem mudar a API?", "The 5,000-order history arrives in a 4 MB JSON and the old phone freezes for 2 s while decoding. Which change fixes it without changing the API?"),
-     [(L("Trocar http.get por um await mais longo, para o decode esperar a tela terminar de desenhar", "Swap http.get for a longer await, so decoding waits for the screen to finish drawing"), False, L("await não muda de thread: o decode continua travando a mesma thread da tela.", "await doesn't change threads: decoding still blocks the screen's thread.")),
-      (L("Decodificar dentro de Isolate.run, devolvendo a lista pronta para a tela", "Decode inside Isolate.run, returning the ready list to the screen"), True, L("Isso: o trabalho pesado roda em outro isolate, e a tela segue a 60 quadros.", "Right: the heavy work runs on another isolate, and the screen keeps going at 60 frames.")),
+     [(L("Pôr o jsonDecode depois de um await, para esperar a tela terminar de desenhar", "Put the jsonDecode after an await, to wait for the screen to finish drawing"), False, L("await não muda de thread: o decode continua travando a mesma thread da tela.", "await doesn't change threads: decoding still blocks the screen's thread.")),
+      (L("Decodificar dentro de Isolate.run e devolver a lista pronta", "Decode inside Isolate.run and return the ready list"), True, L("Isso: o trabalho pesado roda em outro isolate, e a tela segue respondendo.", "Right: the heavy work runs on another isolate, and the screen keeps responding.")),
       (L("Envolver o jsonDecode num Future.microtask para ele rodar mais tarde", "Wrap jsonDecode in a Future.microtask so it runs later"), False, L("Microtask roda na mesma thread: só adia o travamento.", "A microtask runs on the same thread: it only postpones the freeze."))],
-     L("**async/await não cria paralelismo**: o Dart roda seu código num isolate, e um jsonDecode de 4 MB ocupa essa thread. **Isolate.run** (ou **compute**) leva o trabalho para outro isolate com memória própria; a tela continua respondendo. Melhor ainda, a longo prazo: paginar a API.", "**async/await doesn't create parallelism**: Dart runs your code on one isolate, and a 4 MB jsonDecode occupies that thread. **Isolate.run** (or **compute**) moves the work to another isolate with its own memory; the screen keeps responding. Even better, in the long run: paginate the API."),
-     [L("await muda o código de thread?", "Does await move code to another thread?"), L("Qual opção leva o trabalho para fora da thread da tela?", "Which option moves the work off the screen's thread?")]),
-   multipla(L("O Pipo quer acelerar o app. Quais ideias são seguras?", "Pipo wants to speed up the app. Which ideas are safe?"),
-     [(L("Guardar o cardápio em cache com a hora e mostrar \"atualizado há 5 min\" quando a rede falhar", "Cache the menu with a timestamp and show \"updated 5 min ago\" when the network fails"), True),
-      (L("Pôr a chave secreta da API de pagamento numa constante do app, para pular o servidor próprio", "Put the payment API's secret key in an app constant, to skip their own server"), False),
-      (L("Aceitar certificado HTTPS inválido em produção, para a rede da vila não dar erro", "Accept invalid HTTPS certificates in production, so the village network doesn't error"), False),
-      (L("Limitar retentativas a 3 e mostrar Tentar de novo depois", "Limit retries to 3 and show Try again afterwards"), True),
-      (L("Mostrar o cardápio do cache como se fosse de agora, sem avisar a hora", "Show the cached menu as if it were current, without stating the time"), False)],
-     L("Cache **honesto** (com a hora) e retentativas **limitadas** são seguros. Chave secreta no app pode ser extraída do pacote por qualquer um; aceitar certificado inválido abre a porta para interceptação; e dado velho apresentado como novo engana a pessoa (o preço pode ter mudado).", "An **honest** cache (with a timestamp) and **limited** retries are safe. A secret key in the app can be extracted from the package by anyone; accepting invalid certificates opens the door to interception; and old data presented as new misleads people (the price may have changed)."),
-     [L("O que alguém com o arquivo do app consegue ler?", "What can someone with the app file read?"), L("Rapidez não pode custar segurança nem honestidade.", "Speed can't cost security or honesty.")])],
-  escolha(L("Desafio: o posto de saúde envia a confirmação de vacina com um POST, sem chave, e o app tenta de novo até 5 vezes quando dá timeout. Qual explicação e qual correção você levaria à Koala?", "Challenge: the health post sends vaccine confirmations with a POST, no key, and the app retries up to 5 times on timeout. Which explanation and fix would you bring to Koala?"),
-     [(L("Timeout não é falha: pode ter gravado. Criar uma chave por confirmação e reenviá-la", "A timeout isn't failure: it may have saved. Create one key per confirmation and resend it"), True, L("Isso: a dúvida do timeout é exatamente o caso que a chave resolve.", "Right: the timeout's uncertainty is exactly the case the key solves.")),
+     L("**async/await não cria paralelismo**: um jsonDecode de 4 MB ocupa a thread da tela. **Isolate.run** (ou **compute**) leva o trabalho para outro isolate com memória própria. Na web não há isolates: lá o `compute` roda na mesma thread, e a saída é **paginar** a API, que também é a melhor solução a longo prazo.", "**async/await doesn't create parallelism**: a 4 MB jsonDecode occupies the screen's thread. **Isolate.run** (or **compute**) moves the work to another isolate with its own memory. The web has no isolates: there `compute` runs on the same thread, and the way out is to **paginate** the API, which is also the best long-term fix."),
+     [L("await muda o código de thread?", "Does await move code to another thread?"), L("Qual opção leva o trabalho para fora da thread da tela?", "Which option moves the work off the screen's thread?")])],
+  escolha(L("Caso novo: o posto de saúde envia a confirmação de vacina com um POST, sem chave, e o app tenta de novo até 5 vezes quando dá timeout. Qual explicação e qual correção você levaria à Koala?", "New case: the health post sends vaccine confirmations with a POST, no key, and the app retries up to 5 times on timeout. Which explanation and fix would you bring to Koala?"),
+     [(L("Timeout não é falha: pode ter gravado. Uma chave por confirmação, reenviada", "A timeout isn't failure: it may have saved. One key per confirmation, resent"), True, L("Isso: a dúvida do timeout é exatamente o caso que a chave resolve.", "Right: the timeout's uncertainty is exactly the case the key solves.")),
       (L("O problema são as 5 tentativas: baixar para 2 resolve, porque duplicar duas vezes é raro", "The problem is the 5 attempts: dropping to 2 fixes it, because duplicating twice is rare"), False, L("Com 2 tentativas ainda pode duplicar; o defeito é repetir sem chave.", "With 2 attempts it can still duplicate; the defect is retrying without a key.")),
-      (L("Trocar o POST por GET com os dados na URL, porque GET é idempotente por definição", "Swap the POST for a GET with the data in the URL, because GET is idempotent by definition"), False, L("GET que grava viola o protocolo e expõe dado de saúde em logs e URLs.", "A GET that writes breaks the protocol and exposes health data in logs and URLs."))],
-     L("O ponto do desafio: **timeout é incerteza**, não fracasso. O servidor pode ter gravado e só a resposta se perdeu. Repetir sem chave duplica vacinas no histórico. A correção é a mesma do pagamento: **uma chave por operação**, mantida em todas as tentativas, e o servidor que **reconhece a repetição**.", "The point of the challenge: **a timeout is uncertainty**, not failure. The server may have saved it and only the answer was lost. Retrying without a key duplicates vaccines in the history. The fix is the same as for the payment: **one key per operation**, kept across attempts, and a server that **recognises the repeat**."),
+      (L("Trocar o POST por GET com os dados na URL, porque GET é idempotente", "Swap the POST for a GET with the data in the URL, because GET is idempotent"), False, L("GET que grava viola o protocolo e expõe dado de saúde em logs e URLs.", "A GET that writes breaks the protocol and exposes health data in logs and URLs."))],
+     L("**Timeout é incerteza**, não fracasso: o servidor pode ter gravado e só a resposta se perdeu. Repetir sem chave duplica vacinas no histórico, e no seu `deveRepetir` esse caso dá **false**. A correção é a do pagamento: **uma chave por operação**, mantida em todas as tentativas, e um servidor que **reconhece a repetição**.", "**A timeout is uncertainty**, not failure: the server may have saved it and only the answer was lost. Retrying without a key duplicates vaccines in the history, and in your `deveRepetir` this case gives **false**. The fix is the payment one: **one key per operation**, kept across attempts, and a server that **recognises the repeat**."),
      [L("Quando dá timeout, o servidor gravou ou não?", "On a timeout, did the server save it or not?"), L("O que fez o pagamento duplicado parar de acontecer?", "What stopped the duplicate payment from happening?")]),
-  L("Rede falha: **timeout**, **backoff com jitter**, repetir só o que é **idempotente** (ou tem **chave**), **cache honesto**, trabalho pesado em **outro isolate** e **nenhum segredo** dentro do app.", "Networks fail: **timeout**, **backoff with jitter**, retry only what is **idempotent** (or has a **key**), **honest cache**, heavy work on **another isolate** and **no secrets** inside the app."),
-  [escolha(L("O que torna seguro repetir um POST de pagamento?", "What makes retrying a payment POST safe?"),
-     [(L("A mesma chave de idempotência sempre", "The same idempotency key every time"), True, L("Isso.", "Right.")),
-      (L("Um timeout mais curto na requisição", "A shorter timeout on the request"), False, L("Timeout curto não evita duplicar.", "A short timeout doesn't prevent duplicates.")),
-      (L("Esperar mais tempo entre as tentativas", "Waiting longer between attempts"), False, L("Ajuda o servidor, não a duplicação.", "It helps the server, not the duplication."))],
-     L("A chave.", "The key."), [L("O servidor precisa reconhecer a repetição.", "The server must recognise the repeat."), L("Mesma chave.", "Same key.")]),
-   escolha(L("async/await faz o jsonDecode rodar em outra thread?", "Does async/await make jsonDecode run on another thread?"),
-     [(L("Sim, todo await roda em paralelo", "Yes, every await runs in parallel"), False, L("await só espera; não muda de thread.", "await only waits; it doesn't change threads.")),
-      (L("Só no modo release", "Only in release mode"), False, L("O modelo de isolates é o mesmo em todos os modos.", "The isolate model is the same in every mode.")),
-      (L("Não; para isso use Isolate.run", "No; use Isolate.run for that"), True, L("Isso.", "Right."))],
-     L("Paralelismo de CPU = outro isolate.", "CPU parallelism = another isolate."), [L("O que await faz de fato?", "What does await actually do?"), L("Isolate.run.", "Isolate.run.")])],
-  resumo=L("Véspera de feriado: cobrança dupla, cardápio carregando por um minuto e histórico que congela o celular.", "Holiday eve: a double charge, a menu loading for a minute and a history that freezes the phone."), desafio=True))
+  L("Rede falha: repita só o que é **temporário e seguro**, com **backoff, teto e jitter**; **chave de idempotência** em toda operação que cria ou cobra; `.timeout()` **não cancela**; conectividade **não garante** internet; login com **PKCE** no navegador; trabalho pesado em **outro isolate**.", "Networks fail: retry only what is **temporary and safe**, with **backoff, a cap and jitter**; an **idempotency key** on every operation that creates or charges; `.timeout()` **doesn't cancel**; connectivity **doesn't guarantee** internet; login with **PKCE** in the browser; heavy work on **another isolate**."),
+  [escolha(L("Cinco requisições saem juntas com o token de acesso vencido. Cada uma recebe 401 e chama \"renovar token\" por conta própria. O servidor de login troca o refresh token a cada uso (rotação). O que acontece?", "Five requests go out together with an expired access token. Each gets a 401 and calls \"renew token\" on its own. The login server swaps the refresh token on every use (rotation). What happens?"),
+     [(L("Uma renovação dá certo e as outras usam um refresh já gasto: a pessoa cai do login", "One renewal works and the others use a spent refresh token: the person gets logged out"), True, L("Isso: a renovação precisa ser uma só, compartilhada por quem está esperando.", "Right: the renewal must be a single one, shared by everyone waiting.")),
+      (L("Todas renovam e recebem tokens novos, só gastando um pouco mais de rede", "They all renew and get new tokens, just using a bit more network"), False, L("Com rotação, o refresh token vale uma vez só.", "With rotation, the refresh token is valid only once.")),
+      (L("O servidor junta as cinco renovações numa só, sem o app fazer nada", "The server merges the five renewals into one, without the app doing anything"), False, L("O servidor vê cinco pedidos; quem precisa coordenar é o app.", "The server sees five requests; the app has to coordinate."))],
+     L("Renovar token é um **recurso compartilhado**: a primeira requisição que recebe 401 inicia a renovação e as outras **esperam o mesmo Future**. Você vai escrever isso na próxima missão.", "Renewing the token is a **shared resource**: the first request that gets a 401 starts the renewal and the others **await the same Future**. You'll write that in the next mission."),
+     [L("O que é rotação de refresh token?", "What is refresh token rotation?"), L("Quantas renovações deveriam acontecer?", "How many renewals should happen?")])],
+  resumo=L("Cobrança em dobro, cardápio que nunca desiste e um 503 tratado como sucesso.", "A double charge, a menu that never gives up and a 503 treated as success.")))
+
+# ----- m09c: a integradora do ato 3 -----
+COD_TENTAR = """class _EncomendaState extends State<TelaEncomenda> {
+  final _form = GlobalKey<FormState>();
+  bool _enviando = false;
+
+  Future<void> _enviar() async {
+    if (!_form.currentState!.validate()) return;
+    final pedido = Pedido(
+      chave: const Uuid().v4(),
+      itens: carrinho.itens,
+    );
+    setState(() => _enviando = true);
+    await repositorio.guardarEEnviar(pedido);
+    if (mounted) setState(() => _enviando = false);
+  }
+  // O botão Enviar e o botão Tentar de novo chamam _enviar().
+}"""
+
+TOKEN_INI = """class ApiException implements Exception {
+  final int status;
+  const ApiException(this.status);
+  @override
+  String toString() => 'ApiException: HTTP $status';
+}
+
+// Servidor de login falso: cada refresh token vale UMA vez (rotação).
+class Login {
+  int renovacoes = 0;
+  String _refreshValido = 'r0';
+  Future<(String, String)> renovar(String refresh) async {
+    await Future.delayed(const Duration(milliseconds: 10));
+    if (refresh != _refreshValido) throw const ApiException(400); // refresh já gasto: sessão perdida
+    renovacoes++;
+    _refreshValido = 'r$renovacoes';
+    return ('acesso$renovacoes', _refreshValido);
+  }
+}
+
+class Sessao {
+  final Login login;
+  String acesso;
+  String refresh = 'r0';
+  Sessao(this.login, {this.acesso = 'vencido'});
+  Future<void> renovar() async {
+    final (a, r) = await login.renovar(refresh);
+    acesso = a;
+    refresh = r;
+  }
+}
+
+// APIs falsas: aceitam só token novo; a outra recusa sempre.
+Future<int> servidor(String token) async => token.startsWith('acesso') ? 200 : 401;
+Future<int> sempre401(String token) async => 401;
+
+class ClienteKora {
+  final Sessao sessao;
+  ClienteKora(this.sessao);
+
+  // Chama com o token atual. Se vier 401: renova o token e tenta UMA vez de novo.
+  // Várias chamadas que recebem 401 juntas precisam esperar a MESMA renovação.
+  Future<String> chamar(Future<int> Function(String token) pedido) async {
+    var status = await pedido(sessao.acesso);
+    if (status == 401) {
+      await sessao.renovar();
+      status = await pedido(sessao.acesso);
+    }
+    if (status >= 200 && status < 300) return 'ok';
+    throw ApiException(status);
+  }
+}
+"""
+TOKEN_SOL = TOKEN_INI.replace("""  Future<String> chamar(Future<int> Function(String token) pedido) async {
+    var status = await pedido(sessao.acesso);
+    if (status == 401) {
+      await sessao.renovar();
+      status = await pedido(sessao.acesso);
+    }""", """  Future<void>? _renovando;
+
+  // Uma renovação por vez: quem chega enquanto ela roda espera o mesmo Future.
+  Future<void> _renovarUmaVez() {
+    return _renovando ??= () async {
+      try {
+        await sessao.renovar();
+      } finally {
+        _renovando = null;
+      }
+    }();
+  }
+
+  Future<String> chamar(Future<int> Function(String token) pedido) async {
+    final usado = sessao.acesso;
+    var status = await pedido(usado);
+    if (status == 401) {
+      // Se outra chamada já renovou enquanto esta esperava, basta usar o token novo.
+      if (sessao.acesso == usado) await _renovarUmaVez();
+      status = await pedido(sessao.acesso);
+    }""")
+
+FILA_INI = """// Da missão anterior (já prontas):
+sealed class Resultado {}
+class Resposta extends Resultado { final int status; Resposta(this.status); }
+class SemResposta extends Resultado { final String motivo; SemResposta(this.motivo); }
+
+bool deveRepetir(String metodo, Resultado r, {bool temChave = false}) {
+  final seguro = temChave || const {'GET', 'HEAD', 'PUT', 'DELETE'}.contains(metodo);
+  final temporario = switch (r) {
+    SemResposta() => true,
+    Resposta(status: 408 || 429 || 500 || 502 || 503 || 504) => true,
+    Resposta() => false,
+  };
+  return seguro && temporario;
+}
+
+Duration atraso(int tentativa, double sorteio) {
+  final base = 500 * (1 << (tentativa < 4 ? tentativa : 4));
+  final metade = (base < 8000 ? base : 8000) ~/ 2;
+  return Duration(milliseconds: metade + (sorteio * metade).floor());
+}
+
+class Pedido {
+  final String chave;        // nasce com o pedido e nunca muda
+  final String descricao;
+  String estado = 'pendente';
+  Pedido(this.chave, this.descricao);
+  @override
+  String toString() => '$descricao:$estado';
+}
+
+// Servidor falso: responde seguindo o roteiro e, quando ele acaba, 201.
+// SemResposta('perdida') = o servidor GRAVOU, mas a resposta se perdeu no caminho.
+class ApiFalsa {
+  final List<Resultado> roteiro;
+  final chavesRecebidas = <String>[];
+  final gravados = <String>{};
+  ApiFalsa(this.roteiro);
+  Future<Resultado> enviar(Pedido p) async {
+    chavesRecebidas.add(p.chave);
+    final r = roteiro.isEmpty ? Resposta(201) : roteiro.removeAt(0);
+    final gravou = switch (r) { Resposta(:final status) => status < 300, SemResposta(:final motivo) => motivo == 'perdida' };
+    if (gravou) gravados.add(p.chave);
+    return r;
+  }
+}
+
+class RelogioFalso {
+  final esperas = <int>[];
+  Future<void> esperar(Duration d) async => esperas.add(d.inMilliseconds);
+}
+
+class Fila {
+  final List<Pedido> todos;
+  final List<Pedido> pendentes;
+  final ApiFalsa api;
+  final RelogioFalso relogio = RelogioFalso();
+  final double Function() sorteio;
+  Fila(this.todos, this.api, this.sorteio) : pendentes = [...todos];
+
+  // Envia os pendentes EM ORDEM, sempre com a chave do próprio pedido.
+  // 2xx → 'enviado', sai da fila. Erro definitivo (4xx que não é 408/429) → 'recusado', sai da fila, segue.
+  // Temporário → espera atraso(tentativa, sorteio()) com o relógio e tenta de novo.
+  // Depois de 4 tentativas sem sucesso, PARA: este e os seguintes ficam na fila, na ordem.
+  // Devolve quantos foram enviados.
+  Future<int> sincronizar() async {
+    var enviados = 0;
+    while (pendentes.isNotEmpty) {
+      final p = pendentes.removeAt(0);
+      final r = await api.enviar(p);
+      if (r is Resposta && r.status < 300) {
+        p.estado = 'enviado';
+        enviados++;
+      }
+    }
+    return enviados;
+  }
+}
+
+// Usado pelos testes.
+Fila novaFila(List<String> descricoes, List<Resultado> roteiro) =>
+    Fila([for (final d in descricoes) Pedido('k-$d', d)], ApiFalsa(roteiro), () => 0);
+"""
+FILA_SOL = FILA_INI.replace("""  Future<int> sincronizar() async {
+    var enviados = 0;
+    while (pendentes.isNotEmpty) {
+      final p = pendentes.removeAt(0);
+      final r = await api.enviar(p);
+      if (r is Resposta && r.status < 300) {
+        p.estado = 'enviado';
+        enviados++;
+      }
+    }
+    return enviados;
+  }""", """  Future<int> sincronizar() async {
+    var enviados = 0;
+    while (pendentes.isNotEmpty) {
+      final p = pendentes.first;              // só sai da fila com uma resposta definitiva
+      var tentativa = 0;
+      var terminou = false;
+      while (!terminou) {
+        final r = await api.enviar(p);        // a mesma chave em todas as tentativas
+        if (r is Resposta && r.status >= 200 && r.status < 300) {
+          p.estado = 'enviado';
+          enviados++;
+          terminou = true;
+        } else if (!deveRepetir('POST', r, temChave: true)) {
+          p.estado = 'recusado';              // a tela avisa a pessoa
+          terminou = true;
+        } else if (tentativa == 3) {
+          return enviados;                    // a rede não voltou: tenta na próxima sincronização
+        } else {
+          await relogio.esperar(atraso(tentativa, sorteio()));
+          tentativa++;
+        }
+      }
+      pendentes.removeAt(0);
+    }
+    return enviados;
+  }""")
+
+def _fila(descr, roteiro, mostrar):
+    return f"await (() async {{ final f = novaFila({descr}, {roteiro}); final n = await f.sincronizar(); return {mostrar}; }})()"
+
+M.append(missao("m09c", 9, L("A sexta-feira do pão de queijo", "Cheese bread Friday"), "koala",
+  L("É a entrega do ato. Na próxima sexta, véspera de feriado, a padaria vai receber encomendas o dia todo, e a vila sabe como é: o sinal cai no mercado, o servidor engasga às 18h, o token da Dona Lurdes vence no meio da tarde. A Koala juntou tudo o que você consertou neste ato (formulário, banco, rede) num pedido só: a encomenda nasce validada, é guardada no aparelho com uma chave, entra numa fila e só sai dela com resposta definitiva, renovando o token uma vez quando ele vence e esperando com calma quando o servidor pede. \"Escreva, e depois me explique por quê\", diz ela.",
+    "This is the act's deliverable. Next Friday, eve of a holiday, the bakery will take orders all day, and the village knows how it goes: the signal drops in the market, the server chokes at 6pm, Dona Lurdes's token expires mid-afternoon. Koala has gathered everything you fixed in this act (form, database, network) into a single order: it's born validated, stored on the device with a key, goes into a queue and only leaves it with a definitive answer, renewing the token once when it expires and waiting calmly when the server asks. \"Write it, then explain why to me\", she says."),
+  L("Um **repositório offline primeiro** junta as peças: a tela grava no **banco** e observa; cada pedido carrega uma **chave de idempotência** que nasce com ele; uma **fila** envia em ordem e só remove o pedido com resposta **definitiva** (sucesso ou recusa); falhas **temporárias** esperam com **backoff e jitter** (num relógio que o teste controla, para não esperar de verdade) e, depois de um limite, a fila **para e guarda** o resto para a próxima chance; um **401** dispara **uma** renovação de token compartilhada por todas as chamadas que estavam esperando. Testar isso com um **servidor falso**, um **relógio falso** e um **sorteio fixo** torna determinístico o que na rua é caos.",
+    "An **offline-first repository** brings the pieces together: the screen writes to the **database** and watches it; each order carries an **idempotency key** born with it; a **queue** sends in order and only removes an order on a **definitive** answer (success or refusal); **temporary** failures wait with **backoff and jitter** (on a clock the test controls, so nothing really waits) and, after a limit, the queue **stops and keeps** the rest for the next chance; a **401** triggers **one** token renewal shared by every call that was waiting. Testing this with a **fake server**, a **fake clock** and a **fixed random draw** makes deterministic what is chaos out on the street."),
+  [termo(L("Resposta definitiva", "Definitive answer"), L("Sucesso ou recusa que não muda tentando de novo; só ela tira o pedido da fila.", "A success or a refusal that won't change by retrying; only that takes the order out of the queue.")),
+   termo(L("Renovação compartilhada", "Shared renewal"), L("Um único Future de renovação que todas as chamadas com 401 esperam juntas.", "A single renewal Future that every call with a 401 awaits together.")),
+   termo(L("Relógio falso", "Fake clock"), L("Objeto que registra as esperas em vez de esperar, para o teste conferir o backoff na hora.", "An object that records waits instead of waiting, so the test can check the backoff instantly."))],
+  [linha(L("Na sexta de teste, uma cliente tocou em \"Tentar de novo\" depois de um timeout e recebeu duas encomendas. O repositório já repete com a chave do pedido. Qual linha causa a duplicata?", "On the test Friday, a customer tapped \"Try again\" after a timeout and got two orders. The repository already retries with the order's key. Which line causes the duplicate?"),
+     COD_TENTAR, 8,
+     L("A chave é criada **no toque**: cada \"Tentar de novo\" monta um **pedido novo, com chave nova**, e o servidor, com razão, vê duas operações. A chave precisa nascer **uma vez**, quando a encomenda é criada (guardada no State e no banco junto com o pedido), e o botão de tentar de novo reenvia **o mesmo pedido**. É o encontro dos três mundos: o formulário decide quando a operação nasce, o banco guarda a chave e a rede a reaproveita.", "The key is created **on tap**: each \"Try again\" builds a **new order with a new key**, and the server rightly sees two operations. The key must be born **once**, when the order is created (kept in the State and in the database with the order), and the try-again button resends **the same order**. This is where the three worlds meet: the form decides when the operation is born, the database keeps the key and the network reuses it."),
+     [L("Quantas chaves existem depois de dois toques?", "How many keys exist after two taps?"), L("Procure onde a chave nasce.", "Find where the key is born.")],
+     porques={6: L("Validar antes de criar o pedido está certo.", "Validating before creating the order is right."),
+              13: L("O mounted protege o setState; não tem relação com a duplicata.", "mounted protects setState; it's unrelated to the duplicate.")}),
+   dart(L("A fila do repositório. Escreva `sincronizar` seguindo as regras do comentário: ordem, mesma chave, resposta definitiva tira da fila, temporária espera com `atraso` no relógio falso, e depois de 4 tentativas a fila para e guarda o resto. `deveRepetir` e `atraso` da missão anterior já estão no código.",
+          "The repository's queue. Write `sincronizar` following the rules in the comment: order, same key, a definitive answer leaves the queue, a temporary one waits with `atraso` on the fake clock, and after 4 attempts the queue stops and keeps the rest. `deveRepetir` and `atraso` from the previous mission are already in the code."),
+     FILA_INI,
+     [teste(L("tudo certo de primeira", "all fine first time"), _fila("['pão', 'bolo', 'café']", "[]", "'$n ${f.pendentes} ${f.relogio.esperas}'"), "3 [] []"),
+      teste(L("503 e depois sucesso, com a mesma chave", "503 then success, with the same key"), _fila("['pão', 'bolo']", "[Resposta(503)]", "'$n ${f.relogio.esperas} ${f.api.chavesRecebidas}'"), "2 [250] [k-pão, k-pão, k-bolo]"),
+      teste(L("resposta perdida não duplica", "a lost answer doesn't duplicate"), _fila("['pão']", "[SemResposta('perdida')]", "'$n ${f.api.gravados.length} ${f.todos}'"), "1 1 [pão:enviado]"),
+      teste(L("rede não volta: para e guarda na ordem", "the network doesn't come back: stops and keeps in order"), _fila("['pão', 'bolo']", "[SemResposta('timeout'), SemResposta('timeout'), SemResposta('timeout'), SemResposta('timeout')]", "'$n ${f.pendentes} ${f.relogio.esperas}'"), "0 [pão:pendente, bolo:pendente] [250, 500, 1000]"),
+      teste(L("recusa definitiva não trava a fila", "a definitive refusal doesn't block the queue"), _fila("['pão', 'bolo']", "[Resposta(422)]", "'$n ${f.todos} ${f.pendentes}'"), "1 [pão:recusado, bolo:enviado] []"),
+      teste(L("429 também espera", "429 waits too"), _fila("['pão']", "[Resposta(429), Resposta(503)]", "'$n ${f.relogio.esperas}'"), "1 [250, 500]")],
+     FILA_SOL,
+     L("O pedido só sai da fila com resposta **definitiva**: sucesso (enviado) ou recusa que não muda tentando (422: avisar a pessoa e seguir, para um pedido torto não prender os outros). Falha **temporária** espera e repete com a **mesma chave**, por isso a resposta perdida não grava duas vezes: o servidor reconhece a chave. Depois de 4 tentativas, a fila **para inteira**, mantendo a ordem: mandar o bolo antes do pão bagunçaria a cozinha, e insistir mais gastaria bateria à toa; a próxima sincronização (rede voltou, app abriu) continua de onde parou. O relógio falso deixa o teste conferir 250, 500, 1000 ms sem esperar nada.", "An order only leaves the queue on a **definitive** answer: success (sent) or a refusal that won't change by retrying (422: tell the person and move on, so one bad order doesn't hold up the rest). A **temporary** failure waits and retries with the **same key**, which is why the lost answer doesn't save twice: the server recognises the key. After 4 attempts, the **whole queue stops**, keeping the order: sending the cake before the bread would muddle the kitchen, and pushing on would waste battery; the next sync (network back, app opened) carries on where it left off. The fake clock lets the test check 250, 500, 1000 ms without waiting at all."),
+     [L("Pegue `pendentes.first` (sem remover) e faça um laço de tentativas; remova só quando terminar.", "Take `pendentes.first` (without removing) and loop over attempts; remove only when it's finished."), L("Em cada tentativa: sucesso → enviado; `!deveRepetir('POST', r, temChave: true)` → recusado; `tentativa == 3` → `return enviados`; senão `await relogio.esperar(atraso(tentativa, sorteio()))`.", "On each attempt: success → enviado; `!deveRepetir('POST', r, temChave: true)` → recusado; `tentativa == 3` → `return enviados`; otherwise `await relogio.esperar(atraso(tentativa, sorteio()))`.")]),
+   dart(L("O token da Dona Lurdes vence no meio da tarde, quando o app dispara cinco chamadas juntas. O servidor de login gasta o refresh token a cada uso. Conserte `chamar` para que todas as chamadas com 401 esperem **uma só** renovação, e para que uma API que recusa sempre não vire laço.",
+          "Dona Lurdes's token expires mid-afternoon, just as the app fires five calls at once. The login server spends the refresh token on every use. Fix `chamar` so that every call with a 401 awaits **a single** renewal, and so that an API that always refuses doesn't become a loop."),
+     TOKEN_INI,
+     [teste(L("uma chamada com token vencido", "one call with an expired token"), "await (() async { final s = Sessao(Login()); final r = await ClienteKora(s).chamar(servidor); return '$r ${s.login.renovacoes}'; })()", "ok 1"),
+      teste(L("cinco chamadas juntas, uma renovação", "five calls together, one renewal"), "await (() async { final s = Sessao(Login()); final c = ClienteKora(s); final r = await Future.wait([for (var i = 0; i < 5; i++) c.chamar(servidor)]); return '$r ${s.login.renovacoes}'; })()", "[ok, ok, ok, ok, ok] 1"),
+      teste(L("token bom não renova", "a good token doesn't renew"), "await (() async { final s = Sessao(Login(), acesso: 'acesso0'); final r = await ClienteKora(s).chamar(servidor); return '$r ${s.login.renovacoes}'; })()", "ok 0"),
+      teste(L("depois de renovar, a próxima usa o token novo", "after renewing, the next call uses the new token"), "await (() async { final s = Sessao(Login()); final c = ClienteKora(s); await c.chamar(servidor); await c.chamar(servidor); return s.login.renovacoes; })()", "1"),
+      teste(L("API que recusa sempre: um erro, sem laço", "an API that always refuses: one error, no loop"), "await (() async { final s = Sessao(Login()); try { await ClienteKora(s).chamar(sempre401); return 'passou'; } on ApiException catch (e) { return '$e ${s.login.renovacoes}'; } })()", "ApiException: HTTP 401 1")],
+     TOKEN_SOL,
+     L("Renovar é um **recurso compartilhado**: a primeira chamada com 401 cria o Future da renovação e guarda em `_renovando`; as outras encontram o campo preenchido (`??=`) e **esperam o mesmo Future**; o `finally` limpa o campo para a próxima vez que o token vencer. Comparar o token **usado** com o atual evita renovar de novo quando outra chamada já renovou. E tentar **uma** vez depois de renovar impede o laço infinito com uma API que recusa sempre: aí o problema é outro (permissão, conta bloqueada) e a pessoa precisa saber. No app de verdade, se a renovação falhar (refresh vencido), o caminho é limpar o cofre e pedir login.", "Renewing is a **shared resource**: the first call with a 401 creates the renewal Future and stores it in `_renovando`; the others find the field filled (`??=`) and **await the same Future**; `finally` clears the field for the next time the token expires. Comparing the token **used** with the current one avoids renewing again when another call already did. And trying **once** after renewing prevents an infinite loop with an API that always refuses: then the problem is something else (permission, blocked account) and the person needs to know. In the real app, if renewal fails (expired refresh), the path is to clear the vault and ask for a login."),
+     [L("Crie `Future<void>? _renovando;` e um método que faz `return _renovando ??= () async { try { await sessao.renovar(); } finally { _renovando = null; } }();`.", "Create `Future<void>? _renovando;` and a method that does `return _renovando ??= () async { try { await sessao.renovar(); } finally { _renovando = null; } }();`."), L("Em `chamar`, guarde `final usado = sessao.acesso;` e, no 401, só renove se `sessao.acesso == usado`.", "In `chamar`, keep `final usado = sessao.acesso;` and, on a 401, only renew if `sessao.acesso == usado`.")]),
+   ordenar(L("Ponha em ordem a vida de uma encomenda feita no mercado sem sinal, até chegar à padaria.", "Put in order the life of an order placed in the market with no signal, until it reaches the bakery."),
+     [L("O formulário valida e a encomenda nasce com uma chave única", "The form validates and the order is born with a unique key"),
+      L("O repositório grava a encomenda no banco como pendente, com a chave", "The repository writes the order to the database as pending, with the key"),
+      L("A tela, que observa o banco, mostra \"Aguardando sinal para enviar\"", "The screen, which watches the database, shows \"Waiting for signal to send\""),
+      L("O sinal volta e a fila envia o pedido com a chave", "The signal returns and the queue sends the order with the key"),
+      L("Chega 401: uma renovação de token, e o pedido vai de novo com a mesma chave", "A 401 arrives: one token renewal, and the order goes again with the same key"),
+      L("Chega 201: o banco marca enviado e a tela troca o aviso por \"Encomenda recebida\"", "A 201 arrives: the database marks it sent and the screen swaps the notice for \"Order received\"")],
+     L("A operação **nasce uma vez** (formulário), **vive no banco** (sobrevive a app fechado e tela trocada), **viaja pela fila** com a mesma chave e só **termina** com resposta definitiva. A tela não espera a rede: ela mostra o banco.", "The operation is **born once** (form), **lives in the database** (surviving a closed app or a changed screen), **travels through the queue** with the same key and only **ends** on a definitive answer. The screen doesn't wait for the network: it shows the database."),
+     [L("O que acontece antes de qualquer rede?", "What happens before any network?"), L("A chave nasce antes de ser gravada e é a mesma em toda viagem.", "The key is born before it's stored and is the same on every trip.")]),
+   escolha(L("A encomenda da Dona Lurdes ficou na fila porque o servidor engasgou. O que a tela deve dizer a ela?", "Dona Lurdes's order stayed in the queue because the server choked. What should the screen tell her?"),
+     [(L("\"Erro ao enviar a encomenda. Tente novamente.\" com um botão de tentar", "\"Error sending the order. Please try again.\" with a retry button"), False, L("Ela tentaria de novo à mão, e o pedido já está guardado e vai sozinho.", "She'd retry by hand, and the order is already stored and will go by itself.")),
+      (L("\"Guardamos sua encomenda. Ela será enviada assim que a padaria responder.\"", "\"We've saved your order. It'll be sent as soon as the bakery's system responds.\""), True, L("Isso: diz o que aconteceu, o que vai acontecer e que ela não precisa fazer nada.", "Right: it says what happened, what will happen and that she needn't do anything.")),
+      (L("Nada: a fila resolve sozinha, e um aviso só deixaria a cliente preocupada à toa", "Nothing: the queue sorts itself out, and a notice would only worry the customer needlessly"), False, L("Silêncio faz a pessoa achar que a padaria recebeu, e ela pode ir buscar um pão que ninguém assou.", "Silence makes her think the bakery received it, and she may go to collect bread nobody baked."))],
+     L("Offline primeiro pede **honestidade de estado**: pendente não é enviado, e enviado não é recebido. A mensagem boa diz **o que já está garantido** (guardado), **o que falta** (enviar) e **se a pessoa precisa agir** (não). Quando a fila desistir por hoje, aí sim um aviso pede atenção.", "Offline first calls for **honest state**: pending isn't sent, and sent isn't received. A good message says **what's already guaranteed** (saved), **what's left** (sending) and **whether the person needs to act** (no). When the queue gives up for the day, that's when a notice asks for attention."),
+     [L("A encomenda está perdida?", "Is the order lost?"), L("Ela precisa fazer alguma coisa?", "Does she need to do anything?")]),
+   multipla(L("A Koala quer saber, na segunda-feira, como a fila se comportou na sexta. O que o app pode registrar nos logs sem ferir a LGPD?", "On Monday, Koala wants to know how the queue behaved on Friday. What can the app log without breaching the LGPD?"),
+     [(L("O status de cada tentativa e quantas tentativas cada pedido levou", "The status of each attempt and how many attempts each order took"), True),
+      (L("O tempo entre a criação do pedido e o envio confirmado", "The time between creating the order and confirmed sending"), True),
+      (L("A chave de idempotência, que é um UUID sem dado pessoal", "The idempotency key, which is a UUID with no personal data"), True),
+      (L("O nome, o telefone e o endereço da cliente, para achar o pedido depois", "The customer's name, phone and address, to find the order later"), False),
+      (L("O token de acesso, para reproduzir a chamada que falhou", "The access token, to reproduce the failed call"), False)],
+     L("Logs servem para entender o **comportamento**: status, tentativas, tempos e um identificador **opaco** (a chave) bastam para cruzar com o servidor. Dados pessoais em log viram cópia espalhada e difícil de apagar (LGPD, princípio da necessidade), e token em log é credencial vazada.", "Logs are for understanding **behaviour**: statuses, attempts, timings and an **opaque** identifier (the key) are enough to cross-check with the server. Personal data in logs becomes a scattered copy that's hard to delete (LGPD, necessity principle), and a token in a log is a leaked credential."),
+     [L("Para entender a fila, você precisa saber quem é a cliente?", "To understand the queue, do you need to know who the customer is?"), L("O que alguém faria com um token achado num log?", "What would someone do with a token found in a log?")])],
+  escolha(L("Desafio: com rede lenta, a cliente envia a encomenda, sai da tela antes da resposta, o app quebra com \"setState() called after dispose()\" e a encomenda some. Qual desenho resolve as duas coisas, e por quê?", "Challenge: on a slow network, the customer sends the order, leaves the screen before the answer, the app crashes with \"setState() called after dispose()\" and the order vanishes. Which design fixes both, and why?"),
+     [(L("Pôr if (mounted) antes de cada setState da tela de encomenda e deixar o resto como está", "Add if (mounted) before every setState on the order screen and leave the rest as is"), False, L("Some o erro, mas a encomenda continua presa a uma tela que morreu.", "The error goes, but the order is still tied to a screen that died.")),
+      (L("Impedir a cliente de sair da tela até a resposta chegar, bloqueando o botão voltar", "Stop the customer leaving the screen until the answer arrives, blocking the back button"), False, L("Prende a pessoa por causa da rede, e se o sistema fechar o app a encomenda some igual.", "It traps the person because of the network, and if the system kills the app the order vanishes anyway.")),
+      (L("O repositório grava e envia pela fila; a tela apenas observa o banco, com mounted", "The repository saves and sends via the queue; the screen just watches, with mounted"), True, L("Isso: a operação vive mais que a tela, e a tela que sumiu só para de ouvir.", "Right: the operation outlives the screen, and a screen that's gone just stops listening."))],
+     L("Os dois sintomas têm a mesma causa: a **operação pertencia à tela**. Quando ela é do **repositório** (banco + fila), sair da tela não cancela nada: a encomenda segue na fila e chega. A tela vira **observadora**: ao sair, cancela a inscrição no Stream; e o `mounted` protege o que ainda depende dela. Esse é o raciocínio que a Koala queria ouvir: estado de negócio mora fora da árvore de widgets.", "Both symptoms have the same cause: the **operation belonged to the screen**. When it belongs to the **repository** (database + queue), leaving the screen cancels nothing: the order carries on in the queue and arrives. The screen becomes an **observer**: on leaving, it cancels its Stream subscription; and `mounted` protects whatever still depends on it. That's the reasoning Koala wanted to hear: business state lives outside the widget tree."),
+     [L("Quem deveria ser dono da encomenda: a tela ou o repositório?", "Who should own the order: the screen or the repository?"), L("O que acontece com a encomenda se o sistema fechar o app?", "What happens to the order if the system kills the app?")]),
+  L("Ato 3 numa frase: a operação **nasce uma vez** com chave, **vive no banco**, **viaja numa fila** que só esvazia com resposta definitiva, espera com **backoff e jitter**, renova o token **uma vez para todos**, e a tela só **observa e diz a verdade**.", "Act 3 in a sentence: the operation is **born once** with a key, **lives in the database**, **travels in a queue** that only empties on a definitive answer, waits with **backoff and jitter**, renews the token **once for everyone**, and the screen only **watches and tells the truth**."),
+  [escolha(L("Na sua fila, por que parar tudo depois de 4 tentativas, em vez de pular o pedido com problema e mandar os seguintes?", "In your queue, why stop everything after 4 attempts, instead of skipping the problem order and sending the next ones?"),
+     [(L("Falha temporária costuma atingir todos; pular gasta bateria e desordena os pedidos", "A temporary failure usually hits everyone; skipping wastes battery and scrambles the orders"), True, L("Isso: se o servidor está fora para um, está para todos; a ordem importa para a cozinha.", "Right: if the server is down for one, it's down for all; order matters to the kitchen.")),
+      (L("Porque a chave de idempotência só funciona se os pedidos forem enviados um de cada vez", "Because the idempotency key only works if orders are sent strictly one at a time, in order"), False, L("A chave funciona em qualquer ordem; o motivo é a falha compartilhada e a ordem da cozinha.", "The key works in any order; the reason is the shared failure and the kitchen's order.")),
+      (L("Porque o Android encerra o app depois de 4 tentativas de rede seguidas", "Because Android kills the app after 4 network attempts in a row"), False, L("Não existe esse limite; o critério é seu.", "There's no such limit; the criterion is yours."))],
+     L("Recusa **definitiva** é do pedido (pula e avisa); falha **temporária** é do caminho (para e espera a próxima chance).", "A **definitive** refusal belongs to the order (skip and notify); a **temporary** failure belongs to the path (stop and wait for the next chance)."),
+     [L("O 503 é culpa do pedido ou do servidor?", "Is the 503 the order's fault or the server's?"), L("A cozinha precisa receber na ordem.", "The kitchen needs them in order.")]),
+   escolha(L("O Pipo quer testar a fila com esperas reais de 1, 2 e 4 segundos, \"para ser de verdade\". O que a Koala responde?", "Pipo wants to test the queue with real 1, 2 and 4 second waits, \"to be realistic\". What does Koala answer?"),
+     [(L("Que o teste fica lento e instável; com relógio e sorteio falsos, confere o mesmo na hora", "That the test gets slow and flaky; with a fake clock and draw, it checks the same instantly"), True, L("Isso: o comportamento (quais esperas, em que ordem) é o que importa, não o tempo de parede.", "Right: the behaviour (which waits, in what order) is what matters, not wall-clock time.")),
+      (L("Que está certo, porque só esperas reais pegam os defeitos de backoff", "That he's right, because only real waits catch backoff bugs"), False, L("A conta do backoff aparece inteira na lista de esperas do relógio falso.", "The backoff calculation shows up in full in the fake clock's list of waits.")),
+      (L("Que o melhor é tirar o backoff durante os testes, para eles passarem rápido", "That it's best to remove backoff during tests, so they pass quickly"), False, L("Aí o teste não confere o backoff que vai para produção.", "Then the test doesn't check the backoff that goes to production."))],
+     L("**Injetar** relógio e acaso torna o teste **rápido e determinístico** sem tirar o que vai para produção.", "**Injecting** the clock and randomness makes the test **fast and deterministic** without removing what goes to production."),
+     [L("O que o teste precisa conferir: o tempo passar ou as esperas certas?", "What does the test need to check: time passing or the right waits?"), L("Teste que depende do relógio da máquina falha às vezes.", "A test that depends on the machine's clock sometimes fails.")])],
+  resumo=L("A entrega do ato: encomendas que sobrevivem a sinal ruim, servidor engasgado e token vencido.", "The act's deliverable: orders that survive bad signal, a choking server and an expired token."),
+  desafio=True))
