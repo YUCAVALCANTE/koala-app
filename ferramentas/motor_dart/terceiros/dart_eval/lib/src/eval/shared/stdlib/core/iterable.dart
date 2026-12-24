@@ -1180,7 +1180,7 @@ class $Iterable<E> implements Iterable<E>, $Instance {
   ) {
     final $this = _boxedValues(runtime, target!);
     final element = (r as $Value?);
-    final $result = $this.contains(element);
+    final $result = $this.any((x) => TypedCollections.iguais(runtime, x, element));
     return $bool($result);
   }
 

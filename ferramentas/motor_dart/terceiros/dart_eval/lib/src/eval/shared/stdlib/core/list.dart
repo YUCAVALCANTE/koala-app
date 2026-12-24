@@ -1527,7 +1527,7 @@ class $List<E> implements List<E>, $Instance {
     final $this = target?.$value as List;
     final element = (r as $Value?);
     final start = (s as $Value?)?.$value as int? ?? 0;
-    final $result = $this.indexOf(element, start);
+    final $result = TypedCollections.indiceDe(runtime, $this, element, start);
     return $int($result);
   }
 
@@ -1587,7 +1587,7 @@ class $List<E> implements List<E>, $Instance {
     final $this = target?.$value as List;
     final element = (r as $Value?);
     final start = (s as $Value?)?.$value as int?;
-    final $result = $this.lastIndexOf(element, start);
+    final $result = TypedCollections.ultimoIndiceDe(runtime, $this, element, start);
     return $int($result);
   }
 
@@ -1675,7 +1675,9 @@ class $List<E> implements List<E>, $Instance {
   ) {
     final $this = target?.$value as List;
     final value = (r as $Value?);
-    final $result = $this.remove(value);
+    final $i = TypedCollections.indiceDe(runtime, $this, value, 0);
+    if ($i >= 0) $this.removeAt($i);
+    final $result = $i >= 0;
     return $bool($result);
   }
 

@@ -468,7 +468,19 @@ class $Map<K, V> implements Map<K, V>, $Instance {
           params: [
             BridgeParameter(
               'action',
-              BridgeTypeAnnotation(BridgeTypeRef(CoreTypes.function)),
+              // Koala.app: assinatura tipada para o fecho inferir (K, V).
+              BridgeTypeAnnotation(
+                BridgeTypeRef.genericFunction(
+                  BridgeFunctionDef(
+                    returns: BridgeTypeAnnotation(BridgeTypeRef(CoreTypes.voidType)),
+                    params: [
+                      BridgeParameter('key', BridgeTypeAnnotation(BridgeTypeRef.ref('K')), false),
+                      BridgeParameter('value', BridgeTypeAnnotation(BridgeTypeRef.ref('V')), false),
+                    ],
+                    namedParams: [],
+                  ),
+                ),
+              ),
               false,
             ),
           ],

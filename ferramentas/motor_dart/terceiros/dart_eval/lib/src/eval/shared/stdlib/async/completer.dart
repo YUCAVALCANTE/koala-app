@@ -194,7 +194,7 @@ class $Completer<T> implements $Instance {
         final _future = $value.future;
         return $Future.wrap(
           _future.then(
-            (e) => (e is List || e is Map || e is Set
+            (e) => (e is $Value ? e : e is List || e is Map || e is Set
                 ? TypedInterop.boxExternal(e, runtime: runtime)!
                 : runtime.wrapAlways(e)),
           ),
@@ -225,7 +225,16 @@ class $Completer<T> implements $Instance {
     Object? c,
   ) {
     final self = target! as $Completer;
-    self.$value.complete((r is $Value ? r : null)?.$value);
+    // Koala.app: instância de classe da pessoa não tem valor do hospedeiro; segue como está.
+    Object? v;
+    if (r is $Value) {
+      try {
+        v = r.$value;
+      } on UnsupportedError {
+        v = r;
+      }
+    }
+    self.$value.complete(v);
     return null;
   }
 

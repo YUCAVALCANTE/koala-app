@@ -62,12 +62,8 @@ abstract final class TypedCollections {
     );
   }
 
-  static Map<Object?, Object?> newMap(Runtime? runtime) =>
-      LinkedHashMap<Object?, Object?>(
-        equals: (left, right) => _equals(runtime, left, right),
-        hashCode: (value) => _hash(runtime, value),
-        isValidKey: (_) => true,
-      );
+  // Koala.app: mesma causa do conjunto abaixo; o mapa também vira tabela de baldes.
+  static Map<Object?, Object?> newMap(Runtime? runtime) => _Mapa(runtime, false);
 
   // Koala.app: no dart2wasm, LinkedHashSet/LinkedHashMap com igualdade própria caem em `unreachable` ao chamar
   // o hashCode (despacho dinâmico do fecho). O conjunto vira uma tabela de baldes por hash, com a mesma igualdade
@@ -77,12 +73,7 @@ abstract final class TypedCollections {
   /// Backing stores for `const` collections. Const keys are evaluated
   /// objects: the VM refuses const keys that override `hashCode`, so lookups
   /// hash by identity and never dispatch to guest `hashCode`/`==`.
-  static Map<Object?, Object?> newConstMap(Runtime? runtime) =>
-      LinkedHashMap<Object?, Object?>(
-        equals: (left, right) => _constKeyEquals(runtime, left, right),
-        hashCode: _constKeyHash,
-        isValidKey: (_) => true,
-      );
+  static Map<Object?, Object?> newConstMap(Runtime? runtime) => _Mapa(runtime, true);
 
   /// [newConstMap] for sets.
   static Set<Object?> newConstSet(Runtime? runtime) => _Conjunto(runtime, true);
@@ -123,6 +114,35 @@ abstract final class TypedCollections {
     $String p => p.$value.hashCode,
     _ => k.hashCode,
   };
+
+  // Koala.app: igualdade do Dart (usa o == da classe da pessoa) para List.contains, indexOf e remove.
+  static Object? _semCaixa(Object? x) => switch (x) {
+    $null() => null,
+    $int p => p.$value,
+    $double p => p.$value,
+    $bool p => p.$value,
+    $String p => p.$value,
+    _ => x,
+  };
+  static bool iguais(Runtime? runtime, Object? a, Object? b) {
+    final ua = _semCaixa(a), ub = _semCaixa(b);
+    if (ua == null || ub == null || ua is num || ua is bool || ua is String) return ua == ub;
+    return _equals(runtime, a, b);
+  }
+  static int indiceDe(Runtime? runtime, List l, Object? e, int inicio) {
+    for (var i = inicio < 0 ? 0 : inicio; i < l.length; i++) {
+      if (iguais(runtime, l[i], e)) return i;
+    }
+    return -1;
+  }
+  static int ultimoIndiceDe(Runtime? runtime, List l, Object? e, int? inicio) {
+    var i = inicio ?? l.length - 1;
+    if (i >= l.length) i = l.length - 1;
+    for (; i >= 0; i--) {
+      if (iguais(runtime, l[i], e)) return i;
+    }
+    return -1;
+  }
 
   static bool _equals(Runtime? runtime, Object? left, Object? right) {
     // `null` may arrive either as the host null or boxed as `$null`
@@ -213,4 +233,51 @@ class _Conjunto extends SetBase<Object?> {
 
 class _Ausente {
   const _Ausente();
+}
+
+class _Mapa extends MapBase<Object?, Object?> {
+  _Mapa(this._runtime, this._const);
+  final Runtime? _runtime;
+  final bool _const;
+  final Map<int, List<int>> _baldes = {};
+  final List<Object?> _chaves = [];
+  final List<Object?> _valores = [];
+  final List<bool> _vivo = [];
+  int _total = 0;
+  int _hashDe(Object? v) => _const ? TypedCollections._constKeyHash(v) : TypedCollections._hash(_runtime, v);
+  bool _igual(Object? a, Object? b) => _const ? TypedCollections._constKeyEquals(_runtime, a, b) : TypedCollections._equals(_runtime, a, b);
+  int _indice(Object? k) {
+    final b = _baldes[_hashDe(k)];
+    if (b == null) return -1;
+    for (final i in b) {
+      if (_igual(_chaves[i], k)) return i;
+    }
+    return -1;
+  }
+  @override
+  Object? operator [](Object? key) { final i = _indice(key); return i < 0 ? null : _valores[i]; }
+  @override
+  void operator []=(Object? key, Object? value) {
+    final i = _indice(key);
+    if (i >= 0) { _valores[i] = value; return; }
+    (_baldes[_hashDe(key)] ??= []).add(_chaves.length);
+    _chaves.add(key); _valores.add(value); _vivo.add(true); _total++;
+  }
+  @override
+  bool containsKey(Object? key) => _indice(key) >= 0;
+  @override
+  void clear() { _baldes.clear(); _chaves.clear(); _valores.clear(); _vivo.clear(); _total = 0; }
+  @override
+  Iterable<Object?> get keys => [for (var i = 0; i < _chaves.length; i++) if (_vivo[i]) _chaves[i]];
+  @override
+  int get length => _total;
+  @override
+  Object? remove(Object? key) {
+    final i = _indice(key);
+    if (i < 0) return null;
+    final v = _valores[i];
+    _baldes[_hashDe(key)]!.remove(i);
+    _vivo[i] = false; _chaves[i] = null; _valores[i] = null; _total--;
+    return v;
+  }
 }
