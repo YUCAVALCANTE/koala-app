@@ -140,8 +140,10 @@ T1 = tarefa(L("Modelos que recusam JSON ruim", "Models that refuse bad JSON"), 1
       "The when guard checks what the type doesn't say (non-negative price, non-empty name). Refusing at the boundary with FormatException "
       "lets the repository handle a single error, instead of a TypeError surfacing on some random screen. copyWith returns a new object, "
       "and == with hashCode lets the Set and the cart recognise the same product."),
-    [L("Comece por um switch (j) { {'id': String id, ...} when ... => Produto(...), _ => throw FormatException('...') }.",
-       "Start with switch (j) { {'id': String id, ...} when ... => Produto(...), _ => throw FormatException('...') }."),
+    [L("Que forma o JSON precisa ter para virar Produto: quais chaves, com que tipo cada uma? E que recurso do Dart 3 confere "
+       "chave e tipo de uma vez, caindo num caso \"resto\" quando não bate?",
+       "What shape must the JSON have to become a Produto: which keys, each of which type? And which Dart 3 feature checks "
+       "key and type at once, falling into a \"rest\" case when it doesn't match?"),
      L("Pense no que o tipo sozinho não garante: um int pode ser negativo, uma String pode ter só espaços, e um texto pode "
        "não ser data. Cada um desses casos precisa cair no mesmo FormatException. E dois objetos com os mesmos campos só "
        "contam como iguais num Set se == e hashCode concordarem.",
@@ -211,7 +213,7 @@ class Carrinho {
   int total({int cupom = 0}) => subtotal - desconto(cupom) + frete;
 }
 
-""" + APOIO_PRODUTO
+"""
 
 CARRINHO_SOL = """// lib/dominio/carrinho.dart
 
@@ -259,7 +261,7 @@ class Carrinho {
   }
 }
 
-""" + APOIO_PRODUTO
+"""
 
 T2 = tarefa(L("Carrinho e regras de preço", "Cart and pricing rules"), 10, dart(
     L("Segunda peça: o carrinho que a padaria e a farmácia usam. O código do Pipo passa no caso feliz, mas a Dona Lurdes "
@@ -303,19 +305,22 @@ T2 = tarefa(L("Carrinho e regras de preço", "Cart and pricing rules"), 10, dart
       "screen undo and compare states). (subtotal * porcento + 50) ~/ 100 rounds half up using integers only; ~/ on its own "
       "truncates and loses a cent. Delivery depends on the value after the discount: 5500 with 10% drops below 5000 and pays "
       "delivery again, the case behind the complaint."),
-    [L("Troque o construtor por const Carrinho([this.itens = const []]) e faça cada método devolver Carrinho([...]).",
-       "Change the constructor to const Carrinho([this.itens = const []]) and make every method return Carrinho([...])."),
+    [L("O teste \"adicionar não muda o carrinho original\" falha: o que o método faz com a lista que já existe? Como devolver "
+       "o resultado sem tocar no carrinho de antes?",
+       "The \"adding doesn't change the original cart\" test fails: what does the method do to the list that already exists? How "
+       "can you return the result without touching the previous cart?"),
      L("Siga o caso da reclamação na mão: 5500 com 10% de desconto. Em que valor o frete deve ser decidido, antes ou depois "
        "do desconto? E arredondar com inteiros pede somar meia unidade antes de dividir.",
        "Follow the complaint case by hand: 5500 with a 10% discount. On which value should delivery be decided, before or after "
        "the discount? And rounding with integers means adding half a unit before dividing.")],
+    preludio=APOIO_PRODUTO,
     proibe=[regra_codigo(r"\bdouble\b|\.round\(|\.toDouble\(|(?<!~)/\s*\d", "Dinheiro só com inteiros: sem double, / ou round.", "Money with integers only: no double, / or round."),
             regra_codigo(r"itens\.(add|remove|removeWhere|clear|insert)\(", "O Carrinho não muda a lista: cada operação devolve um Carrinho novo.", "The Carrinho doesn't change the list: every operation returns a new Carrinho.")],
 ))
 
 # ---------------------------------------------------------------- 3. view model
 APOIO_VM = """
-// ---------- daqui para baixo: o que o app já tem (não precisa mexer) ----------
+// O que o app já tem: Horario, ApiException, ApiKora, Notificador (como o ChangeNotifier) e o apoio dos testes.
 class Horario {
   final String linha;
   final DateTime saida;
@@ -399,9 +404,7 @@ VM_INI = """// lib/telas/horarios_view_model.dart
 //  * aparece "ApiException: HTTP 503" para o morador;
 //  * a lista vem fora de ordem da API;
 //  * quem sai da tela antes da resposta derruba o app ("used after being disposed").
-import 'dart:async';
 
-""" + CARGA + """
 class HorariosViewModel extends Notificador {
   HorariosViewModel(this._api, {this.linha = '110'});
   final ApiKora _api;
@@ -421,12 +424,10 @@ class HorariosViewModel extends Notificador {
 
   Future<void> tentarDeNovo() => carregar();
 }
-""" + APOIO_VM
+"""
 
 VM_SOL = """// lib/telas/horarios_view_model.dart
-import 'dart:async';
 
-""" + CARGA + """
 class HorariosViewModel extends Notificador {
   HorariosViewModel(this._api, {this.linha = '110'});
   final ApiKora _api;
@@ -457,7 +458,7 @@ class HorariosViewModel extends Notificador {
 
   Future<void> tentarDeNovo() => carregar();
 }
-""" + APOIO_VM
+"""
 
 
 def vm(corpo):
@@ -511,18 +512,20 @@ T3 = tarefa(L("ViewModel da tela de horários", "View model for the timetable sc
       "screen just draws each case: an exhaustive switch over the sealed Carga forces you to think about all of them. The technical "
       "message goes to the crash log, not to residents. Checking descartado before notifying is the view model equivalent of "
       "if (!mounted): a response that arrives late is ignored."),
-    [L("Crie um campo Future<void>? _emAndamento e faça carregar devolver _emAndamento ??= _buscar().whenComplete(() => _emAndamento = null).",
-       "Create a Future<void>? _emAndamento field and make carregar return _emAndamento ??= _buscar().whenComplete(() => _emAndamento = null)."),
+    [L("Quando o segundo toque chega, a primeira busca ainda não terminou. O que a ViewModel precisaria lembrar para o segundo "
+       "toque esperar a mesma busca em vez de abrir outra? E quando ela deve esquecer isso?",
+       "When the second tap arrives, the first fetch hasn't finished. What would the view model need to remember so the second tap "
+       "waits for the same fetch instead of starting another? And when should it forget it?"),
      L("Liste os momentos em que o estado muda (começo, resultado) e pergunte em cada um: a tela ainda existe? Avisar "
        "depois do dispose é o mesmo erro do setState sem mounted. A mensagem do morador não pode carregar o texto da exceção.",
        "List the moments when the state changes (start, result) and ask at each one: does the screen still exist? Notifying "
        "after dispose is the same mistake as setState without mounted. The residents' message must not carry the exception text.")],
-    exige=[regra_codigo(r"descartado", "Confere se a ViewModel já foi descartada antes de avisar.", "Checks whether the view model was disposed before notifying.")],
+    preludio="import 'dart:async';\n\n" + CARGA + APOIO_VM,
 ))
 
 # ---------------------------------------------------------------- 4. envio de pedidos
 APOIO_ENVIO = """
-// ---------- daqui para baixo: o que o app já tem (não precisa mexer) ----------
+// O que o app já tem: Pedido, ApiException, SemRede, ApiKora, Relogio, ResultadoEnvio e o apoio dos testes.
 class Pedido {
   final String id;
   final int totalCentavos;
@@ -625,7 +628,7 @@ class EnvioDePedidos {
     return enviados;
   }
 }
-""" + APOIO_ENVIO
+"""
 
 ENVIO_SOL = """// lib/dados/envio_de_pedidos.dart
 
@@ -674,7 +677,7 @@ class EnvioDePedidos {
     return enviados;
   }
 }
-""" + APOIO_ENVIO
+"""
 
 
 def env(respostas, corpo):
@@ -734,12 +737,15 @@ T4 = tarefa(L("Pedido que não duplica nem se perde", "An order that neither dup
       "(408, 429, 5xx), with a wait that doubles so you don't swamp a server that's already struggling. 422 means the order itself "
       "is wrong: retrying just drains the battery. With no network there's no point retrying right now; the queue keeps the order "
       "and the resend keeps the order of the queue and stops when the network disappears again, losing and duplicating nothing."),
-    [L("Separe os casos com on SemRede { ... } e on ApiException catch (e) { ... }; a chave é calculada uma vez, antes do laço.",
-       "Separate the cases with on SemRede { ... } and on ApiException catch (e) { ... }; the key is computed once, before the loop."),
+    [L("Quais são os três destinos de uma falha (repetir, fila, recusar) e o que decide cada um? E a chave de idempotência: "
+       "ela muda entre uma tentativa e outra do mesmo pedido?",
+       "What are the three destinations of a failure (retry, queue, refuse) and what decides each one? And the idempotency key: "
+       "does it change between attempts of the same order?"),
      L("Separe tentar de decidir: uma parte só tenta e diz o que aconteceu; outra decide se o pedido vai para a fila. "
        "Ao reenviar, pense no que acontece com a ordem e com a lista se você tirar itens dela enquanto percorre com for.",
        "Separate trying from deciding: one part only tries and says what happened; another decides whether the order joins the queue. "
        "When resending, think about what happens to the order and the list if you remove items while looping with for.")],
+    preludio=APOIO_ENVIO,
     proibe=[regra_codigo(r"chave:\s*'pedido-\$\{p\.id\}-", "A chave não depende da tentativa.", "The key doesn't depend on the attempt.")],
 ))
 
@@ -1034,7 +1040,7 @@ T6 = tarefa(L("Tela inicial que cabe em qualquer celular", "A home screen that f
 # ---------------------------------------------------------------- 7. testes escritos pela pessoa
 TESTES_APOIO = r"""
 
-// ---------- versões do contador que o jogo usa para conferir os seus testes (não precisa mexer) ----------
+// Versões do contador que o jogo usa para conferir os seus testes: duas certas e cinco com defeito.
 String reais(int c) => 'R\$ ${c ~/ 100},${(c % 100).toString().padLeft(2, '0')}';
 
 String rotulo(int n, int preco) {
@@ -1196,7 +1202,7 @@ void meusTestes(Widget Function() criar) {
     expect(find.text('Carrinho vazio'), findsOneWidget);
   });
 }
-""" + TESTES_APOIO
+"""
 
 TESTES_SOL = r"""// test/contador_pao_test.dart
 import 'package:flutter_test/flutter_test.dart';
@@ -1241,7 +1247,7 @@ void meusTestes(Widget Function() criar) {
     expect(find.text('Carrinho vazio'), findsOneWidget);
   });
 }
-""" + TESTES_APOIO
+"""
 
 
 def rodar_com(classe):
@@ -1291,7 +1297,11 @@ T7 = tarefa(L("Testes de widget que pegam defeitos", "Widget tests that catch de
     widgets=True,
     exige=[regra_codigo(r"tester\.tap\(", "Os testes tocam nos botões (tester.tap).", "The tests tap the buttons (tester.tap)."),
            regra_codigo(r"tester\.pump\(", "Pedem o próximo quadro depois do toque (tester.pump).", "They ask for the next frame after the tap (tester.pump).")],
-    proibe=[regra_codigo(r"\bis!?\s+Contador|runtimeType|identical\(", "Os testes olham a tela, não o tipo do widget.", "The tests look at the screen, not the widget type.")],
+    preludio=TESTES_APOIO,
+    proibe=[regra_codigo(r"\bis!?\s", "Sem testar o tipo (is / is!): os testes olham a tela.", "No type tests (is / is!): the tests look at the screen."),
+            regra_codigo(r"case\s+\w+\(", "Sem padrão de tipo (case Classe()): os testes olham a tela.", "No type pattern (case Class()): the tests look at the screen."),
+            regra_codigo(r"runtimeType|toString|identical", "Sem runtimeType, toString ou identical: os testes olham a tela.", "No runtimeType, toString or identical: the tests look at the screen."),
+            regra_codigo(r"\bContador\w+", "Sem citar as versões pelo nome (ContadorPao...): use criar().", "Don't name the versions (ContadorPao...): use criar().")],
 ))
 
 # ---------------------------------------------------------------- decisões
@@ -1313,19 +1323,38 @@ PROJETO = {
             "tests pass. Then three decisions with no hints (30 points), each with feedback on your choice. Pass from 70; you "
             "can redo it, and your best score counts."),
   "bancada": L("Leve para o seu computador: a pasta bancada/kora_servicos, na raiz do repositório do Koala.app, é este mesmo app em "
-               "Flutter de verdade, completo e testado. Instale o Flutter, rode flutter pub get, flutter run (emulador ou celular), "
-               "flutter analyze e flutter test. Cada tarefa tem o seu arquivo: modelos em lib/dados/modelos.dart, carrinho em "
-               "lib/dominio/carrinho.dart, ViewModel em lib/telas/horarios_view_model.dart (lá ela estende o ChangeNotifier), "
-               "envio em lib/dados/envio_de_pedidos.dart, cadastro em lib/dominio/cadastro.dart, tela inicial em "
-               "lib/telas/inicio.dart e os testes de widget em test/. Troque cada peça pela sua versão e rode os testes. O README "
-               "explica como gerar o keystore e o AAB assinado para o Google Play e traz um CI de exemplo.",
+               "Flutter de verdade, com pacotes reais: http (testado com MockClient), go_router com abas e o link /pedidos/:id, "
+               "shared_preferences com migração de versão, textos em português e inglês com gen-l10n, flavors com "
+               "--dart-define-from-file e um CI que gera o AAB assinado só na tag. Instale o Flutter, rode flutter pub get, "
+               "flutter run, flutter analyze e flutter test. O arquivo bancada/TRILHA.md leva você passo a passo, na ordem dos "
+               "mundos: em cada passo você troca uma peça pela sua versão (modelos, carrinho, ViewModel, envio, cadastro, tela "
+               "inicial, testes de widget) e o teste daquele passo prova que funcionou. O jogo não enxerga o seu computador: a "
+               "lista abaixo é para você marcar.",
                "Take it to your computer: the bancada/kora_servicos folder, at the root of the Koala.app repository, is this same app "
-               "in real Flutter, complete and tested. Install Flutter, then run flutter pub get, flutter run (emulator or phone), "
-               "flutter analyze and flutter test. Each task has its own file: models in lib/dados/modelos.dart, cart in "
-               "lib/dominio/carrinho.dart, view model in lib/telas/horarios_view_model.dart (there it extends ChangeNotifier), "
-               "sending in lib/dados/envio_de_pedidos.dart, sign-up in lib/dominio/cadastro.dart, home screen in "
-               "lib/telas/inicio.dart and the widget tests in test/. Swap each piece for your version and run the tests. The README "
-               "explains how to create the keystore and the signed AAB for Google Play and includes a sample CI."),
+               "in real Flutter, with real packages: http (tested with MockClient), go_router with tabs and the /pedidos/:id link, "
+               "shared_preferences with a versioned migration, Portuguese and English texts with gen-l10n, flavors with "
+               "--dart-define-from-file and a CI that builds the signed AAB only on a tag. Install Flutter, then run flutter pub get, "
+               "flutter run, flutter analyze and flutter test. The bancada/TRILHA.md file walks you through it, in the order of the "
+               "worlds: at each step you swap one piece for your version (models, cart, view model, sending, sign-up, home screen, "
+               "widget tests) and that step's test proves it works. The game can't see your computer: the list below is for you to tick."),
+  "bancada_passos": [
+    {"mundo": 1, "texto": L("Rodar no celular com flutter run e com --dart-define-from-file=config/dev.json (test/config_test.dart).",
+                            "Run on the phone with flutter run and with --dart-define-from-file=config/dev.json (test/config_test.dart).")},
+    {"mundo": 2, "texto": L("Trocar a tela inicial pela sua e passar em 320 px com letra a 200% (test/telas_test.dart).",
+                            "Swap the home screen for yours and pass at 320 px with 200% text (test/telas_test.dart).")},
+    {"mundo": 3, "texto": L("Trocar modelos e carrinho pelos seus (test/modelos_test.dart e test/carrinho_test.dart).",
+                            "Swap models and cart for yours (test/modelos_test.dart and test/carrinho_test.dart).")},
+    {"mundo": 5, "texto": L("Trocar a ViewModel pela sua e rodar os seus testWidgets no flutter_test de verdade.",
+                            "Swap the view model for yours and run your testWidgets in the real flutter_test.")},
+    {"mundo": 6, "texto": L("Abrir /pedidos/P-101 pelo link e configurar o App Link e o Universal Link (test/rotas_test.dart).",
+                            "Open /pedidos/P-101 from the link and set up the App Link and Universal Link (test/rotas_test.dart).")},
+    {"mundo": 8, "texto": L("Criar a versão 3 das preferências com migração e teste (test/preferencias_test.dart).",
+                            "Create version 3 of the preferences with a migration and a test (test/preferencias_test.dart).")},
+    {"mundo": 9, "texto": L("Ligar o envio na ApiKoraHttp com a chave no cabeçalho (test/api_kora_http_test.dart).",
+                            "Wire sending to ApiKoraHttp with the key in the header (test/api_kora_http_test.dart).")},
+    {"mundo": 12, "texto": L("Criar a tag v1.0.0, receber o AAB assinado do CI e enviar ao teste interno do Play.",
+                             "Create the v1.0.0 tag, get the signed AAB from CI and upload it to Play's internal testing.")},
+  ],
   "tarefas": [T1, T2, T3, T4, T5, T6, T7],
   "decisoes": [
     {"tema": L("O que fica fora da primeira versão", "What stays out of the first version"),

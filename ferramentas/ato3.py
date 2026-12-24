@@ -5,6 +5,18 @@ from conteudo import *
 
 M = []
 
+def _prel(ini, sol, ini_m, sol_m=None, fim=None):
+    """Separa o código fixo (dublês, classes de apoio) do que a pessoa escreve: devolve (preludio, inicial, solucao)."""
+    i = ini.index(ini_m); j = sol.index(sol_m or ini_m)
+    alvo_i, alvo_s, prel = ini[i:], sol[j:], ini[:i]
+    if fim:
+        k = alvo_i.index(fim); prel += alvo_i[k:]; alvo_i = alvo_i[:k]; alvo_s = alvo_s[:alvo_s.index(fim)]
+    return prel.strip() + "\n", alvo_i.rstrip() + "\n", alvo_s.rstrip() + "\n"
+
+PRELUDIOS = {}
+def _registrar(nome, prel, ini):
+    PRELUDIOS[ini] = prel
+
 # ======================= Mundo 7 · Forms =======================
 COD_FORM = """import 'package:material_ui/material_ui.dart';
 
@@ -68,12 +80,14 @@ CPF_INI = r"""// Confere os dois dígitos verificadores do CPF.
 // Para o 1º dígito: multiplique os 9 primeiros números por 10, 9, 8 ... 2 e some.
 // resto = soma * 10 % 11; se o resto for 10, o dígito é 0.
 // Para o 2º: os 10 primeiros (já com o 1º dígito) por 11, 10 ... 2, mesma conta.
+// Aceita só dígitos e a máscara padrão (pontos e hífen); qualquer outro caractere recusa.
 bool cpfValido(String cpf) {
   final d = cpf.replaceAll(RegExp(r'\D'), '');
   return d.length == 11;
 }
 """
 CPF_SOL = r"""bool cpfValido(String cpf) {
+  if (RegExp(r'[^0-9.\-]').hasMatch(cpf)) return false; // letra, espaço ou barra: não é um CPF digitado
   final d = cpf.replaceAll(RegExp(r'\D'), '').split('').map(int.parse).toList();
   if (d.length != 11) return false;
   if (d.toSet().length == 1) return false; // 111.111.111-11 passa na conta, mas não existe
@@ -86,6 +100,102 @@ CPF_SOL = r"""bool cpfValido(String cpf) {
     return resto == 10 ? 0 : resto;
   }
   return digito(9) == d[9] && digito(10) == d[10];
+}
+"""
+
+
+FORMFULL_INI = """class CadastroFarmacia extends StatefulWidget {
+  const CadastroFarmacia({super.key});
+  @override
+  State<CadastroFarmacia> createState() => _CadastroFarmaciaState();
+}
+
+class _CadastroFarmaciaState extends State<CadastroFarmacia> {
+  final _form = GlobalKey<FormState>();
+  String _nome = '';
+  int _envios = 0;   // cada envio vira um cadastro no servidor da farmácia
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Cadastro da farmácia')),
+      body: Form(
+        key: _form,
+        autovalidateMode: AutovalidateMode.always,
+        child: Column(children: [
+          TextFormField(
+            decoration: const InputDecoration(labelText: 'Nome completo'),
+            onChanged: (v) => _nome = v,
+          ),
+          TextFormField(
+            decoration: const InputDecoration(labelText: 'Celular com DDD'),
+          ),
+          FilledButton(
+            onPressed: () => setState(() => _envios++),
+            child: const Text('Cadastrar'),
+          ),
+          if (_envios > 0) Text('Cadastro enviado: $_nome'),
+          Text('Envios: $_envios'),
+        ]),
+      ),
+    );
+  }
+}
+"""
+FORMFULL_SOL = """class CadastroFarmacia extends StatefulWidget {
+  const CadastroFarmacia({super.key});
+  @override
+  State<CadastroFarmacia> createState() => _CadastroFarmaciaState();
+}
+
+class _CadastroFarmaciaState extends State<CadastroFarmacia> {
+  final _form = GlobalKey<FormState>();
+  String _nome = '';
+  int _envios = 0;
+
+  String? _validarNome(String? v) =>
+      (v == null || v.trim().isEmpty) ? 'Escreva seu nome como está no documento' : null;
+
+  String? _validarCelular(String? v) {
+    final d = (v ?? '').replaceAll(RegExp(r'\\D'), '');
+    if (d.isEmpty) return 'Informe seu celular com DDD';
+    if (d.length != 11) return 'Digite DDD + 9 dígitos; você digitou ${d.length}';
+    return null;
+  }
+
+  void _cadastrar() {
+    // a barreira: só envia se TODOS os campos passarem, inclusive os nunca tocados
+    if (!_form.currentState!.validate()) return;
+    _form.currentState!.save();
+    setState(() => _envios++);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Cadastro da farmácia')),
+      body: Form(
+        key: _form,
+        autovalidateMode: AutovalidateMode.onUnfocus,
+        child: SingleChildScrollView(
+          child: Column(children: [
+            TextFormField(
+              decoration: const InputDecoration(labelText: 'Nome completo'),
+              validator: _validarNome,
+              onSaved: (v) => _nome = (v ?? '').trim(),
+            ),
+            TextFormField(
+              decoration: const InputDecoration(labelText: 'Celular com DDD'),
+              validator: _validarCelular,
+            ),
+            FilledButton(onPressed: _cadastrar, child: const Text('Cadastrar')),
+            if (_envios > 0) Text('Cadastro enviado: $_nome'),
+            Text('Envios: $_envios'),
+          ]),
+        ),
+      ),
+    );
+  }
 }
 """
 
@@ -124,8 +234,8 @@ M.append(missao("m07a", 7, L("O cadastro da farmácia", "The pharmacy sign-up"),
      L("A ordem importa: primeiro **vazio** (a pessoa ainda não digitou), depois **quantidade**, depois a **regra do 9**. Tirar os não dígitos com `replaceAll(RegExp(r'\\D'), '')` aceita parênteses, hífen e espaços, e dizer quantos dígitos chegaram ajuda quem colou o número com +55. O teste do +55 mostra um limite real: se o app atende estrangeiros, o campo precisa de outro desenho (seletor de país), não de uma regra mais frouxa.",
        "Order matters: first **empty** (the person hasn't typed yet), then **count**, then the **9 rule**. Stripping non-digits with `replaceAll(RegExp(r'\\D'), '')` accepts brackets, hyphens and spaces, and saying how many digits arrived helps whoever pasted the number with +55. The +55 test shows a real limit: if the app serves foreigners, the field needs another design (a country picker), not a looser rule."),
      [L("Faça um if por mensagem, na ordem: vazio, quantidade, nono dígito.", "Write one if per message, in order: empty, count, ninth digit."), L("Depois de limpar a máscara, o dígito que precisa ser 9 é o primeiro depois do DDD; e a mensagem de quantidade precisa dizer quantos dígitos chegaram.", "Once the mask is gone, the digit that must be 9 is the first one after the area code; and the count message must say how many digits arrived.")]),
-   dart(L("O app aceitou um CPF com um número trocado. Escreva `cpfValido` conferindo os dois dígitos verificadores (a conta está no comentário). Pense nos casos que enganam: máscara, resto 10 e CPF com todos os números iguais.",
-          "The app accepted a CPF with one digit swapped. Write `cpfValido` checking both check digits (the calculation is in the comment). Think about the tricky cases: masks, remainder 10 and a CPF with all digits the same."),
+   dart(L("O app aceitou um CPF com um número trocado. Escreva `cpfValido` conferindo os dois dígitos verificadores (a conta está no comentário). Aceite só dígitos com a máscara padrão (pontos e hífen): qualquer outro caractere recusa. Pense nos casos que enganam: máscara, resto 10 e CPF com todos os números iguais.",
+          "The app accepted a CPF with one digit swapped. Write `cpfValido` checking both check digits (the calculation is in the comment). Accept only digits with the standard mask (dots and hyphen): any other character is a rejection. Think about the tricky cases: masks, remainder 10 and a CPF with all digits the same."),
      CPF_INI,
      [teste(L("válido com máscara", "valid with a mask"), "cpfValido('529.982.247-25')", "true"),
       teste(L("válido só com números", "valid, digits only"), "cpfValido('52998224725')", "true"),
@@ -133,22 +243,33 @@ M.append(missao("m07a", 7, L("O cadastro da farmácia", "The pharmacy sign-up"),
       teste(L("dois números do meio trocados de lugar", "two middle digits swapped round"), "cpfValido('529.892.247-25')", "false"),
       teste(L("resto 10 vira 0", "remainder 10 becomes 0"), "cpfValido('100.000.001-08')", "true"),
       teste(L("todos iguais", "all the same"), "cpfValido('111.111.111-11')", "false"),
-      teste(L("faltando um número", "one digit missing"), "cpfValido('529.982.247-2')", "false")],
+      teste(L("faltando um número", "one digit missing"), "cpfValido('529.982.247-2')", "false"),
+      teste(L("letras no meio somem e sobram 11 dígitos", "letters in the middle vanish and 11 digits remain"), "cpfValido('529a982b247c25')", "false"),
+      teste(L("barra no lugar do hífen", "a slash instead of the hyphen"), "cpfValido('529.982.247/25')", "false")],
      CPF_SOL,
-     L("Os dígitos verificadores existem para pegar **erro de digitação**: um número trocado ou dois vizinhos invertidos mudam a soma ponderada. Dois detalhes derrubam implementações apressadas: o **resto 10 vale 0**, e **111.111.111-11** fecha a conta mas não é um CPF emitido, por isso a recusa explícita. Lembre o limite: o dígito diz que o número é **bem formado**, não que **existe** nem que é **da pessoa**; isso só o servidor confere.",
-       "Check digits exist to catch **typing mistakes**: one wrong digit or two neighbours swapped changes the weighted sum. Two details trip up hurried implementations: **remainder 10 counts as 0**, and **111.111.111-11** satisfies the sum but is not an issued CPF, hence the explicit rejection. Remember the limit: the digit says the number is **well formed**, not that it **exists** or **belongs to the person**; only the server checks that."),
-     [L("A conta é a mesma para os dois dígitos: só mudam quantos números entram (9, depois 10) e o peso inicial. Uma função interna chamada duas vezes evita repetir.", "The calculation is the same for both digits: only how many numbers go in (9, then 10) and the starting weight change. An inner function called twice avoids repeating it."), L("Três casos derrubam: a máscara (limpe antes), o resto 10 (vira 0) e todos os números iguais (a conta fecha, mas o CPF não existe).", "Three cases trip it up: the mask (clean it first), remainder 10 (becomes 0) and all digits the same (the sum works, but the CPF does not exist).")]),
+     L("Os dígitos verificadores existem para pegar **erro de digitação**: um número trocado ou dois vizinhos invertidos mudam a soma ponderada. Antes da conta, recuse o que não é a máscara padrão: limpar letras e símbolos e aproveitar o que sobra transformaria '529a982b247c25' num CPF válido (é a mesma regra do cadastro do projeto final). Dois detalhes derrubam implementações apressadas: o **resto 10 vale 0**, e **111.111.111-11** fecha a conta mas não é um CPF emitido, por isso a recusa explícita. Lembre o limite: o dígito diz que o número é **bem formado**, não que **existe** nem que é **da pessoa**; isso só o servidor confere.",
+       "Check digits exist to catch **typing mistakes**: one wrong digit or two neighbours swapped changes the weighted sum. Before the calculation, reject anything that isn't the standard mask: stripping letters and symbols and using what's left would turn '529a982b247c25' into a valid CPF (it's the same rule as the final project's sign-up). Two details trip up hurried implementations: **remainder 10 counts as 0**, and **111.111.111-11** satisfies the sum but is not an issued CPF, hence the explicit rejection. Remember the limit: the digit says the number is **well formed**, not that it **exists** or **belongs to the person**; only the server checks that."),
+     [L("A conta é a mesma para os dois dígitos: só mudam quantos números entram (9, depois 10) e o peso inicial. Uma função interna chamada duas vezes evita repetir.", "The calculation is the same for both digits: only how many numbers go in (9, then 10) and the starting weight change. An inner function called twice avoids repeating it."), L("Quatro casos derrubam: caractere fora da máscara (recuse antes de limpar), a máscara em si (limpe depois), o resto 10 e todos os números iguais (a conta fecha, mas o CPF não existe).", "Four cases trip it up: a character outside the mask (reject before cleaning), the mask itself (clean afterwards), remainder 10 and all digits the same (the sum works, but the CPF does not exist).")]),
    lab(L("Conserte o campo de celular na tela: nada de erro ao abrir, aceitar \"(61) 98888-7777\", recusar \"6198\" e abrir o teclado de telefone.", "Fix the mobile field on screen: no error on opening, accept \"(61) 98888-7777\", reject \"6198\" and open the phone keypad."),
      "formulario", ["quando", "regra", "teclado"], {"quando": "always", "regra": "naoVazio", "teclado": "text"},
      ["sem_erro_inicio", "aceita_valido", "recusa_invalido", "teclado_certo"], {"quando": "onUserInteraction", "regra": "onzeDigitos", "teclado": "phone"},
      L("**onUserInteraction** espera a pessoa mexer antes de reclamar; a regra de **11 dígitos depois de tirar a máscara** aceita parênteses e hífen sem aceitar número curto; e **TextInputType.phone** abre o teclado certo. A regra \"só números\" recusaria a máscara que a Dona Lurdes usa. Fora desta oficina há outra boa opção: **onUnfocus**, que confere quando a pessoa sai do campo.", "**onUserInteraction** waits for the person to touch the field before complaining; the **11 digits after removing the mask** rule accepts brackets and hyphens without accepting a short number; and **TextInputType.phone** opens the right keypad. The \"numbers only\" rule would reject the mask Dona Lurdes uses. Outside this workshop there is another good option: **onUnfocus**, which checks when the person leaves the field."),
      [L("Olhe as três prévias: ao abrir, número com máscara e número curto.", "Look at the three previews: on opening, masked number and short number."), L("Validar quando a pessoa interage, contar dígitos sem a máscara e teclado de telefone.", "Validate on interaction, count digits without the mask and use the phone keyboard.")]),
-   escolha(L("Com onUserInteraction, quem nunca tocou no campo não vê erro, e o Pipo descobriu que dá para enviar o formulário vazio. O que garante a checagem no envio?", "With onUserInteraction, anyone who never touched the field sees no error, and Pipo found the empty form can be sent. What guarantees the check on submit?"),
-     [(L("Chamar validate() no botão e só enviar se devolver true", "Call validate() on the button and only send if it returns true"), True, L("Isso: validate() roda todos os validators, inclusive dos campos nunca tocados, e devolve se tudo passou.", "Right: validate() runs every validator, including untouched fields, and returns whether all passed.")),
-      (L("Trocar o modo para always no momento do envio", "Switch the mode to always at the moment of sending"), False, L("Mudar o modo mostra erros, mas não impede o envio; quem decide é o resultado de validate().", "Changing the mode shows errors but does not stop the send; the result of validate() decides.")),
-      (L("Desabilitar o botão até o controller do celular ter algum texto digitado", "Disable the button until the mobile controller has some text typed"), False, L("Texto qualquer não é texto válido, e botão desabilitado sem explicação confunde.", "Any text is not valid text, and a disabled button with no explanation confuses people."))],
-     L("O modo automático é conforto; a **barreira** é `validate()` no envio. Ele valida todos os campos, inclusive os nunca tocados, e devolve **false** se algum falhar.", "The automatic mode is a convenience; the **barrier** is `validate()` on submit. It validates every field, including untouched ones, and returns **false** if any fails."),
-     [L("Qual método do FormState devolve um bool?", "Which FormState method returns a bool?"), L("É o mesmo usado no onPressed do código do Pipo.", "It is the same one used in onPressed in Pipo's code.")]),
+   tela(L("Agora o formulário inteiro. Hoje ele nasce vermelho (always), não tem validator nenhum e o botão envia até vazio: o servidor recebeu cadastros em branco. Ligue os validators de nome e celular, troque o modo para conferir quando a pessoa sai do campo (onUnfocus) e faça Cadastrar passar por validate() e save(). O jogo vai tocar em Cadastrar com tudo vazio, digitar \"Lurdes Prado\" e \"(61) 98888-7777\" e tocar de novo: só o segundo toque pode virar cadastro.",
+          "Now the whole form. Today it's born red (always), has no validators at all and the button sends even when empty: the server got blank sign-ups. Hook up the name and mobile validators, switch the mode to check when the person leaves the field (onUnfocus) and make Cadastrar go through validate() and save(). The game will tap Cadastrar with everything empty, type \"Lurdes Prado\" and \"(61) 98888-7777\" and tap again: only the second tap may become a sign-up."),
+     FORMFULL_INI, "CadastroFarmacia",
+     [{"tipo": "textos", "textos": ["Cadastro enviado: Lurdes Prado", "Envios: 1"]},
+      {"tipo": "existe", "filtro": {"w": "TextField"}, "min": 2, "rotulo": L("Os dois campos continuam na tela.", "Both fields are still on screen.")},
+      {"tipo": "sem_estouro", "larguras": [320, 412], "escala": 2}],
+     FORMFULL_SOL,
+     L("**validate()** roda os validators de todos os campos, inclusive dos que ninguém tocou, mostra as mensagens e devolve false: por isso o primeiro toque, com tudo vazio, não vira cadastro, e \"Envios: 1\" prova que só o segundo passou. **save()** chama o `onSaved` de cada campo: o valor sai do formulário de uma vez, já limpo, em vez de ser copiado a cada letra. **onUnfocus** confere quando a pessoa sai do campo, sem a tela nascer vermelha como no `always`. E o **SingleChildScrollView** mantém tudo alcançável com letra grande e com as mensagens de erro, que também ocupam espaço.",
+       "**validate()** runs every field's validator, including those nobody touched, shows the messages and returns false: that's why the first tap, with everything empty, doesn't become a sign-up, and \"Envios: 1\" proves only the second one went through. **save()** calls each field's `onSaved`: the value leaves the form in one go, already cleaned, instead of being copied on every keystroke. **onUnfocus** checks when the person leaves the field, without the screen being born red as with `always`. And **SingleChildScrollView** keeps everything reachable with large text and with the error messages, which take up space too."),
+     [L("Quem decide se o envio acontece é o resultado de um método do FormState, não o botão.", "What decides whether sending happens is the result of a FormState method, not the button."), L("Cada campo precisa de uma regra que devolva a mensagem ou nada; o nome que aparece na confirmação deve sair do formulário só quando ele passar.", "Each field needs a rule that returns the message or nothing; the name in the confirmation should leave the form only once it passes.")],
+     toques=["Cadastrar", "campo:Nome completo=Lurdes Prado", "campo:Celular com DDD=(61) 98888-7777", "Cadastrar"],
+     exige=[regra_codigo(r"validate\(\)", "Cadastrar passa por validate().", "Cadastrar goes through validate()."),
+            regra_codigo(r"validator:", "Os campos têm validator.", "The fields have a validator."),
+            regra_codigo(r"AutovalidateMode\.onUnfocus", "O Form confere ao sair do campo (onUnfocus).", "The Form checks on leaving the field (onUnfocus).")],
+     proibe=[regra_codigo(r"AutovalidateMode\.always", "Sem AutovalidateMode.always (a tela nasceria vermelha).", "No AutovalidateMode.always (the screen would be born red).")]),
    classificar(L("Para cada mensagem de erro, ela ajuda a Dona Lurdes a corrigir ou só reclama?", "For each error message, does it help Dona Lurdes fix it or just complain?"),
      [("ajuda", L("Diz o que fazer", "Says what to do")), ("reclama", L("Só diz que errou", "Only says it is wrong"))],
      [(L("\"Digite DDD + 9 dígitos; você digitou 8\"", "\"Type area code + 9 digits; you typed 8\""), "ajuda"),
@@ -258,6 +379,8 @@ class MascaraTelefone {
   }
 }
 """
+MASCARA_PREL, MASCARA_INI, MASCARA_SOL = _prel(MASCARA_INI, MASCARA_SOL, "// No app, isto vira", "class MascaraTelefone")
+_registrar("mascara", MASCARA_PREL, MASCARA_INI)
 
 FORM_INI = """class CadastroAgente extends StatelessWidget {
   const CadastroAgente({super.key});
@@ -569,6 +692,8 @@ COFRE_SOL = COFRE_INI.replace("""Future<void> prepararArmazenamento(Preferencias
     await prefs.setBool('ja_abriu', true);
   }
 }""")
+COFRE_PREL, COFRE_INI, COFRE_SOL = _prel(COFRE_INI, COFRE_SOL, "// Roda no main()", fim="// O app abre logado")
+_registrar("cofre", COFRE_PREL, COFRE_INI)
 
 COD_SESSAO = """Future<void> salvarSessao(Sessao s) async {
   final prefs = SharedPreferencesAsync();
@@ -644,7 +769,7 @@ M.append(missao("m08a", 8, L("Cada dado na sua gaveta", "Every piece of data in 
   L("**Preferência** pequena (com cache ou sempre fresca), **segredo** no cofre (que sobrevive à desinstalação no iOS e não viaja no backup), **estrutura** no banco (cifrado se for dado sensível), **binário** em arquivo, e todo formato com **versão, migração e teste**.", "Small **preference** (cached or always fresh), **secret** in the vault (which survives uninstalling on iOS and doesn't travel in backups), **structure** in the database (encrypted if the data is sensitive), **binary** in a file, and every format with a **version, migration and test**."),
   [escolha(L("O app da farmácia guarda o token no shared_preferences \"só por enquanto\". A versão de testes, um build depurável, foi instalada no celular de uma atendente. Um técnico com cabo USB e o adb copia os arquivos do app. O que ele consegue?", "The pharmacy app keeps the token in shared_preferences \"just for now\". The test version, a debuggable build, was installed on an attendant's phone. A technician with a USB cable and adb copies the app's files. What can he get?"),
      [(L("Ler o token em texto puro e entrar na conta da atendente pelo computador", "Read the token in plain text and get into the attendant's account from a computer"), True, L("Isso: num build depurável, o adb lê a pasta do app, e preferências são um XML sem cifra.", "Right: on a debuggable build, adb reads the app's folder, and preferences are an unencrypted XML.")),
-      (L("Nada, porque desde o Android 12 o adb backup não copia dados de app nenhum", "Nothing, because since Android 12 adb backup doesn't copy any app's data"), False, L("Vale para apps de produção com targetSdk 31 ou mais; build depurável e aparelho com root continuam abertos.", "That holds for production apps targeting SDK 31 or higher; debuggable builds and rooted phones are still open.")),
+      (L("Nada, porque desde o Android 12 o adb backup não copia mais dados de apps", "Nothing, because since Android 12 adb backup no longer copies app data"), False, L("Vale para apps de produção com targetSdk 31 ou mais; build depurável e aparelho com root continuam abertos.", "That holds for production apps targeting SDK 31 or higher; debuggable builds and rooted phones are still open.")),
       (L("Só o tema e o idioma, porque o token fica guardado só na memória do app", "Only the theme and language, because the token is kept only in the app's memory"), False, L("Se foi gravado no shared_preferences, está num arquivo no disco.", "If it was written to shared_preferences, it's in a file on disk."))],
      L("Desde o Android 12, o `adb backup` de um app de produção com targetSdk 31 ou mais não leva os dados dele. Mas build **depurável** (o adb entra na pasta do app), aparelho com **root**, ferramenta de perícia e um backup mal configurado leem o arquivo das preferências, que é texto puro. \"Só por enquanto\" vira produção: segredo vai para o **cofre** desde o primeiro dia.", "Since Android 12, `adb backup` of a production app targeting SDK 31 or higher doesn't take its data. But a **debuggable** build (adb gets into the app's folder), a **rooted** phone, forensic tools and a badly configured backup can read the preferences file, which is plain text. \"Just for now\" becomes production: secrets go to the **vault** from day one."),
      [L("O build era de produção ou depurável?", "Was the build production or debuggable?"), L("Preferências são cifradas?", "Are preferences encrypted?")]),
@@ -704,6 +829,8 @@ MESCLAR_SOL = MESCLAR_INI.replace("""List<Item> mesclar(List<Item> local, List<I
   final ids = porId.keys.toList()..sort();
   return [for (final id in ids) porId[id]!];
 }""")
+MESCLAR_PREL, MESCLAR_INI, MESCLAR_SOL = _prel(MESCLAR_INI, MESCLAR_SOL, "// Junta a lista", fim="// O que a tela mostra")
+_registrar("mesclar", MESCLAR_PREL, MESCLAR_INI)
 
 MIGRAR_INI = """// Versão 1 guardava cada item assim: {'nome': 'Farinha', 'qtd': '2'} (quantidade em texto).
 // Versão 2: {'nome': 'Farinha', 'quantidade': 2} (int; texto que não é número vira 1).
@@ -828,6 +955,8 @@ class _ListaOfflineState extends State<ListaOffline> {
   }
 }
 """
+OFFLINE_PREL, OFFLINE_INI, OFFLINE_SOL = _prel(OFFLINE_INI, OFFLINE_SOL, "class ListaOffline")
+_registrar("offline", OFFLINE_PREL, OFFLINE_INI)
 
 COD_FILA_APAGA = """Future<void> enviarFila() async {
   final pendentes = await banco.pendentes();
@@ -1036,6 +1165,8 @@ HORARIOS_SOL = HORARIOS_INI.replace("""List<Horario> lerHorarios(int status, Str
       }
   ];
 }""")
+HORARIOS_PREL, HORARIOS_INI, HORARIOS_SOL = _prel(HORARIOS_INI, HORARIOS_SOL, "// Recebe o status", fim="// Usado pelos testes")
+_registrar("horarios", HORARIOS_PREL, HORARIOS_INI)
 
 PAGINAS_INI = """class Pagina {
   final List<String> itens;
@@ -1087,6 +1218,8 @@ PAGINAS_SOL = PAGINAS_INI.replace("""  final todos = <String>[];
     if (cursor == null) return todos;
   }
   throw StateError('A paginação passou de $maxPaginas páginas');""")
+PAGINAS_PREL, PAGINAS_INI, PAGINAS_SOL = _prel(PAGINAS_INI, PAGINAS_SOL, "// Junta todas as páginas")
+_registrar("paginas", PAGINAS_PREL, PAGINAS_INI)
 
 TRES_PAGINAS = "ApiFalsa({'inicio': const Pagina(['dipirona', 'soro'], 'p2'), 'p2': const Pagina(['gaze'], 'p3'), 'p3': const Pagina(['pomada'], null)})"
 
@@ -1116,7 +1249,7 @@ M.append(missao("m09a", 9, L("Os horários do ônibus 110", "The number 110 bus 
   [escolha(L("A API respondeu 503 (servidor fora). O que este código faz?", "The API answered 503 (server down). What does this code do?"),
      [(L("Lança ApiException(503) antes de tentar ler o corpo como JSON", "Throws ApiException(503) before trying to read the body as JSON"), True, L("Isso: o if do statusCode barra a resposta de erro.", "Right: the statusCode check stops the error response.")),
       (L("O cliente http lança uma exceção sozinho, porque 503 não é sucesso", "The http client throws an exception on its own, because 503 isn't success"), False, L("O pacote http não lança por status: 503 chega como Response normal.", "The http package doesn't throw on status: 503 arrives as a normal Response.")),
-      (L("Devolve uma lista vazia, porque o corpo do 503 não tem nenhum horário", "Returns an empty list, because the 503 body has no bus times at all"), False, L("O código nunca chega ao jsonDecode com status diferente de 200.", "The code never reaches jsonDecode with a status other than 200."))],
+      (L("Devolve uma lista vazia, porque o corpo do 503 não traz horários", "Returns an empty list, because the 503 body has no bus times"), False, L("O código nunca chega ao jsonDecode com status diferente de 200.", "The code never reaches jsonDecode with a status other than 200."))],
      L("O pacote **http** só lança erro quando **não há resposta** (sem rede, DNS): um `ClientException`. Um **503** é uma resposta: quem decide que é erro é o seu **if (r.statusCode != 200)**. Sem esse if, o app tentaria decodificar uma página de erro como JSON.", "The **http** package only throws when there is **no response** (no network, DNS): a `ClientException`. A **503** is a response: your **if (r.statusCode != 200)** decides it is an error. Without that if, the app would try to decode an error page as JSON."),
      [L("O cliente lança exceção por causa do número do status?", "Does the client throw because of the status number?"), L("Veja o que vem logo depois do await.", "See what comes right after the await.")],
      contexto=codigo(COD_ONIBUS, L("Buscando os horários", "Fetching the times"), "onibus_api.dart")),
@@ -1178,7 +1311,7 @@ M.append(missao("m09a", 9, L("Os horários do ônibus 110", "The number 110 bus 
   L("Rede tem barreiras e estados: confira o **status** com uma exceção **sua**, valide a **forma** com padrões, siga o **cursor** até o fim com limite, crie o **Future uma vez** e mostre carregando, erro, vazio e dados.", "The network has barriers and states: check the **status** with **your own** exception, validate the **shape** with patterns, follow the **cursor** to the end with a limit, create the **Future once** and show loading, error, empty and data."),
   [escolha(L("No ponto de ônibus, o celular está sem rede nenhuma. O Pipo esperava ver ApiException no log, mas viu outra coisa. O quê?", "At the bus stop, the phone has no network at all. Pipo expected to see ApiException in the log, but saw something else. What?"),
      [(L("Um ClientException lançado pelo http, porque nem houve resposta", "A ClientException thrown by http, because there was no response at all"), True, L("Isso: sem resposta não há status; o http lança e o seu if nem roda.", "Right: with no response there's no status; http throws and your if never runs.")),
-      (L("ApiException(0), porque o status de quem está sem rede nenhuma é zero", "ApiException(0), because the status of someone with no network at all is zero"), False, L("Não existe status sem resposta; o código nem chega ao if.", "There's no status without a response; the code never reaches the if.")),
+      (L("ApiException(0), porque o status de quem está sem rede é zero", "ApiException(0), because the status of someone offline is zero"), False, L("Não existe status sem resposta; o código nem chega ao if.", "There's no status without a response; the code never reaches the if.")),
       (L("Um SocketException do dart:io, igual no celular e na web", "A SocketException from dart:io, the same on phone and web"), False, L("SocketException não existe na web; o http embrulha a falha em ClientException.", "SocketException doesn't exist on the web; http wraps the failure in ClientException."))],
      L("Duas famílias de falha: **sem resposta** (o http lança `ClientException`) e **resposta de erro** (status que o seu código transforma em `ApiException`). Trate as duas.", "Two families of failure: **no response** (http throws `ClientException`) and **error response** (a status your code turns into `ApiException`). Handle both."),
      [L("Houve resposta?", "Was there a response?"), L("Qual exceção o pacote http usa para falha de conexão?", "Which exception does the http package use for connection failures?")]),
@@ -1245,6 +1378,8 @@ REPETIR_SOL = REPETIR_INI.replace("""bool deveRepetir(String metodo, Resultado r
   };
   return seguro && temporario;
 }""")
+REPETIR_PREL, REPETIR_INI, REPETIR_SOL = _prel(REPETIR_INI, REPETIR_SOL, "// Decide se o app")
+_registrar("repetir", REPETIR_PREL, REPETIR_INI)
 
 ATRASO_INI = """import 'dart:math';
 
@@ -1332,7 +1467,7 @@ M.append(missao("m09b", 9, L("Quando a rede falha de verdade", "When the network
    escolha(L("O Pipo pôs `.timeout(Duration(seconds: 10))` no POST da encomenda. Aos 10 s o app mostra erro e a cliente toca em Tentar de novo. O que aconteceu com a primeira requisição?", "Pipo added `.timeout(Duration(seconds: 10))` to the order POST. At 10 s the app shows an error and the customer taps Try again. What happened to the first request?"),
      [(L("Foi cancelada: o timeout fecha a conexão e o servidor nunca a recebe", "It was cancelled: the timeout closes the connection and the server never gets it"), False, L("O timeout só completa o Future com erro; a conexão segue.", "The timeout only completes the Future with an error; the connection carries on.")),
       (L("Continua viva: o app parou de esperar, e o servidor pode gravá-la", "It's still alive: the app stopped waiting, and the server may save it"), True, L("Isso: por isso a segunda tentativa precisa da mesma chave.", "Right: that's why the second attempt needs the same key.")),
-      (L("O servidor descarta sozinho todo pedido que demora mais de 10 s", "The server discards on its own any request that takes over 10 s"), False, L("O servidor não sabe do seu timeout.", "The server doesn't know about your timeout."))],
+      (L("O servidor descarta sozinho os pedidos que demoram mais de 10 s", "The server discards on its own requests that take over 10 s"), False, L("O servidor não sabe do seu timeout.", "The server doesn't know about your timeout."))],
      L("`.timeout()` é sobre o **Future**, não sobre a rede: ele para de esperar e lança `TimeoutException`, mas a requisição continua e pode chegar. Para cancelar de verdade, use **AbortableRequest** (com `abortTrigger`) no http ou **CancelToken** no dio, por exemplo quando a pessoa sai da tela. Mesmo cancelada, ela pode já ter chegado: a **chave de idempotência** continua necessária.", "`.timeout()` is about the **Future**, not the network: it stops waiting and throws `TimeoutException`, but the request carries on and may arrive. To really cancel, use **AbortableRequest** (with `abortTrigger`) in http or **CancelToken** in dio, for example when the person leaves the screen. Even cancelled, it may already have arrived: the **idempotency key** is still needed."),
      [L("O timeout mexe na conexão ou no Future?", "Does the timeout touch the connection or the Future?"), L("O servidor sabe que você desistiu?", "Does the server know you gave up?")]),
    escolha(L("O app mostra \"Sem internet\" com base no connectivity_plus. No wifi da padaria, que pede login num portal, ele diz \"conectado\" e tudo falha; no 4G fraco do ponto, diz \"mobile\" e nada carrega. O que está errado?", "The app shows \"No internet\" based on connectivity_plus. On the bakery wifi, which asks for a portal login, it says \"connected\" and everything fails; on the weak 4G at the bus stop, it says \"mobile\" and nothing loads. What's wrong?"),
@@ -1363,7 +1498,7 @@ M.append(missao("m09b", 9, L("Quando a rede falha de verdade", "When the network
   [escolha(L("Cinco requisições saem juntas com o token de acesso vencido. Cada uma recebe 401 e chama \"renovar token\" por conta própria. O servidor de login troca o refresh token a cada uso (rotação). O que acontece?", "Five requests go out together with an expired access token. Each gets a 401 and calls \"renew token\" on its own. The login server swaps the refresh token on every use (rotation). What happens?"),
      [(L("Uma renovação dá certo e as outras usam um refresh já gasto: a pessoa cai do login", "One renewal works and the others use a spent refresh token: the person gets logged out"), True, L("Isso: a renovação precisa ser uma só, compartilhada por quem está esperando.", "Right: the renewal must be a single one, shared by everyone waiting.")),
       (L("Todas renovam e recebem tokens novos, só gastando um pouco mais de rede e bateria", "They all renew and get new tokens, just using a bit more network and battery"), False, L("Com rotação, o refresh token vale uma vez só.", "With rotation, the refresh token is valid only once.")),
-      (L("O servidor junta as cinco renovações numa só, sem o app fazer nada", "The server merges the five renewals into one, without the app doing anything"), False, L("O servidor vê cinco pedidos; quem precisa coordenar é o app.", "The server sees five requests; the app has to coordinate."))],
+      (L("O servidor junta as cinco renovações numa só, por conta própria", "The server merges the five renewals into one by itself"), False, L("O servidor vê cinco pedidos; quem precisa coordenar é o app.", "The server sees five requests; the app has to coordinate."))],
      L("Renovar token é um **recurso compartilhado**: a primeira requisição que recebe 401 inicia a renovação e as outras **esperam o mesmo Future**. Você vai escrever isso na integradora do ato.", "Renewing the token is a **shared resource**: the first request that gets a 401 starts the renewal and the others **await the same Future**. You'll write that in the act's final challenge."),
      [L("O que é rotação de refresh token?", "What is refresh token rotation?"), L("Quantas renovações deveriam acontecer?", "How many renewals should happen?")]),
    linha(L("A cliente foi cobrada duas vezes de novo, mesmo com a chave de idempotência no código. Qual linha anula a proteção?", "The customer was charged twice again, even with the idempotency key in the code. Which line cancels the protection?"),
@@ -1405,8 +1540,8 @@ class Pin {
 
 // true se ALGUM hash da cadeia bate com um pin ainda válido em `agora`
 // (o pin vale até o instante validoAte, inclusive).
-// Se TODOS os pins já venceram, não trave o app: devolva true. O Android faz igual
-// quando o pin-set do Network Security Config passa da data de expiração.
+// Se TODOS os pins já venceram, não trave o app: devolva true (é o que o `expiration`
+// do pin-set faz no Android; no Flutter, essa regra é sua, porque o HttpClient do Dart não lê esse arquivo).
 bool aceitar(List<String> cadeia, List<Pin> pins, DateTime agora) {
   return cadeia.contains(pins.first.hash);
 }
@@ -1423,6 +1558,8 @@ bool aceitar(List<String> cadeia, List<Pin> pins, DateTime agora) {
   return cadeia.any((h) => validos.contains(h));
 }
 """
+PIN_PREL, PIN_INI, PIN_SOL = _prel(PIN_INI, PIN_SOL, "// true se ALGUM", "bool aceitar")
+_registrar("pin", PIN_PREL, PIN_INI)
 HOJE = "DateTime(2026, 12, 23)"
 
 COD_BIOMETRIA = """Future<void> pagarComSaldo(int centavos) async {
@@ -1444,8 +1581,8 @@ Future<void> cobrar(int centavos) async {
 M.append(missao("m09c", 9, L("Quem é você, e este app é mesmo o app?", "Who are you, and is this app really the app?"), "lurdes",
   L("A padaria vai lançar o \"saldo da padaria\": a cliente põe dinheiro e paga o pão com um toque. Antes do lançamento, quatro sustos. A Apple recusou a versão do iPhone por causa do botão \"Entrar com Google\". O gateway de pagamento avisou que a chave secreta da padaria está sendo usada por outro app. Um app clone, modificado, chama a API e se dá desconto. E o neto da Dona Lurdes pegou o celular dela, já desbloqueado, e transferiu R$ 80 de saldo para ele mesmo. \"Eu achava que senha era o suficiente\", diz ela.",
     "The bakery is launching \"bakery credit\": the customer tops up and pays for bread with one tap. Before launch, four scares. Apple rejected the iPhone build because of the \"Sign in with Google\" button. The payment gateway warned that the bakery's secret key is being used by another app. A cloned, modified app calls the API and gives itself discounts. And Dona Lurdes's grandson took her phone, already unlocked, and moved R$ 80 of credit to himself. \"I thought a password was enough\", she says."),
-  L("Segurança mobile parte de uma verdade: **o app está nas mãos de quem tem o aparelho**. Tudo o que vai no pacote, inclusive `--dart-define` e assets, pode ser extraído; ofuscar só atrapalha. **Segredo de verdade mora no servidor**: o app fala com o seu backend, que guarda a chave e fala com o gateway. Para **quem é a pessoa**, as **passkeys** (WebAuthn) trocam a senha por um par de chaves preso ao domínio, que não vaza em página falsa; no Android, o **Credential Manager** junta passkeys, senhas salvas e o login com Google; no iOS, o AuthenticationServices. Se o app oferece login social como conta principal, a diretriz **4.8** da App Store pede também uma opção equivalente com privacidade (nome e e-mail só, e-mail oculto, sem rastreio), como **Entrar com a Apple**. A **biometria** (`local_auth`) só prova que alguém destravou o aparelho; para operação de risco, peça prova **de novo** (step-up), conferida no servidor. Para **este app é o app**, **Play Integrity** e **App Check** (App Attest no iOS) entregam ao servidor um token assinado sobre o app e o aparelho: é um **sinal** para o servidor decidir, assim como **root ou jailbreak**, nunca uma garantia. **Certificate pinning** amarra o app a chaves conhecidas do servidor e barra proxies de interceptação, mas exige **pin reserva e plano de rotação**, senão vira tijolo. A régua do mercado é o **OWASP MASVS** (STORAGE, CRYPTO, AUTH, NETWORK, PLATFORM, CODE, RESILIENCE, PRIVACY), com o guia de testes MASTG.",
-    "Mobile security starts from one truth: **the app is in the hands of whoever holds the device**. Everything in the package, including `--dart-define` and assets, can be extracted; obfuscation only slows people down. **Real secrets live on the server**: the app talks to your backend, which keeps the key and talks to the gateway. For **who the person is**, **passkeys** (WebAuthn) replace the password with a key pair bound to the domain, which doesn't leak on a fake page; on Android, **Credential Manager** brings together passkeys, saved passwords and Sign in with Google; on iOS, AuthenticationServices. If the app offers social login for the main account, App Store guideline **4.8** also requires an equivalent privacy-focused option (name and email only, hidden email, no tracking), such as **Sign in with Apple**. **Biometrics** (`local_auth`) only prove someone unlocked the device; for a risky operation, ask for proof **again** (step-up), checked on the server. For **this app is the app**, **Play Integrity** and **App Check** (App Attest on iOS) hand the server a signed token about the app and device: a **signal** for the server to decide on, like **root or jailbreak**, never a guarantee. **Certificate pinning** ties the app to known server keys and blocks interception proxies, but requires a **backup pin and a rotation plan**, or the app turns into a brick. The industry yardstick is **OWASP MASVS** (STORAGE, CRYPTO, AUTH, NETWORK, PLATFORM, CODE, RESILIENCE, PRIVACY), with the MASTG testing guide."),
+  L("Segurança mobile parte de uma verdade: **o app está nas mãos de quem tem o aparelho**. Tudo o que vai no pacote, inclusive `--dart-define` e assets, pode ser extraído; ofuscar só atrapalha. **Segredo de verdade mora no servidor**: o app fala com o seu backend, que guarda a chave e fala com o gateway. Para **quem é a pessoa**, as **passkeys** (WebAuthn) trocam a senha por um par de chaves preso ao domínio, que não vaza em página falsa; no Android, o **Credential Manager** junta passkeys, senhas salvas e o login com Google; no iOS, o AuthenticationServices. Se o app oferece login social como conta principal, a diretriz **4.8** da App Store pede também uma opção equivalente com privacidade (nome e e-mail só, e-mail oculto, sem rastreio), como **Entrar com a Apple**. A **biometria** (`local_auth`) só prova que alguém destravou o aparelho; para operação de risco, peça prova **de novo** (step-up), conferida no servidor. Para **este app é o app**, **Play Integrity** e **App Check** (App Attest no iOS) entregam ao servidor um token assinado sobre o app e o aparelho: é um **sinal** para o servidor decidir, assim como **root ou jailbreak**, nunca uma garantia. **Certificate pinning** amarra o app a chaves conhecidas do servidor e barra proxies de interceptação, mas exige **pin reserva e plano de rotação**, senão vira tijolo; e no Flutter ele mora no código Dart (`SecurityContext` sem as raízes do sistema, ou `cronet_http`/`cupertino_http`), porque o `HttpClient` do Dart ignora o Network Security Config do Android e o ATS do iOS. A régua do mercado é o **OWASP MASVS** (STORAGE, CRYPTO, AUTH, NETWORK, PLATFORM, CODE, RESILIENCE, PRIVACY), com o guia de testes MASTG.",
+    "Mobile security starts from one truth: **the app is in the hands of whoever holds the device**. Everything in the package, including `--dart-define` and assets, can be extracted; obfuscation only slows people down. **Real secrets live on the server**: the app talks to your backend, which keeps the key and talks to the gateway. For **who the person is**, **passkeys** (WebAuthn) replace the password with a key pair bound to the domain, which doesn't leak on a fake page; on Android, **Credential Manager** brings together passkeys, saved passwords and Sign in with Google; on iOS, AuthenticationServices. If the app offers social login for the main account, App Store guideline **4.8** also requires an equivalent privacy-focused option (name and email only, hidden email, no tracking), such as **Sign in with Apple**. **Biometrics** (`local_auth`) only prove someone unlocked the device; for a risky operation, ask for proof **again** (step-up), checked on the server. For **this app is the app**, **Play Integrity** and **App Check** (App Attest on iOS) hand the server a signed token about the app and device: a **signal** for the server to decide on, like **root or jailbreak**, never a guarantee. **Certificate pinning** ties the app to known server keys and blocks interception proxies, but requires a **backup pin and a rotation plan**, or the app turns into a brick; and in Flutter it lives in Dart code (`SecurityContext` without the system roots, or `cronet_http`/`cupertino_http`), because Dart's `HttpClient` ignores Android's Network Security Config and iOS ATS. The industry yardstick is **OWASP MASVS** (STORAGE, CRYPTO, AUTH, NETWORK, PLATFORM, CODE, RESILIENCE, PRIVACY), with the MASTG testing guide."),
   [termo(L("Passkey", "Passkey"), L("Credencial com par de chaves: a privada fica no aparelho ou no gerenciador de senhas e só assina para o domínio verdadeiro.", "A key-pair credential: the private key stays on the device or password manager and only signs for the real domain.")),
    termo(L("Atestação (Play Integrity, App Check)", "Attestation (Play Integrity, App Check)"), L("Token assinado que diz ao servidor se o pedido veio do app original num aparelho confiável. É sinal, não garantia.", "A signed token telling the server whether the request came from the genuine app on a trustworthy device. A signal, not a guarantee.")),
    termo(L("Certificate pinning", "Certificate pinning"), L("O app só aceita o servidor se a cadeia tiver uma chave pública que ele já conhece.", "The app only accepts the server if the chain has a public key it already knows."))],
@@ -1493,8 +1630,8 @@ M.append(missao("m09c", 9, L("Quem é você, e este app é mesmo o app?", "Who a
       teste(L("todos vencidos: o app não trava", "all expired: the app doesn't lock up"), f"aceitar(['folha3', 'inter3'], [Pin('inter1', DateTime(2026, 1, 31))], {HOJE})", "true"),
       teste(L("vale até o último instante", "valid up to the last instant"), f"aceitar(['inter1'], [Pin('inter1', DateTime(2026, 12, 23)), Pin('x', DateTime(2027, 1, 1))], {HOJE})", "true")],
      PIN_SOL,
-     L("Pinning é uma **lista**, não um valor: o pin do certificado atual e o do **próximo**, que entra numa versão do app **antes** da troca no servidor. Com validade em cada pin, um pin velho para de valer sozinho; e quando **todos** vencem (app esquecido sem atualizar), o app volta a confiar só no TLS comum em vez de virar tijolo, como faz o `expiration` do pin-set no Android. Fixar a chave do **intermediário** ou a sua própria chave pública (mantida nas renovações) muda menos do que fixar o certificado folha. Na web não há pinning: quem decide é o navegador.",
-       "Pinning is a **list**, not a value: the current certificate's pin and the **next** one's, which ships in an app version **before** the server switches. With an expiry on each pin, an old pin stops counting on its own; and when **all** have expired (an app left un-updated), the app falls back to ordinary TLS trust instead of turning into a brick, as the pin-set `expiration` does on Android. Pinning the **intermediate's** key or your own public key (kept across renewals) changes less than pinning the leaf certificate. The web has no pinning: the browser decides."),
+     L("Pinning é uma **lista**, não um valor: o pin do certificado atual e o do **próximo**, que entra numa versão do app **antes** da troca no servidor. Com validade em cada pin, um pin velho para de valer sozinho; e quando **todos** vencem (app esquecido sem atualizar), o app volta a confiar só no TLS comum em vez de virar tijolo, como faz o `expiration` do pin-set no Android. Atenção ao Flutter: o `HttpClient` do Dart (e o `package:http` com `IOClient`) **não lê** o Network Security Config do Android nem o ATS do iOS, então o pin-set do manifesto não protege as chamadas feitas em Dart. Pinning em Flutter se faz no próprio Dart, com `SecurityContext(withTrustedRoots: false)` e `setTrustedCertificatesBytes` com os certificados aceitos (ou `badCertificateCallback`, com muito cuidado), ou trocando o cliente por `cronet_http` (Android) e `cupertino_http` (iOS), que usam a pilha de rede da plataforma e respeitam a configuração dela. Fixar a chave do **intermediário** ou a sua própria chave pública (mantida nas renovações) muda menos do que fixar o certificado folha. Na web não há pinning: quem decide é o navegador.",
+       "Pinning is a **list**, not a value: the current certificate's pin and the **next** one's, which ships in an app version **before** the server switches. With an expiry on each pin, an old pin stops counting on its own; and when **all** have expired (an app left un-updated), the app falls back to ordinary TLS trust instead of turning into a brick, as the pin-set `expiration` does on Android. Careful with Flutter: Dart's `HttpClient` (and `package:http` with `IOClient`) **doesn't read** Android's Network Security Config or iOS ATS, so the manifest's pin-set doesn't protect calls made in Dart. Pinning in Flutter is done in Dart itself, with `SecurityContext(withTrustedRoots: false)` and `setTrustedCertificatesBytes` holding the accepted certificates (or `badCertificateCallback`, very carefully), or by swapping the client for `cronet_http` (Android) and `cupertino_http` (iOS), which use the platform's network stack and respect its configuration. Pinning the **intermediate's** key or your own public key (kept across renewals) changes less than pinning the leaf certificate. The web has no pinning: the browser decides."),
      [L("Primeiro separe os pins que ainda valem hoje. Depois pergunte se algum certificado da cadeia está entre eles.", "First separate the pins still valid today. Then ask whether any certificate in the chain is among them."), L("Se nenhum pin vale mais, a regra do comentário manda não travar. E \"válido até\" inclui o próprio instante.", "If no pin is valid anymore, the comment's rule says don't lock up. And \"valid until\" includes the instant itself.")]),
    classificar(L("Em que grupo do OWASP MASVS cai cada medida do saldo da padaria?", "Which OWASP MASVS group does each measure of the bakery credit fall into?"),
      [("storage", L("MASVS-STORAGE", "MASVS-STORAGE")), ("network", L("MASVS-NETWORK", "MASVS-NETWORK")), ("auth", L("MASVS-AUTH", "MASVS-AUTH")), ("resil", L("MASVS-RESILIENCE", "MASVS-RESILIENCE"))],
@@ -1511,7 +1648,7 @@ M.append(missao("m09c", 9, L("Quem é você, e este app é mesmo o app?", "Who a
    escolha(L("O app clone se dá desconto chamando a API. O Pipo quer bloquear todo celular com root. O que funciona de verdade?", "The cloned app gives itself discounts by calling the API. Pipo wants to block every rooted phone. What really works?"),
      [(L("O servidor confere Play Integrity ou App Check e decide; root vira só mais um sinal", "The server checks Play Integrity or App Check and decides; root is just another signal"), True, L("Isso: e o preço, como você viu no Mundo 8, é calculado no servidor.", "Right: and the price, as you saw in World 8, is calculated on the server.")),
       (L("Reforçar a detecção de root no app com mais checagens até ninguém conseguir burlar", "Harden root detection in the app with more checks until nobody can get around it"), False, L("Quem modificou o app remove a checagem; vira uma corrida sem fim.", "Whoever modified the app removes the check; it becomes an endless race.")),
-      (L("Bloquear todo aparelho com root e mostrar o motivo para quem for barrado", "Block every rooted device and show the reason to anyone who is turned away"), False, L("Barra gente honesta com ROM própria, e o clone nem roda a checagem: o desconto continua.", "It turns away honest people with custom ROMs, and the clone doesn't even run the check: the discount goes on."))],
+      (L("Bloquear aparelhos com root e mostrar o motivo a quem for barrado", "Block rooted devices and show the reason to whoever is turned away"), False, L("Barra gente honesta com ROM própria, e o clone nem roda a checagem: o desconto continua.", "It turns away honest people with custom ROMs, and the clone doesn't even run the check: the discount goes on."))],
      L("Checagem **no app** é removida por quem modifica o app. **Play Integrity** (Android) e **App Check** (com App Attest no iOS) produzem um **token assinado** que o **servidor** confere: o pedido veio do app original, de um aparelho confiável? Mesmo assim é **sinal**, não garantia: o servidor combina com outros (valor, histórico) e pede mais prova só quando o risco sobe. E regra de dinheiro, como desconto, nunca depende do app.", "A check **in the app** gets removed by whoever modifies the app. **Play Integrity** (Android) and **App Check** (with App Attest on iOS) produce a **signed token** the **server** checks: did the request come from the genuine app, on a trustworthy device? Even so it's a **signal**, not a guarantee: the server combines it with others (amount, history) and asks for more proof only when risk rises. And money rules, like discounts, never depend on the app.")
      ,
      [L("Quem roda a checagem de root quando o app foi modificado?", "Who runs the root check when the app has been modified?"), L("Onde fica a decisão que um atacante não alcança?", "Where does the decision live that an attacker can't reach?")])],
@@ -1633,6 +1770,8 @@ TOKEN_SOL = TOKEN_INI.replace("""  Future<String> chamar(Future<int> Function(St
       if (sessao.acesso == usado) await _renovarUmaVez();
       status = await pedido(sessao.acesso);
     }""")
+TOKEN_PREL, TOKEN_INI, TOKEN_SOL = _prel(TOKEN_INI, TOKEN_SOL, "class ClienteKora")
+_registrar("token", TOKEN_PREL, TOKEN_INI)
 
 FILA_INI = """// Da missão anterior (já prontas):
 sealed class Resultado {}
@@ -1753,6 +1892,8 @@ FILA_SOL = FILA_INI.replace("""  Future<int> sincronizar() async {
     }
     return enviados;
   }""")
+FILA_PREL, FILA_INI, FILA_SOL = _prel(FILA_INI, FILA_SOL, "class Fila {", fim="// Usado pelos testes.")
+_registrar("fila", FILA_PREL, FILA_INI)
 
 COD_FILA_TIRA = """while (pendentes.isNotEmpty) {
   final p = pendentes.removeAt(0);
@@ -1779,8 +1920,8 @@ M.append(missao("m09d", 9, L("A sexta-feira do pão de queijo", "Cheese bread Fr
      [L("Quantas chaves existem depois de dois toques?", "How many keys exist after two taps?"), L("Procure onde a chave nasce.", "Find where the key is born.")],
      porques={6: L("Validar antes de criar o pedido está certo.", "Validating before creating the order is right."),
               13: L("O mounted protege o setState; não tem relação com a duplicata.", "mounted protects setState; it's unrelated to the duplicate.")}),
-   dart(L("A fila do repositório. Escreva `sincronizar` seguindo as regras do comentário: ordem, mesma chave, resposta definitiva tira da fila, temporária espera com `atraso` no relógio falso, e depois de 4 tentativas a fila para e guarda o resto. `deveRepetir` e `atraso` da missão anterior já estão no código.",
-          "The repository's queue. Write `sincronizar` following the rules in the comment: order, same key, a definitive answer leaves the queue, a temporary one waits with `atraso` on the fake clock, and after 4 attempts the queue stops and keeps the rest. `deveRepetir` and `atraso` from the previous mission are already in the code."),
+   dart(L("A fila do repositório. Escreva `sincronizar` seguindo as regras do comentário: ordem, mesma chave, resposta definitiva tira da fila, temporária espera com `atraso` no relógio falso, e depois de 4 tentativas a fila para e guarda o resto. `deveRepetir`, `atraso`, o servidor e o relógio falsos já vêm prontos no código fixo.",
+          "The repository's queue. Write `sincronizar` following the rules in the comment: order, same key, a definitive answer leaves the queue, a temporary one waits with `atraso` on the fake clock, and after 4 attempts the queue stops and keeps the rest. `deveRepetir`, `atraso`, the fake server and the fake clock come ready in the fixed code."),
      FILA_INI,
      [teste(L("tudo certo de primeira", "all fine first time"), _fila("['pão', 'bolo', 'café']", "[]", "'$n ${f.pendentes} ${f.relogio.esperas}'"), "3 [] []"),
       teste(L("503 e depois sucesso, com a mesma chave", "503 then success, with the same key"), _fila("['pão', 'bolo']", "[Resposta(503)]", "'$n ${f.relogio.esperas} ${f.api.chavesRecebidas}'"), "2 [250] [k-pão, k-pão, k-bolo]"),
@@ -1852,3 +1993,10 @@ M.append(missao("m09d", 9, L("A sexta-feira do pão de queijo", "Cheese bread Fr
               4: L("Só marcar enviado com 2xx está certo; o problema é que o pedido já saiu da fila antes.", "Only marking it sent on 2xx is right; the problem is the order already left the queue.")})],
   resumo=L("A entrega do ato: encomendas que sobrevivem a sinal ruim, servidor engasgado e token vencido.", "The act's deliverable: orders that survive bad signal, a choking server and an expired token."),
   desafio=True))
+
+
+# código fixo: vai para o prelúdio (a pessoa lê, não edita; redefinir não compila)
+for _m in M:
+    for _ex in [*_m["etapas"], _m["transf"], *_m["revisao"]]:
+        if isinstance(_ex.get("inicial"), str) and _ex["inicial"] in PRELUDIOS:
+            _ex["preludio"] = PRELUDIOS[_ex["inicial"]]

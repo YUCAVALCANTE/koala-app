@@ -128,13 +128,21 @@ export function telaProjeto(C, raiz) {
       avisoNovas(novas),
       h('ol', { class: 'parecer' }, P.decisoes.map((d, k) => { const o = d.opcoes[escolhas[k]]; const max = Math.max(...d.opcoes.map(x => x.pontos)); return h('li', { class: o.pontos === max ? 'cheio' : 'parcial' },
         h('p', { class: 'par-tit' }, `${tx(d.tema)} · ${o.pontos}/${max}`), rico(o.porque)); })),
-      P.bancada ? h('section', { class: 'ideia pj-bancada' }, h('h2', {}, L('Leve para o seu computador', 'Take it to your computer')), rico(P.bancada)) : null);
+      P.bancada ? h('section', { class: 'ideia pj-bancada' }, h('h2', {}, L('Leve para o seu computador', 'Take it to your computer')), rico(P.bancada), passosBancada()) : null);
     dizer(aprovado ? L('Modelos, regras, estado, rede e tela, tudo testado. Agora roda no seu aparelho.', 'Models, rules, state, network and screen, all tested. Now run it on your device.')
       : L('Leia o parecer e volte às tarefas que faltam. A nota que vale é a melhor.', 'Read the feedback and go back to the missing tasks. Your best score is the one that counts.'));
     limpar(F.botoes).append(h('button', { type: 'button', class: 'btn couro', onclick: abertura }, L('Voltar às tarefas', 'Back to tasks')),
       aprovado ? h('a', { class: 'btn ouro', href: '#/certificado' }, t('certificado')) : null);
     F.corpo.querySelector('h1').focus();
     anunciar(F.corpo.querySelector('h1').textContent);
+  }
+  // a trilha da bancada acontece no computador da pessoa: o jogo não tem como conferir, então é uma lista que ela marca
+  function passosBancada() {
+    const r = reg(); r.bancada ||= {};
+    if (!(P.bancada_passos || []).length) return null;
+    return h('fieldset', { class: 'pj-passos' }, h('legend', {}, L('Trilha da bancada (marque o que já fez no seu computador)', 'Workbench trail (tick what you have done on your computer)')),
+      P.bancada_passos.map((p, k) => { const id = `bp-${k}`; const cx = h('input', { type: 'checkbox', id, checked: !!r.bancada[k], onchange: () => { r.bancada[k] = cx.checked; E.salvar(); } });
+        return h('div', { class: 'pj-passo' }, cx, h('label', { for: id }, h('span', { class: 'pj-mundo' }, L(`Mundo ${p.mundo}`, `World ${p.mundo}`)), ' ', rico(p.texto, 'span'))); }));
   }
   abertura();
 }

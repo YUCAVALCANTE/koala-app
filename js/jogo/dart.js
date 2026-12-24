@@ -45,15 +45,18 @@ const linhas = s => s.split('\n').length;
 // Programa de teste: cada teste é uma expressão Dart; o resultado vira texto e é comparado com o esperado.
 // imports de pacotes (package:) são retirados (no jogo, a biblioteca já está lá dentro).
 export function semImports(codigo) {
-  return codigo.split('\n').map(l => (/^\s*import\s+['"]package:/.test(l) ? '' : l)).join('\n');
+  // tira os imports (a linha fica vazia para não mudar a numeração): pacotes já estão na biblioteca e
+  // dart:async, dart:math e dart:convert entram sempre no topo do programa (CABECA)
+  return codigo.split('\n').map(l => (/^\s*import\s+['"](package|dart):/.test(l) ? '' : l)).join('\n');
 }
+const CABECA = "import 'dart:async';\nimport 'dart:math';\nimport 'dart:convert';\n";
 
 export async function montarTeste(codigoAluno, testes, { comWidgets = false, preludio = '' } = {}) {
   const lib = (comWidgets ? await biblioteca() + '\n' : '') + (preludio ? semImports(preludio) + '\n' : '');
   const corpo = semImports(codigoAluno);
   const casos = testes.map(t => `  try { r.add('\${${t.expr}}'); } catch (e) { r.add('${ERRO}\$e'); }`).join('\n');
-  const programa = `${lib}${corpo}\n\nFuture<String> _koalaTestes() async {\n  final r = <String>[];\n${casos}\n  return r.join('${SEP}');\n}\n`;
-  return { programa, deslocamento: linhas(lib) - (lib ? 1 : 0) };
+  const programa = `${CABECA}${lib}${corpo}\n\nFuture<String> _koalaTestes() async {\n  final r = <String>[];\n${casos}\n  return r.join('${SEP}');\n}\n`;
+  return { programa, deslocamento: linhas(CABECA) - 1 + linhas(lib) - (lib ? 1 : 0) };
 }
 
 export async function montarTela(codigoAluno, widget, toques = null, preludio = '') {
@@ -61,8 +64,8 @@ export async function montarTela(codigoAluno, widget, toques = null, preludio = 
   const fim = toques && toques.length
     ? `Future<String> _koalaTela() async => _koalaJson(await _koalaTelaComToques(${widget}(), <String>[${toques.map(t => `'${String(t).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\$/g, '\\$')}'`).join(', ')}]));`
     : `String _koalaTela() => _koalaJson(_quadro(${widget}()));`;
-  const programa = `${lib}${semImports(codigoAluno)}\n\n${fim}\n`;
-  return { programa, deslocamento: linhas(lib) - 1 };
+  const programa = `${CABECA}${lib}${semImports(codigoAluno)}\n\n${fim}\n`;
+  return { programa, deslocamento: linhas(CABECA) - 1 + linhas(lib) - 1 };
 }
 
 // Conferência do código-fonte: o que o enunciado exige ou proíbe (comentários não contam)

@@ -100,7 +100,7 @@ end"""
 COD_PLIST = """<key>NSCameraUsageDescription</key>
 <string>Camera</string>"""
 
-COD_FLUXO_INI = """enum Estado { naoPerguntado, concedida, negada, negadaPermanente, restrita }
+PRE_FLUXO = """enum Estado { naoPerguntado, concedida, negada, negadaPermanente, restrita }
 
 abstract interface class Permissoes {
   Future<Estado> status();       // só lê, não mostra nada
@@ -109,13 +109,7 @@ abstract interface class Permissoes {
   Future<void> abrirAjustes();   // abre a página do app nos Ajustes
 }
 
-/// Devolve 'camera', 'galeria' ou 'ajustes'.
-Future<String> enviarReceita(Permissoes p) async {
-  final s = await p.pedir();
-  return s == Estado.concedida ? 'camera' : 'galeria';
-}
-
-// ---- dublê usado pelos testes (não precisa mexer) ----
+// dublê usado pelos testes: registra cada chamada
 class Falso implements Permissoes {
   Estado atual;
   final bool continua;
@@ -131,6 +125,12 @@ class Falso implements Permissoes {
 Future<String> roteiro(Falso f) async {
   final r = await enviarReceita(f);
   return '$r: ${f.registro.join(', ')}';
+}"""
+
+COD_FLUXO_INI = """/// Devolve 'camera', 'galeria' ou 'ajustes'.
+Future<String> enviarReceita(Permissoes p) async {
+  final s = await p.pedir();
+  return s == Estado.concedida ? 'camera' : 'galeria';
 }"""
 
 COD_FLUXO_SOL = COD_FLUXO_INI.replace("""Future<String> enviarReceita(Permissoes p) async {
@@ -154,12 +154,18 @@ assert COD_FLUXO_SOL != COD_FLUXO_INI
 M.append(missao("m10a", 10, L("A câmera que ninguém deixou usar", "The camera nobody allowed"), "koala",
   L("O Pipo terminou o app da farmácia de Kora. Ao abrir, ele pede câmera, fotos e localização de uma vez. A Dona Lurdes tocou em **Não permitir** duas vezes, sem entender para quê, e agora o botão **Enviar receita** não faz nada: nem câmera, nem aviso. A farmacêutica já recebeu três reclamações.",
     "Pipo has finished the Kora pharmacy app. On launch, it asks for camera, photos and location all at once. Dona Lurdes tapped **Don't allow** twice, without understanding why, and now the **Send prescription** button does nothing: no camera, no message. The pharmacist has already had three complaints."),
-  L("Câmera, localização e microfone são **permissões em tempo de execução**: o app precisa **declarar** cada uma (no AndroidManifest.xml e, no iOS, com uma frase de uso no Info.plist) e **pedir** na hora, pela caixa do sistema. O sistema guarda a resposta. No Android 11 ou mais novo, depois de **duas recusas** a caixa não aparece mais: a permissão fica **negada permanentemente** e só os Ajustes do aparelho mudam isso. No iOS, a caixa aparece **uma única vez**. E no iOS o pacote **permission_handler** só compila as permissões que você habilita: com CocoaPods, uma macro por permissão no Podfile (`PERMISSION_CAMERA=1`); com Swift Package Manager, a presença da chave de uso no Info.plist. Esqueceu? O `request()` volta negado **sem mostrar caixa nenhuma**, um defeito clássico que só aparece no iPhone. Por isso a ordem importa: pedir **no momento do uso**, **explicar antes** com uma tela do próprio app, pedir **só o necessário** e ter um **plano B** para quem nega.",
-    "Camera, location and microphone are **runtime permissions**: the app must **declare** each one (in AndroidManifest.xml and, on iOS, with a usage sentence in Info.plist) and **request** it at the moment, through the system dialog. The system remembers the answer. On Android 11 or newer, after **two refusals** the dialog stops appearing: the permission becomes **permanently denied** and only the device Settings can change it. On iOS, the dialog appears **only once**. And on iOS the **permission_handler** package only compiles the permissions you enable: with CocoaPods, one macro per permission in the Podfile (`PERMISSION_CAMERA=1`); with Swift Package Manager, the presence of the usage key in Info.plist. Forgot it? `request()` comes back denied **without showing any dialog**, a classic bug that only shows up on iPhone. That is why order matters: ask **at the moment of use**, **explain first** with a screen of your own, ask **only for what you need** and have a **plan B** for people who refuse."),
+  L("Antes de tudo, pergunte se você precisa da permissão. Para **tirar uma foto**, o `image_picker` com `ImageSource.camera` abre o **app de câmera do sistema** por um intent, e no Android isso **não precisa da permissão CAMERA**; pior, se o manifesto **declarar** CAMERA (às vezes um pacote declara por você), o intent passa a exigir a permissão concedida e falha sem ela. A permissão só entra quando a câmera roda **dentro do app**, como no pacote `camera` (a farmácia de Kora usa uma moldura para alinhar a receita) ou num leitor de código. Câmera, localização e microfone são **permissões em tempo de execução**: o app precisa **declarar** cada uma (no AndroidManifest.xml e, no iOS, com uma frase de uso no Info.plist) e **pedir** na hora, pela caixa do sistema. O sistema guarda a resposta. No Android 11 ou mais novo, depois de **duas recusas** a caixa não aparece mais: a permissão fica **negada permanentemente** e só os Ajustes do aparelho mudam isso. No iOS, a caixa aparece **uma única vez**. E no iOS o pacote **permission_handler** só compila as permissões que você habilita: com CocoaPods, uma macro por permissão no Podfile (`PERMISSION_CAMERA=1`); com Swift Package Manager (Flutter 3.44 ou mais novo), o próprio pacote lê as chaves de uso do Info.plist para decidir. Esqueceu? O `request()` volta negado **sem mostrar caixa nenhuma**, um defeito clássico que só aparece no iPhone. Por isso a ordem importa: pedir **no momento do uso**, **explicar antes** com uma tela do próprio app, pedir **só o necessário** e ter um **plano B** para quem nega.",
+    "First of all, ask whether you need the permission at all. To **take a photo**, `image_picker` with `ImageSource.camera` opens the **system camera app** through an intent, and on Android that **doesn't need the CAMERA permission**; worse, if the manifest **declares** CAMERA (sometimes a package declares it for you), the intent then requires the permission to be granted and fails without it. The permission only comes in when the camera runs **inside the app**, as with the `camera` package (the Kora pharmacy uses a frame to line up the prescription) or a code scanner. Camera, location and microphone are **runtime permissions**: the app must **declare** each one (in AndroidManifest.xml and, on iOS, with a usage sentence in Info.plist) and **request** it at the moment, through the system dialog. The system remembers the answer. On Android 11 or newer, after **two refusals** the dialog stops appearing: the permission becomes **permanently denied** and only the device Settings can change it. On iOS, the dialog appears **only once**. And on iOS the **permission_handler** package only compiles the permissions you enable: with CocoaPods, one macro per permission in the Podfile (`PERMISSION_CAMERA=1`); with Swift Package Manager (Flutter 3.44 or newer), the package itself reads the Info.plist usage keys to decide. Forgot it? `request()` comes back denied **without showing any dialog**, a classic bug that only shows up on iPhone. That is why order matters: ask **at the moment of use**, **explain first** with a screen of your own, ask **only for what you need** and have a **plan B** for people who refuse."),
   [termo(L("Permissão em tempo de execução", "Runtime permission"), L("Acesso sensível que a pessoa concede ou nega na hora, por uma caixa do sistema.", "Sensitive access the person grants or denies on the spot, through a system dialog.")),
    termo(L("Negada permanentemente", "Permanently denied"), L("O sistema não mostra mais a caixa; só os Ajustes do aparelho reabrem o acesso.", "The system no longer shows the dialog; only the device Settings can reopen access.")),
    termo(L("Justificativa", "Rationale"), L("Tela do próprio app que explica para que serve o acesso, antes da caixa do sistema.", "A screen of your own app that explains what the access is for, before the system dialog."))],
-  [classificar(L("Cada peça da permissão da câmera mora num lugar diferente. Onde fica cada uma?", "Each piece of the camera permission lives in a different place. Where does each one go?"),
+  [escolha(L("A padaria só quer que a pessoa fotografe o bolo encomendado, com `picker.pickImage(source: ImageSource.camera)`. O que vai no AndroidManifest.xml?", "The bakery only wants people to photograph the cake they ordered, with `picker.pickImage(source: ImageSource.camera)`. What goes in AndroidManifest.xml?"),
+     [(L("Nenhuma permissão de câmera: quem fotografa é o próprio app de câmera do sistema", "No camera permission at all: the system camera app takes the photo"), True, L("Isso: o intent de captura não precisa de CAMERA, e declará-la à toa ainda faria o intent exigir a permissão.", "Right: the capture intent doesn't need CAMERA, and declaring it for nothing would even make the intent require the permission.")),
+      (L("A permissão CAMERA, pedida com uma explicação antes, no toque em Fotografar", "The CAMERA permission, requested with an explanation first, on tapping Take photo"), False, L("Esse é o fluxo da câmera dentro do app; aqui quem abre a câmera é o sistema.", "That's the flow for a camera inside the app; here the system opens the camera.")),
+      (L("A permissão CAMERA e `READ_MEDIA_IMAGES`, para salvar a foto e depois ler o arquivo", "The CAMERA permission plus `READ_MEDIA_IMAGES`, to save the photo and read the file afterwards"), False, L("O image_picker devolve o arquivo da foto direto ao app; nenhuma das duas é necessária.", "image_picker hands the photo file straight to the app; neither one is needed."))],
+     L("O **mínimo necessário** começa antes do pedido: se o sistema faz o trabalho (o app de câmera, o seletor de fotos), o app não pede nada. E cuidado com o manifesto: no Android, declarar CAMERA sem precisar faz o intent de captura exigir a permissão. A permissão só se justifica quando a câmera roda **dentro** do app, com o pacote `camera` ou num leitor de código.", "The **minimum needed** starts before the request: if the system does the work (the camera app, the photo picker), the app asks for nothing. And mind the manifest: on Android, declaring CAMERA without needing it makes the capture intent require the permission. The permission is only justified when the camera runs **inside** the app, with the `camera` package or a code scanner."),
+     [L("Quem abre a câmera nesse código: o app ou o sistema?", "Who opens the camera in this code: the app or the system?"), L("Pense no que acontece quando o manifesto declara algo que o app não pede.", "Think about what happens when the manifest declares something the app never requests.")]),
+   classificar(L("A farmácia usa a câmera **dentro do app** (pacote `camera`, com moldura para a receita). Cada peça da permissão mora num lugar diferente. Onde fica cada uma?", "The pharmacy uses the camera **inside the app** (the `camera` package, with a frame for the prescription). Each piece of the permission lives in a different place. Where does each one go?"),
      [("android", L("AndroidManifest.xml", "AndroidManifest.xml")), ("ios", L("Info.plist (iOS)", "Info.plist (iOS)")), ("dart", L("Código Dart do app", "The app's Dart code"))],
      [(L("`<uses-permission android:name=\"android.permission.CAMERA\"/>`", "`<uses-permission android:name=\"android.permission.CAMERA\"/>`"), "android"),
       (L("`NSCameraUsageDescription` com a frase que a pessoa vai ler na caixa", "`NSCameraUsageDescription` with the sentence the person will read in the dialog"), "ios"),
@@ -206,7 +212,8 @@ M.append(missao("m10a", 10, L("A câmera que ninguém deixou usar", "The camera 
      L("Primeiro **ler** o status, que não mostra nada. Cada estado tem um caminho: concedida e restrita não perguntam nada; a recusa definitiva leva aos **Ajustes** (no app de verdade, uma caixa do próprio app com **Abrir Ajustes** e **Escolher da galeria**); e só quem ainda pode responder vê a **explicação** e depois a caixa do sistema. O dublê `Falso` registra cada chamada, e é assim que o teste prova que `pedir()` nunca roda à toa.",
        "First **read** the status, which shows nothing. Each state has a path: granted and restricted ask nothing; the final refusal leads to **Settings** (in the real app, a dialog of your own with **Open Settings** and **Choose from gallery**); and only people who can still answer see the **explanation** and then the system dialog. The `Falso` double records every call, and that's how the test proves `pedir()` never runs for nothing."),
      [L("Antes de pedir qualquer coisa, descubra em que estado a permissão está: ler o estado não mostra caixa nenhuma.", "Before asking for anything, find out what state the permission is in: reading the state shows no dialog at all."),
-      L("Pense em quem ainda pode responder à caixa do sistema e em quem já não pode: só os primeiros devem ver a explicação e, depois, o pedido.", "Think about who can still answer the system dialog and who no longer can: only the former should see the explanation and, after it, the request.")]),
+      L("Pense em quem ainda pode responder à caixa do sistema e em quem já não pode: só os primeiros devem ver a explicação e, depois, o pedido.", "Think about who can still answer the system dialog and who no longer can: only the former should see the explanation and, after it, the request.")],
+     preludio=PRE_FLUXO),
    escolha(L("A Apple recusou a versão da farmácia citando a diretriz 5.1.1. O que está errado no Info.plist?", "Apple rejected the pharmacy version citing guideline 5.1.1. What's wrong in the Info.plist?"),
      [(L("A frase não diz para que a câmera serve nem o que acontece com a foto depois", "The sentence doesn't say what the camera is for or what happens to the photo afterwards"), True, L("Isso: a Apple exige um propósito claro, como \"Usamos a câmera para fotografar sua receita e enviá-la só à farmácia\".", "Right: Apple requires a clear purpose, such as \"We use the camera to photograph your prescription and send it only to the pharmacy\".")),
       (L("A chave certa seria `NSCameraPermission`, com o mesmo nome usado no Android", "The right key would be `NSCameraPermission`, named just the same as on Android"), False, L("A chave existe com esse nome mesmo; o problema é o texto dela.", "The key does exist under that name; the problem is its text.")),
@@ -223,8 +230,8 @@ M.append(missao("m10a", 10, L("A câmera que ninguém deixou usar", "The camera 
   L("Peça **no momento do uso**, **explique antes**, peça **só o necessário** e tenha **um plano B**. Recusa definitiva se resolve com **openAppSettings()**, não com outro `request()`.", "Ask **at the moment of use**, **explain first**, ask **only for what you need** and have **a plan B**. A permanent refusal is solved with **openAppSettings()**, not another `request()`."),
   [linha(L("No iPhone da farmácia, `Permission.camera.request()` volta negado na hora, sem mostrar caixa nenhuma, mesmo numa instalação nova. O Info.plist tem a frase da câmera. Qual linha do Podfile explica isso?", "On the pharmacy iPhone, `Permission.camera.request()` comes back denied instantly, without showing any dialog, even on a fresh install. Info.plist has the camera sentence. Which Podfile line explains it?"),
      COD_PODFILE, 7,
-     L("Com CocoaPods, o permission_handler só compila no iOS as permissões com a macro em **1**. `PERMISSION_CAMERA=0` tira o código da câmera do app: o pedido devolve negado sem caixa, e parece que a pessoa recusou. Troque para `=1` e faça um build limpo. Com Swift Package Manager, quem liga a permissão é a chave de uso no Info.plist.",
-       "With CocoaPods, permission_handler only compiles on iOS the permissions whose macro is **1**. `PERMISSION_CAMERA=0` strips the camera code from the app: the request returns denied with no dialog, and it looks as if the person refused. Switch it to `=1` and do a clean build. With Swift Package Manager, the usage key in Info.plist is what turns the permission on."),
+     L("Com CocoaPods, o permission_handler só compila no iOS as permissões com a macro em **1**. `PERMISSION_CAMERA=0` tira o código da câmera do app: o pedido devolve negado sem caixa, e parece que a pessoa recusou. Troque para `=1` e faça um build limpo. Com Swift Package Manager (Flutter 3.44 ou mais novo), o pacote lê as chaves de uso do Info.plist para decidir quais compilar.",
+       "With CocoaPods, permission_handler only compiles on iOS the permissions whose macro is **1**. `PERMISSION_CAMERA=0` strips the camera code from the app: the request returns denied with no dialog, and it looks as if the person refused. Switch it to `=1` and do a clean build. With Swift Package Manager (Flutter 3.44 or newer), the package reads the Info.plist usage keys to decide which to compile."),
      [L("O pacote compila só as permissões que o projeto liga explicitamente.", "The package only compiles the permissions the project explicitly turns on."), L("Procure a câmera na lista e veja o valor dela.", "Look for the camera in the list and check its value.")],
      porques={8: L("Fotos desligadas não afetam a câmera; e a receita pode vir pelo seletor, que nem precisa dessa permissão.", "Photos being off doesn't affect the camera; and the prescription can come through the picker, which doesn't need that permission."),
               9: L("Localização ligada está certa para o Perto de mim; o problema é outra linha.", "Location on is right for Near me; the problem is another line."),
@@ -253,7 +260,7 @@ COD_MANIFESTO = """<manifest xmlns:android="http://schemas.android.com/apk/res/a
     </application>
 </manifest>"""
 
-COD_APAGAR_INI = """abstract interface class Servicos {
+PRE_APAGAR = """abstract interface class Servicos {
   Future<void> apagarNoServidor(String usuarioId); // pode lançar ErroRede
   Future<void> apagarCofre();      // token e chaves do aparelho
   Future<void> apagarBanco();      // pedidos guardados offline
@@ -266,37 +273,47 @@ class ErroRede implements Exception {
   ErroRede(this.motivo);
 }
 
-/// true = conta apagada. false = o servidor falhou: nada local é apagado, para a pessoa tentar de novo.
-Future<bool> apagarConta(Servicos s, String usuarioId) async {
-  await s.apagarCofre();
-  await s.apagarBanco();
-  await s.apagarNoServidor(usuarioId);
-  return true;
-}
-
-// ---- dublê usado pelos testes (não precisa mexer) ----
+// dublê usado pelos testes: registra cada chamada e guarda o id do analytics
 class Falso implements Servicos {
   final bool semRede;
+  final bool discoCheio; // o servidor responde com um defeito que não é de rede
   final log = <String>[];
-  Falso({this.semRede = false});
+  String idAnalytics = 'anon-7';
+  Falso({this.semRede = false, this.discoCheio = false});
   Future<void> apagarNoServidor(String id) async {
     log.add('servidor:$id');
     if (semRede) throw ErroRede('sem sinal');
+    if (discoCheio) throw StateError('disco cheio no servidor');
   }
   Future<void> apagarCofre() async => log.add('cofre');
   Future<void> apagarBanco() async => log.add('banco');
   Future<void> apagarPrefs() async => log.add('prefs');
-  Future<void> zerarAnalytics() async => log.add('analytics');
+  Future<void> zerarAnalytics() async { log.add('analytics'); idAnalytics = 'anon-8'; }
 }
 
-Future<List<String>> registro({bool semRede = false}) async {
-  final f = Falso(semRede: semRede);
+Future<List<String>> registro({bool semRede = false, bool discoCheio = false}) async {
+  final f = Falso(semRede: semRede, discoCheio: discoCheio);
   try {
     await apagarConta(f, 'u42');
   } catch (e) {
     f.log.add('estourou');
   }
   return f.log;
+}
+
+Future<String> idDepois({bool semRede = false}) async {
+  final f = Falso(semRede: semRede);
+  await apagarConta(f, 'u42');
+  return f.idAnalytics;
+}"""
+
+COD_APAGAR_INI = """/// true = conta apagada. false = o servidor falhou por falta de rede: nada local é apagado, para a pessoa tentar de novo.
+/// Qualquer outro defeito do servidor não é engolido: ele sobe para quem chamou.
+Future<bool> apagarConta(Servicos s, String usuarioId) async {
+  await s.apagarCofre();
+  await s.apagarBanco();
+  await s.apagarNoServidor(usuarioId);
+  return true;
 }"""
 
 COD_APAGAR_SOL = COD_APAGAR_INI.replace("""Future<bool> apagarConta(Servicos s, String usuarioId) async {
@@ -334,7 +351,7 @@ M.append(missao("m10b", 10, L("O que o app não precisa saber", "What the app do
       (L("A localização precisa, o tempo todo", "Precise location, all the time"), False),
       (L("A lista de contatos, para o botão \"indique um amigo\"", "The contact list, for the \"refer a friend\" button"), False)],
      L("Retirada no balcão precisa de **quem**, **o quê**, **quando** e **como avisar**. Aniversário, contatos e localização contínua não servem a essa finalidade; se um dia virarem recurso, entram com **consentimento separado**, que a pessoa pode recusar sem perder o pão.", "Counter pick-up needs **who**, **what**, **when** and **how to warn**. Birthday, contacts and continuous location don't serve that purpose; if they ever become features, they come with **separate consent** the person can refuse without losing the bread."),
-     [L("Para cada dado, pergunte: sem ele, o pão chega?", "For each piece of data, ask: without it, does the bread still arrive?"), L("São três as que valem.", "Three of them apply.")]),
+     [L("Para cada dado, pergunte: sem ele, o pão chega?", "For each piece of data, ask: without it, does the bread still arrive?"), L("Um dado que só serviria a um recurso futuro ainda não tem finalidade.", "Data that would only serve a future feature has no purpose yet.")]),
    escolha(L("No Android 13 ou mais novo, este código precisa da permissão `READ_MEDIA_IMAGES` no manifesto?", "On Android 13 or newer, does this code need the `READ_MEDIA_IMAGES` permission in the manifest?"),
      [(L("Não: abre o seletor de fotos do sistema, que entrega só a foto escolhida", "No: it opens the system photo picker, which hands over only the chosen photo"), True, L("Isso: o image_picker usa o Photo Picker do Android e o PHPicker do iOS, e nenhum dos dois pede acesso à galeria inteira.", "Right: image_picker uses Android's Photo Picker and iOS's PHPicker, and neither asks for access to the whole gallery.")),
       (L("Sim: desde o Android 13, qualquer foto da galeria exige `READ_MEDIA_IMAGES`", "Yes: since Android 13, any photo from the gallery requires `READ_MEDIA_IMAGES`"), False, L("Essa permissão é para apps que leem a galeria por conta própria, não para quem usa o seletor.", "That permission is for apps that read the gallery themselves, not for those using the picker.")),
@@ -362,7 +379,7 @@ M.append(missao("m10b", 10, L("O que o app não precisa saber", "What the app do
       (L("Servidores obrigatoriamente no Brasil, porque a LGPD proíbe guardar dado de saúde fora", "Servers that must be in Brazil, because the LGPD forbids storing health data abroad"), False)],
      L("A LGPD aplicada vira lista de tarefas: **encarregado** com canal público (art. 41), **RIPD** quando o risco é alto, como saúde em volume (art. 38), **transferência internacional** só com um mecanismo válido, como as cláusulas-padrão da ANPD (art. 33), dados de **crianças** com consentimento específico de um dos pais e no melhor interesse delas (art. 14) e uma **política de privacidade** num link público, que o Google Play e a App Store exigem na ficha. Não existe registro prévio de app na ANPD, e a lei não obriga servidor no Brasil: obriga uma base para a transferência.",
        "Applied LGPD turns into a to-do list: a **data protection officer** with a public channel (art. 41), a **RIPD** (impact report) when risk is high, such as health data at scale (art. 38), **international transfer** only with a valid mechanism, such as the ANPD's standard clauses (art. 33), **children's** data with specific consent from a parent and in their best interest (art. 14), and a **privacy policy** at a public link, which Google Play and the App Store require on the listing. There is no prior app registration with the ANPD, and the law doesn't require servers in Brazil: it requires a basis for the transfer."),
-     [L("Para cada item, pergunte qual artigo ou loja pede aquilo; o que ninguém pede é invenção.", "For each item, ask which article or store requires it; whatever nobody requires is made up."), L("Cinco valem. Desconfie de \"aprovado antes\" e de \"obrigatoriamente\".", "Five apply. Be wary of \"approved before\" and \"must be\".")]),
+     [L("Para cada item, pergunte qual artigo ou loja pede aquilo; o que ninguém pede é invenção.", "For each item, ask which article or store requires it; whatever nobody requires is made up."), L("A lei pede mecanismos e responsáveis, não carimbo prévio nem endereço fixo para o servidor.", "The law asks for mechanisms and accountable people, not prior stamps or a fixed server address.")]),
    dart(L("A pessoa tocou em **Apagar minha conta**. Escreva `apagarConta`: primeiro o **servidor** (enquanto o token ainda está no cofre, para o pedido ser autenticado); se ele falhar com `ErroRede`, **não apague nada** no aparelho e devolva `false`; se der certo, apague **banco, preferências e cofre** e **zere o analytics** (um id novo e anônimo, nunca o antigo de novo), e devolva `true`.",
           "The person tapped **Delete my account**. Write `apagarConta`: the **server** first (while the token is still in the vault, so the request is authenticated); if it fails with `ErroRede`, **delete nothing** on the device and return `false`; if it works, wipe the **database, preferences and vault**, **reset analytics** (a new anonymous id, never the old one again), and return `true`."),
      COD_APAGAR_INI,
@@ -370,12 +387,16 @@ M.append(missao("m10b", 10, L("O que o app não precisa saber", "What the app do
       teste(L("Tudo o que é local é apagado, e o analytics zerado", "Everything local is wiped, and analytics reset"), "((await registro()).skip(1).toList()..sort())", "[analytics, banco, cofre, prefs]"),
       teste(L("Devolve true quando deu certo", "Returns true when it worked"), "await apagarConta(Falso(), 'u42')", "true"),
       teste(L("Sem rede: devolve false, sem estourar", "No network: returns false, without blowing up"), "await apagarConta(Falso(semRede: true), 'u42')", "false"),
-      teste(L("Sem rede: nada local é apagado", "No network: nothing local is wiped"), "await registro(semRede: true)", "[servidor:u42]")],
+      teste(L("Sem rede: nada local é apagado", "No network: nothing local is wiped"), "await registro(semRede: true)", "[servidor:u42]"),
+      teste(L("Defeito que não é de rede: sobe, sem apagar nada local", "A fault that isn't a network one: it propagates, wiping nothing local"), "await registro(discoCheio: true)", "[servidor:u42, estourou]"),
+      teste(L("O id do analytics mudou", "The analytics id changed"), "await idDepois()", "anon-8"),
+      teste(L("Sem rede, o id do analytics fica como estava", "Without network, the analytics id stays as it was"), "await idDepois(semRede: true)", "anon-7")],
      COD_APAGAR_SOL,
      L("Apagar o cofre antes do servidor deixaria o pedido **sem token**: a conta continuaria viva no servidor e a pessoa, deslogada, sem como tentar de novo. Por isso o servidor vem **primeiro**, e uma falha de rede **para tudo**. Depois, o aparelho fica limpo, e o analytics recebe um **id novo**: identificar a pessoa de novo com o id antigo desfaria o pedido dela. No servidor, a exclusão alcança também o que foi para terceiros; o que a lei manda guardar (como nota fiscal) fica retido só pelo prazo legal, e a pessoa é avisada disso.",
        "Wiping the vault before the server would leave the request **without a token**: the account would stay alive on the server and the person, signed out, with no way to retry. That's why the server comes **first**, and a network failure **stops everything**. Then the device is wiped, and analytics gets a **new id**: identifying the person again with the old id would undo their request. On the server, deletion also reaches what went to third parties; what the law requires you to keep (such as invoices) is retained only for the legal period, and the person is told so."),
      [L("Qual passo precisa do token para ser autenticado? Ele não pode vir depois de o token sumir do cofre.", "Which step needs the token to be authenticated? It can't come after the token has left the vault."),
-      L("Uma falha de rede no primeiro passo deve deixar o aparelho exatamente como estava: trate só esse erro, devolva cedo, e só depois limpe tudo e troque o id de analytics.", "A network failure on the first step must leave the device exactly as it was: handle just that error, return early, and only then wipe everything and swap the analytics id.")]),
+      L("Uma falha de rede no primeiro passo deve deixar o aparelho exatamente como estava: trate só esse tipo de erro (um defeito diferente precisa continuar subindo), devolva cedo, e só depois limpe tudo e troque o id de analytics.", "A network failure on the first step must leave the device exactly as it was: handle just that type of error (a different fault must keep propagating), return early, and only then wipe everything and swap the analytics id.")],
+     preludio=PRE_APAGAR),
    escolha(L("A farmácia de Kora passou a usar o app para receitas. Um parceiro de anúncios oferece dinheiro pela lista de remédios comprados e pelo identificador de publicidade do aparelho. O que você responde?", "The Kora pharmacy now uses the app for prescriptions. An advertising partner offers money for the list of medicines bought and the device's advertising identifier. What do you answer?"),
      [(L("Aceitar, desde que a política de privacidade cite o parceiro e a pessoa marque uma caixa de concordo no cadastro", "Accept, as long as the privacy policy names the partner and the person ticks an I agree box at sign-up"), False, L("Remédio comprado é dado de saúde, e a LGPD veda repassá-lo para ganho econômico; uma caixa no cadastro não muda isso.", "Medicines bought are health data, and the LGPD forbids passing them on for economic gain; a box at sign-up doesn't change that.")),
       (L("Recusar a lista de remédios, que é dado de saúde, e usar o identificador só com consentimento e o ATT", "Refuse the medicine list, which is health data, and use the identifier only with consent and ATT"), True, L("Isso: saúde não vira anúncio, e o identificador de publicidade depende do consentimento da pessoa (e do ATT, no iOS).", "Right: health doesn't become ads, and the advertising identifier depends on the person's consent (and on ATT, on iOS).")),
@@ -383,14 +404,14 @@ M.append(missao("m10b", 10, L("O que o app não precisa saber", "What the app do
      L("Dado de **saúde** é sensível (art. 11), e o **§ 4** veda o uso compartilhado de dados de saúde para obter **vantagem econômica**. O identificador de publicidade é dado pessoal: anúncio personalizado pede **consentimento**, e no iOS o app precisa da caixa do **App Tracking Transparency** antes de ler o IDFA ou rastrear entre apps.", "**Health** data is sensitive (art. 11), and **§ 4** forbids sharing health data to obtain **economic advantage**. The advertising identifier is personal data: personalised ads need **consent**, and on iOS the app needs the **App Tracking Transparency** prompt before reading the IDFA or tracking across apps."),
      [L("O que uma lista de remédios revela sobre alguém?", "What does a list of medicines reveal about someone?"), L("Trocar o nome por um identificador fixo torna o dado anônimo?", "Does swapping a name for a fixed identifier make the data anonymous?")]),
    multipla(L("A Dona Lurdes escreveu para a farmácia pelo app. Quais pedidos dela a farmácia precisa atender pela LGPD (art. 18)?", "Dona Lurdes wrote to the pharmacy through the app. Which of her requests must the pharmacy meet under the LGPD (art. 18)?"),
-     [(L("Ver uma cópia de todos os dados que guardam sobre ela", "See a copy of all the data they keep about her"), True),
-      (L("Corrigir o telefone, que mudou no mês passado", "Correct her phone number, which changed last month"), True),
-      (L("Saber com quais empresas os dados dela foram compartilhados", "Know which companies her data was shared with"), True),
-      (L("Retirar o consentimento para receber ofertas", "Withdraw consent to receive offers"), True),
+     [(L("Ver uma cópia dos dados que a farmácia guarda sobre ela, do cadastro às compras", "See a copy of the data the pharmacy keeps about her, from sign-up to purchases"), True),
+      (L("Corrigir o telefone do cadastro, que mudou no mês passado quando ela trocou de chip", "Correct the phone number on file, which changed last month when she got a new SIM"), True),
+      (L("Saber com quais empresas parceiras os dados dela foram compartilhados até hoje", "Know which partner companies her data has been shared with so far"), True),
+      (L("Retirar o consentimento que deu no cadastro para receber ofertas pelo aplicativo", "Withdraw the consent she gave at sign-up to receive offers through the app"), True),
       (L("Apagar as receitas de remédio controlado que a farmácia é obrigada a reter", "Delete the controlled-medicine prescriptions the pharmacy is required to retain"), False),
       (L("Impedir que a farmácia use o CPF dela para emitir a nota fiscal das compras", "Stop the pharmacy using her tax ID to issue the invoices for her purchases"), False)],
      L("O art. 18 garante **acesso**, **correção**, **informação sobre compartilhamento**, **portabilidade**, **revogação do consentimento** e **eliminação** do que foi tratado com consentimento. O que a lei **obriga** a guardar ou a fazer (receitas retidas pela vigilância sanitária, a nota fiscal da compra) segue valendo, e a pessoa é informada.", "Art. 18 guarantees **access**, **correction**, **information about sharing**, **portability**, **withdrawal of consent** and **deletion** of what was processed by consent. What the law **requires** you to keep or do (prescriptions retained under health regulations, the purchase invoice) still applies, and the person is told."),
-     [L("Quatro valem.", "Four apply."), L("Uma obrigação legal pesa mais que o pedido da pessoa.", "A legal duty outweighs the person's request.")])],
+     [L("O art. 18 dá controle sobre o que a farmácia guarda por escolha, não sobre o que a lei a manda guardar.", "Art. 18 gives control over what the pharmacy keeps by choice, not over what the law makes it keep."), L("Uma obrigação legal pesa mais que o pedido da pessoa.", "A legal duty outweighs the person's request.")])],
   escolha(L("O posto de saúde quer usar um SDK gratuito de \"engajamento\" que lê a lista de apps instalados no aparelho. O que você recomenda?", "The health post wants to use a free \"engagement\" SDK that reads the list of apps installed on the device. What do you recommend?"),
      [(L("Instalar e declarar tudo no Data safety, já que a declaração honesta resolve o problema", "Install it and declare everything in Data safety, since an honest declaration solves the problem"), False, L("Declarar não torna necessário: a lista de apps revela saúde, religião e finanças sem servir à vacinação.", "Declaring doesn't make it necessary: the app list reveals health, religion and finances without serving vaccination.")),
       (L("Instalar, mas pedir consentimento numa caixa na abertura, com o botão Aceitar em destaque e letra grande", "Install it, but ask for consent in a launch dialog, with the Accept button highlighted in large text"), False, L("Consentimento empurrado na abertura não é livre, e o dado continua sem finalidade.", "Consent pushed at launch isn't free, and the data still has no purpose.")),
@@ -403,7 +424,7 @@ M.append(missao("m10b", 10, L("O que o app não precisa saber", "What the app do
      L("`READ_MEDIA_IMAGES` dá acesso à galeria inteira e, no Google Play, só passa para apps cuja função central é a galeria, com declaração. Para anexar uma receita, o **seletor de fotos** (que o image_picker já usa) entrega a foto escolhida sem permissão nenhuma: apague a linha e a declaração.",
        "`READ_MEDIA_IMAGES` grants access to the whole gallery and, on Google Play, only passes for apps whose core function is the gallery, with a declaration. To attach a prescription, the **photo picker** (which image_picker already uses) returns the chosen photo with no permission at all: delete the line and the declaration."),
      [L("O seletor do sistema não precisa de permissão de galeria.", "The system picker needs no gallery permission."), L("Procure a permissão que lê todas as fotos.", "Look for the permission that reads every photo.")],
-     porques={2: L("A câmera é usada para fotografar a receita e está declarada no lugar certo.", "The camera is used to photograph the prescription and is declared in the right place."),
+     porques={2: L("A farmácia fotografa a receita com a câmera dentro do próprio app (pacote camera), e aí a permissão de câmera é necessária.", "The pharmacy photographs the prescription with the camera inside its own app (camera package), and then the camera permission is needed."),
               4: L("Internet é necessária para enviar a receita e não passa por política especial.", "Internet is needed to send the prescription and isn't under any special policy.")}),
    escolha(L("Num Android 14, a Dona Lurdes respondeu à caixa da galeria com **Selecionar fotos** e escolheu só a foto da receita. Na semana seguinte, o app mostra a galeria vazia. O que o app deveria fazer?", "On Android 14, Dona Lurdes answered the gallery dialog with **Select photos** and picked only the prescription photo. The next week, the app shows an empty gallery. What should the app do?"),
      [(L("Tratar o acesso parcial como normal e oferecer um botão para escolher mais fotos quando ela quiser", "Treat partial access as normal and offer a button to pick more photos whenever she wants"), True, L("Isso: acesso parcial é uma resposta válida, e o app pede de novo só quando a pessoa quer mais.", "Right: partial access is a valid answer, and the app asks again only when the person wants more.")),
@@ -532,6 +553,106 @@ const ofertas = AndroidNotificationChannel(
   importance: Importance.low,
 );"""
 
+PRE_PUSH = """class Mensagem {
+  final Map<String, Object?> data; // como RemoteMessage.data
+  const Mensagem(this.data);
+}
+
+/// Como o FirebaseMessaging:
+/// getInitialMessage() = a notificação que abriu o app que estava fechado (ou null);
+/// aoAbrir(f) = o mesmo que FirebaseMessaging.onMessageOpenedApp.listen(f), com o app em segundo plano.
+abstract interface class Push {
+  Future<Mensagem?> getInitialMessage();
+  void aoAbrir(void Function(Mensagem) f);
+}
+
+// dublê usado pelos testes
+class PushFalso implements Push {
+  final Mensagem? inicial;
+  void Function(Mensagem)? _ouvinte;
+  PushFalso([this.inicial]);
+  Future<Mensagem?> getInitialMessage() async => inicial;
+  void aoAbrir(void Function(Mensagem) f) => _ouvinte = f;
+  void tocar(Mensagem m) => _ouvinte?.call(m);
+}
+
+Future<String> abrir({Mensagem? inicial, List<Mensagem> depois = const []}) async {
+  final rotas = <String>[];
+  final p = PushFalso(inicial);
+  await configurarAberturas(p, rotas.add);
+  for (final m in depois) {
+    p.tocar(m);
+  }
+  return rotas.isEmpty ? '(nenhuma)' : rotas.join(' ');
+}"""
+
+COD_PUSH_INI = """/// Rota para a notificação tocada. Payload estranho volta para '/'.
+String rotaDaNotificacao(Map<String, Object?> dados) {
+  return '/${dados['tipo']}/${dados['id']}';
+}
+
+/// Liga as portas de entrada pela notificação.
+Future<void> configurarAberturas(Push push, void Function(String rota) ir) async {
+  push.aoAbrir((m) => ir(rotaDaNotificacao(m.data)));
+}"""
+
+COD_PUSH_SOL = """final _soDigitos = RegExp(r'^[0-9]{1,9}$');
+const _lojas = {'padaria', 'farmacia'};
+
+/// Rota para a notificação tocada. Payload estranho volta para '/'.
+String rotaDaNotificacao(Map<String, Object?> dados) {
+  final id = dados['id'];
+  final idOk = id is String && _soDigitos.hasMatch(id);
+  switch (dados['tipo']) {
+    case 'consulta':
+      return idOk ? '/consultas/$id' : '/';
+    case 'pedido':
+      final loja = dados['loja'];
+      return idOk && _lojas.contains(loja) ? '/pedidos/$loja/$id' : '/';
+    case 'ofertas':
+      return '/ofertas';
+  }
+  return '/';
+}
+
+/// Liga as portas de entrada pela notificação.
+Future<void> configurarAberturas(Push push, void Function(String rota) ir) async {
+  final inicial = await push.getInitialMessage(); // o app estava fechado
+  if (inicial != null) ir(rotaDaNotificacao(inicial.data));
+  push.aoAbrir((m) => ir(rotaDaNotificacao(m.data))); // estava em segundo plano
+}"""
+
+PRE_AVALIAR = """class Sessao {
+  final String momento;          // 'abriu', 'pedido_retirado', 'erro_pagamento' ou 'cancelou'
+  final int pedidosOk;           // pedidos concluídos desde que instalou
+  final bool teveErro;           // alguma falha ou erro nesta sessão
+  final DateTime? ultimoPedido;  // última vez que o app chamou requestReview()
+  final DateTime agora;
+  const Sessao(this.momento, this.pedidosOk, this.teveErro, this.ultimoPedido, this.agora);
+}
+
+final hoje = DateTime.utc(2026, 12, 20, 10);
+
+Sessao sessao({String momento = 'pedido_retirado', int pedidosOk = 5, bool teveErro = false, int? diasDesdePedido}) =>
+    Sessao(momento, pedidosOk, teveErro,
+        diasDesdePedido == null ? null : hoje.subtract(Duration(days: diasDesdePedido)), hoje);"""
+
+COD_AVALIAR_INI = """/// true = é uma boa hora para chamar InAppReview.instance.requestReview().
+bool deveAvaliar(Sessao s) {
+  return s.momento == 'pedido_retirado';
+}"""
+
+COD_AVALIAR_SOL = """/// true = é uma boa hora para chamar InAppReview.instance.requestReview().
+bool deveAvaliar(Sessao s) {
+  if (s.momento != 'pedido_retirado') return false; // logo depois de dar certo
+  if (s.pedidosOk < 3) return false;                // já viu o app funcionar
+  if (s.teveErro) return false;                     // nunca depois de um tropeço
+  final ultimo = s.ultimoPedido;
+  if (ultimo != null && s.agora.difference(ultimo) < const Duration(days: 120)) return false;
+  return true;
+}"""
+
+
 M.append(missao("m10c", 10, L("O lembrete que chegou de madrugada", "The reminder that arrived in the small hours"), "pipo",
   L("O posto de saúde pediu um lembrete um dia antes de cada consulta. O Pipo fez em uma tarde. Resultado da primeira semana: a Dona Lurdes, com consulta às 6h30, foi acordada às 6h30 do dia anterior; o Seu Anselmo, que estava visitando a filha em Manaus, recebeu o aviso uma hora fora do combinado; e quem tem celular novo não recebeu nada. Para piorar, a padaria usa o mesmo canal para mandar ofertas três vezes por dia, e metade da vila desligou as notificações do app.",
     "The health post asked for a reminder one day before each appointment. Pipo built it in an afternoon. First week's results: Dona Lurdes, with a 6:30 appointment, was woken at 6:30 the day before; Seu Anselmo, visiting his daughter in Manaus, got the alert an hour off; and people with new phones got nothing at all. To make it worse, the bakery uses the same channel for offers three times a day, and half the village has turned off the app's notifications."),
@@ -580,6 +701,27 @@ M.append(missao("m10c", 10, L("O lembrete que chegou de madrugada", "The reminde
       L("O FCM entrega pelo APNs, e o iPhone mostra o aviso", "FCM delivers through APNs, and the iPhone shows the alert")],
      L("Primeiro a **licença** (autorização), depois o **endereço** (registro no APNs e token do FCM), o **cadastro** do endereço no servidor, o **envio** pelo FCM e a **entrega** pelo APNs. O token pode mudar (reinstalação, restauração): o app escuta a troca e manda o novo ao servidor.", "First the **licence** (authorisation), then the **address** (APNs registration and FCM token), **registering** that address on the server, **sending** through FCM and **delivery** through APNs. The token can change (reinstall, restore): the app listens for the change and sends the new one to the server."),
      [L("Sem autorização, o aviso não aparece; sem token, o servidor não acha o aparelho.", "Without authorisation, the alert won't show; without a token, the server can't find the device."), L("No iPhone, quem entrega de fato é o serviço da Apple.", "On iPhone, Apple's service is what actually delivers.")]),
+   dart(L("A push de \"consulta remarcada\" chega, a Dona Lurdes toca nela e o app abre na tela inicial, não na consulta. Escreva as duas partes. `rotaDaNotificacao`: `consulta` com `id` → `/consultas/<id>`; `pedido` com `id` e `loja` (`padaria` ou `farmacia`) → `/pedidos/<loja>/<id>`; `ofertas` → `/ofertas`. O `id` só vale se for **texto com até 9 dígitos**; qualquer outra coisa (tipo desconhecido, link, id com barra, número em vez de texto) → `/`. E `configurarAberturas`, que leva para a rota certa nos **dois** jeitos de abrir pela notificação: com o app **fechado** e com o app **em segundo plano**.",
+          "The \"appointment rescheduled\" push arrives, Dona Lurdes taps it and the app opens on the home screen, not on the appointment. Write both parts. `rotaDaNotificacao`: `consulta` with `id` → `/consultas/<id>`; `pedido` with `id` and `loja` (`padaria` or `farmacia`) → `/pedidos/<loja>/<id>`; `ofertas` → `/ofertas`. The `id` only counts if it's **text with up to 9 digits**; anything else (unknown type, a link, an id with a slash, a number instead of text) → `/`. And `configurarAberturas`, which leads to the right route in **both** ways of opening from the notification: with the app **closed** and with the app **in the background**."),
+     COD_PUSH_INI,
+     [teste(L("Consulta remarcada", "Rescheduled appointment"), "rotaDaNotificacao({'tipo': 'consulta', 'id': '381'})", "/consultas/381"),
+      teste(L("Pedido pronto na farmácia", "Order ready at the pharmacy"), "rotaDaNotificacao({'tipo': 'pedido', 'loja': 'farmacia', 'id': '77'})", "/pedidos/farmacia/77"),
+      teste(L("Ofertas", "Offers"), "rotaDaNotificacao({'tipo': 'ofertas'})", "/ofertas"),
+      teste(L("Id com barras não monta caminho", "An id with slashes builds no path"), "rotaDaNotificacao({'tipo': 'consulta', 'id': '381/../../conta/apagar'})", "/"),
+      teste(L("Loja que não existe", "A store that doesn't exist"), "rotaDaNotificacao({'tipo': 'pedido', 'loja': 'banco', 'id': '5'})", "/"),
+      teste(L("Link de fora é ignorado", "An outside link is ignored"), "rotaDaNotificacao({'tipo': 'link', 'url': 'https://premio.example'})", "/"),
+      teste(L("Id que não é texto", "An id that isn't text"), "rotaDaNotificacao({'tipo': 'consulta', 'id': 381})", "/"),
+      teste(L("Payload vazio", "Empty payload"), "rotaDaNotificacao({})", "/"),
+      teste(L("App fechado, aberto pela notificação", "Closed app, opened from the notification"), "await abrir(inicial: const Mensagem({'tipo': 'consulta', 'id': '12'}))", "/consultas/12"),
+      teste(L("App em segundo plano", "App in the background"), "await abrir(depois: const [Mensagem({'tipo': 'ofertas'})])", "/ofertas"),
+      teste(L("Aberto pelo ícone: não navega", "Opened from the icon: no navigation"), "await abrir()", "(nenhuma)"),
+      teste(L("As duas portas na mesma sessão", "Both doors in the same session"), "await abrir(inicial: const Mensagem({'tipo': 'consulta', 'id': '12'}), depois: const [Mensagem({'tipo': 'ofertas'})])", "/consultas/12 /ofertas")],
+     COD_PUSH_SOL,
+     L("Tocar numa notificação é uma **porta de entrada**, como o deep link do mundo 6, e o payload é **dado de fora**: pode estar velho, vir de uma versão antiga do servidor ou ser montado por alguém. Por isso o app aceita só os tipos que conhece e só monta a rota com um id que passa na validação; o resto cai na tela inicial, sem estourar. No FCM, os valores de `data` chegam como texto, então um número ali já é sinal de payload errado. E são duas portas: `getInitialMessage()` devolve a notificação que abriu o app **fechado** (uma vez só), e `onMessageOpenedApp` avisa quando ela traz o app de **segundo plano**. Quem trata só uma delas tem metade dos toques caindo na tela errada.",
+       "Tapping a notification is an **entry point**, like world 6's deep link, and the payload is **outside data**: it may be stale, come from an old server version or be crafted by someone. So the app accepts only the types it knows and builds the route only with an id that passes validation; everything else lands on the home screen, without blowing up. In FCM, `data` values arrive as text, so a number there already signals a bad payload. And there are two doors: `getInitialMessage()` returns the notification that opened the **closed** app (just once), and `onMessageOpenedApp` tells you when it brings the app back from the **background**. Handle only one and half the taps land on the wrong screen."),
+     [L("Trate o payload como dado de fora: decida pelo tipo, e só use o id depois de conferir que ele é texto e só tem dígitos.", "Treat the payload as outside data: decide by type, and only use the id after checking it's text made only of digits."),
+      L("O app pode estar fechado de vez ou só parado quando a pessoa toca; cada situação chega por um caminho diferente.", "The app may be fully closed or just paused when the person taps; each situation arrives by a different path.")],
+     preludio=PRE_PUSH),
    escolha(L("Com os dois canais abaixo, a Dona Lurdes desligou só as ofertas. Antes, com um canal só, o que ela fez?", "With the two channels below, Dona Lurdes turned off only the offers. Before, with a single channel, what did she do?"),
      [(L("Desligou tudo, inclusive os lembretes de consulta, porque não dava para separar", "Turned off everything, including appointment reminders, because they couldn't be separated"), True, L("Isso: com um canal só, calar as ofertas cala o lembrete junto.", "Right: with a single channel, silencing offers silences the reminder too.")),
       (L("Silenciou as ofertas pelo modo Não Perturbe, que deixa passar só o que é importante", "Silenced the offers with Do Not Disturb, which lets through only what matters"), False, L("O Não Perturbe não sabe o que é oferta e o que é consulta: ele olha o canal e a importância.", "Do Not Disturb doesn't know offers from appointments: it looks at the channel and its importance.")),
@@ -600,9 +742,9 @@ M.append(missao("m10c", 10, L("O lembrete que chegou de madrugada", "The reminde
       L("A frase só deve existir quando o interruptor está ligado; dentro de uma lista de filhos dá para incluir um widget condicionalmente.", "The sentence should only exist when the switch is on; inside a list of children you can include a widget conditionally.")],
      toques=["Lembrar consultas"])],
   escolha(L("A farmácia quer um lembrete diário do remédio às 8h. O Pipo agendou a primeira vez e somou 24 horas para cada dia seguinte, num aparelho de uma cidade com horário de verão. O que acontece?", "The pharmacy wants a daily medicine reminder at 8:00. Pipo scheduled the first one and added 24 hours for each following day, on a phone in a city with daylight saving. What happens?"),
-     [(L("Nada muda: um dia sempre tem 24 horas, então o lembrete continua chegando às 8h em todas as estações do ano", "Nothing changes: a day always has 24 hours, so the reminder keeps arriving at 8:00 in every season of the year"), False, L("No dia em que o relógio muda, aquele dia tem 23 ou 25 horas.", "On the day the clocks change, that day has 23 or 25 hours.")),
+     [(L("O lembrete continua às 8h, porque somar 24 horas por dia mantém o mesmo horário o ano inteiro", "The reminder stays at 8:00, because adding 24 hours a day keeps the same time the whole year round"), False, L("No dia em que o relógio muda, aquele dia tem 23 ou 25 horas.", "On the day the clocks change, that day has 23 or 25 hours.")),
       (L("Depois da troca de horário, chega às 7h ou às 9h; o certo é repetir pela hora do relógio", "After the clocks change, it arrives at 7:00 or 9:00; the right way is to repeat by clock time"), True, L("Isso: repetir \"todo dia às 8h\" na zona da pessoa (matchDateTimeComponents) acompanha a troca.", "Right: repeating \"every day at 8:00\" in the person's zone (matchDateTimeComponents) follows the change.")),
-      (L("O sistema corrige sozinho, porque toda notificação agendada segue o relógio do aparelho", "The system fixes it on its own, because every scheduled notification follows the device clock"), False, L("Agendar \"daqui a 24 horas\" fixa um instante, e o sistema dispara naquele instante.", "Scheduling \"24 hours from now\" fixes an instant, and the system fires at that instant."))],
+      (L("O sistema corrige sozinho, porque a notificação agendada segue o relógio do aparelho", "The system fixes it on its own, because a scheduled notification follows the device clock"), False, L("Agendar \"daqui a 24 horas\" fixa um instante, e o sistema dispara naquele instante.", "Scheduling \"24 hours from now\" fixes an instant, and the system fires at that instant."))],
      L("Mesma ideia, outro caso: **instante** não é **hora do relógio**. Lembrete que repete pela hora do relógio usa a **zona** (pacote timezone) e repete pelo **horário** (`matchDateTimeComponents: DateTimeComponents.time`), não por somas de 24 horas.", "Same idea, another case: an **instant** is not a **clock time**. A reminder that repeats by clock time uses the **zone** (timezone package) and repeats by **time of day** (`matchDateTimeComponents: DateTimeComponents.time`), not by adding 24 hours."),
      [L("Quantas horas tem o dia da troca de horário?", "How many hours does the clock-change day have?"), L("A pessoa quer o lembrete num instante fixo ou às 8h?", "Does the person want the reminder at a fixed instant or at 8:00?")]),
   L("Hora **conhecida no aparelho** é notificação **local**; novidade **do servidor** é **push** (FCM, e APNs no iPhone). No Android 13+, peça **POST_NOTIFICATIONS** no contexto. Informe o `androidScheduleMode`, reagende depois do **reboot** e lembre do teto de **64** pendentes no iOS. Guarde o instante em **UTC** e calcule no **fuso** da pessoa, sem madrugada. **Canais** separados e pouca mensagem.", "A time **known on the device** is a **local** notification; news **from the server** is **push** (FCM, and APNs on iPhone). On Android 13+, request **POST_NOTIFICATIONS** in context. Set `androidScheduleMode`, reschedule after a **reboot** and remember iOS's cap of **64** pending. Store the instant in **UTC** and work it out in the person's **zone**, never in the small hours. Separate **channels** and few messages."),
@@ -644,7 +786,7 @@ override fun configureFlutterEngine(engine: FlutterEngine) {
     }
 }"""
 
-COD_IMPRIMIR_INI = """class ErroPlataforma implements Exception {
+PRE_IMPRIMIR = """class ErroPlataforma implements Exception {
   final String code;
   ErroPlataforma(this.code);
 }
@@ -663,13 +805,7 @@ class Comprovante {
   Comprovante(this.nome, this.vacina, this.data);
 }
 
-/// Devolve 'ok:<id>', 'sem_papel', 'indisponivel' ou 'erro:<code>'.
-Future<String> imprimir(Canal c, Comprovante comp) async {
-  final r = await c.invocar('imprimir', {'nome': comp.nome, 'vacina': comp.vacina, 'data': comp.data});
-  return 'ok:$r';
-}
-
-// ---- dublê usado pelos testes (não precisa mexer) ----
+// dublê usado pelos testes
 class CanalFalso implements Canal {
   final List<Object> respostas; // texto = id impresso; ErroPlataforma ou ErroSemPlugin = lança
   final chamadas = <String>[];
@@ -695,6 +831,12 @@ Future<String> registro(List<Object> respostas) async {
   final f = CanalFalso(respostas);
   final s = await imprimir(f, comp);
   return '$s | ${f.chamadas.length}';
+}"""
+
+COD_IMPRIMIR_INI = """/// Devolve 'ok:<id>', 'sem_papel', 'indisponivel' ou 'erro:<code>'.
+Future<String> imprimir(Canal c, Comprovante comp) async {
+  final r = await c.invocar('imprimir', {'nome': comp.nome, 'vacina': comp.vacina, 'data': comp.data});
+  return 'ok:$r';
 }"""
 
 COD_IMPRIMIR_SOL = COD_IMPRIMIR_INI.replace("""Future<String> imprimir(Canal c, Comprovante comp) async {
@@ -729,13 +871,13 @@ COD_ONDE_INI = """class Tarefa {
 }
 
 /// Onde a tarefa roda no Android 14 ou mais novo:
-/// 'notificacao', 'fgs:location', 'fgs:mediaPlayback', 'fgs:shortService', 'fgs:dataSync', 'workmanager' ou 'app'.
+/// 'notificacao', 'fgs:location', 'fgs:mediaPlayback', 'fgs:shortService', 'uidt', 'workmanager' ou 'app'.
 String ondeRodar(Tarefa t) {
-  return 'fgs:dataSync';
+  return 'app';
 }"""
 
 COD_ONDE_SOL = COD_ONDE_INI.replace("""String ondeRodar(Tarefa t) {
-  return 'fgs:dataSync';
+  return 'app';
 }""", """String ondeRodar(Tarefa t) {
   if (t.avisarEm != null) return 'notificacao';
   if (t.pessoaVendo) {
@@ -746,8 +888,7 @@ COD_ONDE_SOL = COD_ONDE_INI.replace("""String ondeRodar(Tarefa t) {
         return 'fgs:mediaPlayback';
       case 'upload':
         if (t.minutos <= 3) return 'fgs:shortService';
-        if (t.minutos > 360) return 'workmanager'; // dataSync tem teto de 6 h por dia no Android 15
-        return 'fgs:dataSync';
+        return 'uidt'; // job de transferência iniciada pelo usuário, no lugar do dataSync
     }
     return 'app';
   }
@@ -769,20 +910,21 @@ COD_SERVICO = """<manifest xmlns:android="http://schemas.android.com/apk/res/and
 M.append(missao("m10d", 10, L("O app que conversa com o sistema", "The app that talks to the system"), "koala",
   L("O posto de saúde de Kora tem três pedidos para o app. Imprimir o comprovante de vacina na impressora térmica do balcão, que só tem biblioteca em Kotlin e Swift. Mostrar a próxima vacina num widget na tela inicial. E sincronizar a fila de vacinas de madrugada, quando o Wi-Fi do posto está livre. O Pipo já tentou o terceiro com um `Timer.periodic` no Dart: funciona com o app aberto e morre minutos depois de a tela apagar. No Android 14 do tablet, a versão com serviço em primeiro plano fecha na hora, com `MissingForegroundServiceTypeException`.",
     "Kora's health post has three requests for the app. Print the vaccine receipt on the counter's thermal printer, which only has a Kotlin and Swift library. Show the next vaccine in a home-screen widget. And sync the vaccine queue in the small hours, when the post's Wi-Fi is free. Pipo already tried the third one with a `Timer.periodic` in Dart: it works with the app open and dies minutes after the screen goes off. On the tablet's Android 14, the version with a foreground service crashes at once, with `MissingForegroundServiceTypeException`."),
-  L("O Flutter conversa com o código nativo por **platform channels**: um `MethodChannel` com nome único manda o método e os argumentos, codificados pelo **StandardMessageCodec** (texto, número, bool, null, listas, mapas e bytes; `DateTime` não passa), e a resposta volta como `Future`. Do outro lado, Kotlin ou Swift respondem com sucesso, erro (que chega como `PlatformException`, com um `code`) ou \"não implementado\"; se ninguém registrou aquele canal, o Dart recebe `MissingPluginException`. Escrever os dois lados à mão é frágil, porque o nome de um argumento pode mudar de um lado só. O **Pigeon** gera o contrato tipado nos dois lados a partir de uma interface em Dart, e o erro vira erro de compilação. Juntando a parte Dart com a nativa num pacote, nasce um **plugin**. Para bibliotecas em C há o `dart:ffi` (com o ffigen) e, para Java e Kotlin, o JNIgen, que chamam o nativo sem canal. Já o **segundo plano** é decisão do sistema, não do app. No Android, trabalho que pode esperar vai para o **WorkManager**, que respeita condições (Wi-Fi, carregando), sobrevive ao reinício e não roda periódico abaixo de 15 minutos. Trabalho que a pessoa **está vendo agora** (um envio com barra de progresso, navegação, áudio) é um **serviço em primeiro plano** com notificação, e desde o Android 14 todo serviço declara o seu **tipo** no manifesto (`dataSync`, `location`, `mediaPlayback`, `shortService`), com a permissão daquele tipo; no Android 15, `dataSync` tem teto de 6 horas por dia. No iOS não há serviço em primeiro plano: o **BGTaskScheduler** roda tarefas curtas (refresh) ou longas (processing) quando o sistema achar melhor, sem garantia, e quem fecha o app à força no seletor impede as duas. Hora marcada só para avisar é **notificação agendada**. E o **widget da tela inicial** é desenhado pelo sistema (SwiftUI no iOS, Jetpack Glance no Android): o pacote home_widget guarda os dados num lugar compartilhado e pede a atualização.",
-    "Flutter talks to native code through **platform channels**: a `MethodChannel` with a unique name sends the method and arguments, encoded by the **StandardMessageCodec** (text, numbers, bools, null, lists, maps and bytes; `DateTime` doesn't pass), and the reply comes back as a `Future`. On the other side, Kotlin or Swift answer with success, an error (which arrives as a `PlatformException`, with a `code`) or \"not implemented\"; if nobody registered that channel, Dart gets a `MissingPluginException`. Writing both sides by hand is fragile, because an argument name can change on one side only. **Pigeon** generates the typed contract on both sides from a Dart interface, and the mistake becomes a compile error. Packaging the Dart part with the native one gives you a **plugin**. For C libraries there's `dart:ffi` (with ffigen) and, for Java and Kotlin, JNIgen, which call native code without a channel. **Background** work, though, is the system's call, not the app's. On Android, work that can wait goes to **WorkManager**, which honours conditions (Wi-Fi, charging), survives reboots and won't run periodic work under 15 minutes. Work the person **is watching right now** (an upload with a progress bar, navigation, audio) is a **foreground service** with a notification, and since Android 14 every service declares its **type** in the manifest (`dataSync`, `location`, `mediaPlayback`, `shortService`), with that type's permission; on Android 15, `dataSync` is capped at 6 hours a day. iOS has no foreground service: **BGTaskScheduler** runs short (refresh) or long (processing) tasks whenever the system sees fit, with no guarantee, and force-quitting the app in the switcher prevents both. A set time that only needs an alert is a **scheduled notification**. And the **home-screen widget** is drawn by the system (SwiftUI on iOS, Jetpack Glance on Android): the home_widget package stores the data in a shared place and requests the update."),
+  L("O Flutter conversa com o código nativo por **platform channels**: um `MethodChannel` com nome único manda o método e os argumentos, codificados pelo **StandardMessageCodec** (texto, número, bool, null, listas, mapas e bytes; `DateTime` não passa), e a resposta volta como `Future`. Do outro lado, Kotlin ou Swift respondem com sucesso, erro (que chega como `PlatformException`, com um `code`) ou \"não implementado\"; se ninguém registrou aquele canal, o Dart recebe `MissingPluginException`. Escrever os dois lados à mão é frágil, porque o nome de um argumento pode mudar de um lado só. O **Pigeon** gera o contrato tipado nos dois lados a partir de uma interface em Dart, e o erro vira erro de compilação. Juntando a parte Dart com a nativa num pacote, nasce um **plugin**. Para bibliotecas em C há o `dart:ffi` (com o ffigen) e, para Java e Kotlin, o JNIgen, que chamam o nativo sem canal. Já o **segundo plano** é decisão do sistema, não do app. No Android, trabalho que pode esperar vai para o **WorkManager**, que respeita condições (Wi-Fi, carregando), sobrevive ao reinício e não roda periódico abaixo de 15 minutos. Trabalho que a pessoa **está vendo agora** (um envio com barra de progresso, navegação, áudio) é um **serviço em primeiro plano** com notificação, e desde o Android 14 todo serviço declara o seu **tipo** no manifesto (`dataSync`, `location`, `mediaPlayback`, `shortService`), com a permissão daquele tipo. Para um envio longo que a **própria pessoa iniciou** e acompanha, o Android 14 trouxe o **job de transferência iniciada pelo usuário** (user-initiated data transfer, pelo JobScheduler, agendado com o app visível, com notificação e sem cota de standby). O Android recomenda migrar para ele, ou para o WorkManager, o que hoje roda como serviço do tipo `dataSync`, que no Android 15 ganhou teto de 6 horas por dia. No iOS não há serviço em primeiro plano: o **BGTaskScheduler** roda tarefas curtas (refresh) ou longas (processing) quando o sistema achar melhor, sem garantia, e quem fecha o app à força no seletor impede as duas. Hora marcada só para avisar é **notificação agendada**. E o **widget da tela inicial** é desenhado pelo sistema (SwiftUI no iOS, Jetpack Glance no Android): o pacote home_widget guarda os dados num lugar compartilhado e pede a atualização.",
+    "Flutter talks to native code through **platform channels**: a `MethodChannel` with a unique name sends the method and arguments, encoded by the **StandardMessageCodec** (text, numbers, bools, null, lists, maps and bytes; `DateTime` doesn't pass), and the reply comes back as a `Future`. On the other side, Kotlin or Swift answer with success, an error (which arrives as a `PlatformException`, with a `code`) or \"not implemented\"; if nobody registered that channel, Dart gets a `MissingPluginException`. Writing both sides by hand is fragile, because an argument name can change on one side only. **Pigeon** generates the typed contract on both sides from a Dart interface, and the mistake becomes a compile error. Packaging the Dart part with the native one gives you a **plugin**. For C libraries there's `dart:ffi` (with ffigen) and, for Java and Kotlin, JNIgen, which call native code without a channel. **Background** work, though, is the system's call, not the app's. On Android, work that can wait goes to **WorkManager**, which honours conditions (Wi-Fi, charging), survives reboots and won't run periodic work under 15 minutes. Work the person **is watching right now** (an upload with a progress bar, navigation, audio) is a **foreground service** with a notification, and since Android 14 every service declares its **type** in the manifest (`dataSync`, `location`, `mediaPlayback`, `shortService`), with that type's permission. For a long upload that the **person started** and is following, Android 14 added the **user-initiated data transfer job** (through JobScheduler, scheduled while the app is visible, with a notification and no standby quota). Android recommends moving what runs today as a `dataSync` service to it, or to WorkManager; on Android 15, `dataSync` got a 6-hour daily cap. iOS has no foreground service: **BGTaskScheduler** runs short (refresh) or long (processing) tasks whenever the system sees fit, with no guarantee, and force-quitting the app in the switcher prevents both. A set time that only needs an alert is a **scheduled notification**. And the **home-screen widget** is drawn by the system (SwiftUI on iOS, Jetpack Glance on Android): the home_widget package stores the data in a shared place and requests the update."),
   [termo(L("Platform channel", "Platform channel"), L("Canal com nome único por onde o Dart chama Kotlin ou Swift e recebe a resposta.", "A uniquely named channel through which Dart calls Kotlin or Swift and gets the reply.")),
    termo(L("Pigeon", "Pigeon"), L("Gerador que cria, a partir de uma interface Dart, o código tipado dos dois lados do canal.", "A generator that creates, from a Dart interface, the typed code for both sides of the channel.")),
    termo(L("Serviço em primeiro plano", "Foreground service"), L("Trabalho do Android que a pessoa percebe agora, com notificação fixa e um tipo declarado.", "Android work the person notices right now, with a persistent notification and a declared type."))],
   [classificar(L("Onde cada tarefa do app de serviços deve rodar no Android?", "Where should each task of the services app run on Android?"),
-     [("work", L("WorkManager (pode esperar)", "WorkManager (can wait)")), ("fgs", L("Serviço em primeiro plano", "Foreground service")), ("notif", L("Notificação agendada", "Scheduled notification")), ("app", L("Com o app aberto", "With the app open"))],
+     [("work", L("WorkManager (pode esperar)", "WorkManager (can wait)")), ("fgs", L("Serviço em primeiro plano", "Foreground service")), ("uidt", L("Transferência iniciada pela pessoa", "User-initiated transfer")), ("notif", L("Notificação agendada", "Scheduled notification")), ("app", L("Com o app aberto", "With the app open"))],
      [(L("Sincronizar a fila de vacinas de madrugada, só com Wi-Fi", "Sync the vaccine queue overnight, on Wi-Fi only"), "work"),
-      (L("Enviar agora as 40 fotos de receitas que a farmacêutica escolheu, com barra de progresso", "Upload now the 40 prescription photos the pharmacist picked, with a progress bar"), "fgs"),
+      (L("Enviar agora as 40 fotos de receitas que a farmacêutica escolheu, com barra de progresso", "Upload now the 40 prescription photos the pharmacist picked, with a progress bar"), "uidt"),
       (L("Avisar no dia 10, às 9h, que a vacina da gripe está disponível", "Alert on the 10th at 9:00 that the flu vaccine is available"), "notif"),
       (L("Atualizar a vitrine de pães quando a pessoa abre a padaria", "Refresh the bread showcase when the person opens the bakery"), "app"),
       (L("Guiar a pé até o posto, com o mapa aberto no bolso", "Walk someone to the post, with the map running in their pocket"), "fgs"),
-      (L("Apagar uma vez por semana as fotos antigas do cache", "Delete old cached photos once a week"), "work")],
-     L("A pergunta é **quem está esperando**. Se ninguém está olhando e dá para esperar, o **WorkManager** escolhe a hora (e respeita bateria e rede). Se a pessoa começou e acompanha agora, é **serviço em primeiro plano**, com notificação e tipo declarado. Se é só um aviso numa hora conhecida, **notificação agendada**. E o que só faz sentido com a tela na frente fica **no app**.", "The question is **who is waiting**. If nobody's watching and it can wait, **WorkManager** picks the time (and respects battery and network). If the person started it and is following it now, it's a **foreground service**, with a notification and a declared type. If it's just an alert at a known time, a **scheduled notification**. And whatever only makes sense with the screen in front stays **in the app**."),
+      (L("Apagar uma vez por semana as fotos antigas do cache", "Delete old cached photos once a week"), "work"),
+      (L("Baixar agora o catálogo de vacinas de 2 GB que o enfermeiro pediu, acompanhando na notificação", "Download now the 2 GB vaccine catalogue the nurse asked for, following it in the notification"), "uidt")],
+     L("A pergunta é **quem está esperando**. Se ninguém está olhando e dá para esperar, o **WorkManager** escolhe a hora (e respeita bateria e rede). Se a pessoa começou e acompanha agora, é **serviço em primeiro plano**, com notificação e tipo declarado; quando o que ela começou é uma **transferência longa de dados**, o caminho recomendado é o **job de transferência iniciada pelo usuário**. Se é só um aviso numa hora conhecida, **notificação agendada**. E o que só faz sentido com a tela na frente fica **no app**.", "The question is **who is waiting**. If nobody's watching and it can wait, **WorkManager** picks the time (and respects battery and network). If the person started it and is following it now, it's a **foreground service**, with a notification and a declared type. If it's just an alert at a known time, a **scheduled notification**. And whatever only makes sense with the screen in front stays **in the app**."),
      [L("Pergunte: a pessoa está acompanhando agora, ou dá para esperar?", "Ask: is the person following it now, or can it wait?"), L("Hora marcada só para avisar não precisa rodar código longo.", "A set time just to alert doesn't need long-running code.")]),
    linha(L("Ao tocar em **Imprimir**, o Dart recebe `MissingPluginException`. O Kotlin está compilando e a impressora funciona no app de teste do fabricante. Qual linha explica?", "On tapping **Print**, Dart gets `MissingPluginException`. The Kotlin compiles and the printer works in the manufacturer's test app. Which line explains it?"),
      COD_CANAL_NOME, 12,
@@ -805,42 +947,44 @@ M.append(missao("m10d", 10, L("O app que conversa com o sistema", "The app that 
      L("O canal é uma fronteira: tudo que passa por ele vira **mensagem**, e a mensagem só aceita tipos simples. Por isso a data vira texto ISO (em UTC, para o Kotlin e o Swift lerem igual). Do outro lado, os erros chegam como **códigos** (`PlatformException.code`), e cada código pede uma decisão: repetir o que é passageiro, explicar o que a pessoa resolve (o papel acabou) e não fingir que existe o que não existe (sem plugin). No app de verdade, o Pigeon gera esse contrato e os tipos certos dos dois lados.",
        "The channel is a border: everything crossing it becomes a **message**, and the message only accepts simple types. That's why the date becomes ISO text (in UTC, so Kotlin and Swift read it the same way). From the other side, errors arrive as **codes** (`PlatformException.code`), and each code calls for a decision: retry what's temporary, explain what the person can fix (paper ran out) and don't pretend something exists when it doesn't (no plugin). In the real app, Pigeon generates this contract and the right types on both sides."),
      [L("O teste da data quebra antes de tudo: o que o canal aceita, e como uma data vira algo que ele aceita?", "The date test breaks first of all: what does the channel accept, and how does a date become something it accepts?"),
-      L("Cada erro pede uma decisão diferente; só o passageiro merece outra tentativa, e só uma.", "Each error calls for a different decision; only the temporary one deserves another attempt, and just one.")]),
+      L("Cada erro pede uma decisão diferente; só o passageiro merece outra tentativa, e só uma.", "Each error calls for a different decision; only the temporary one deserves another attempt, and just one.")],
+     preludio=PRE_IMPRIMIR),
    escolha(L("No mês seguinte, alguém renomeou no Kotlin o argumento `data` para `dataVacina`. Tudo compilou, e os comprovantes saíram sem data por uma semana. O que teria barrado isso antes do lançamento?", "The next month, someone renamed the `data` argument to `dataVacina` in Kotlin. Everything compiled, and receipts came out with no date for a week. What would have stopped this before release?"),
      [(L("Gerar o canal com o Pigeon, que tira os dois lados de um arquivo só e acusa a troca ao compilar", "Generate the channel with Pigeon, so both sides come from one file and the rename fails to compile"), True, L("Isso: com o mesmo contrato nos dois lados, a mudança num lado só nem compila.", "Right: with the same contract on both sides, a change on one side won't even compile.")),
       (L("Trocar o MethodChannel por um EventChannel, que avisa o Dart quando algo muda do outro lado", "Swap the MethodChannel for an EventChannel, which tells Dart when something changes on the other side"), False, L("EventChannel serve para fluxos de eventos (como sensores); o contrato continua escrito à mão.", "EventChannel is for event streams (like sensors); the contract is still written by hand.")),
       (L("Mandar os argumentos como um texto JSON único, que o Kotlin e o Swift decodificam do jeito deles", "Send the arguments as a single JSON text, which Kotlin and Swift decode their own way"), False, L("O nome do campo continua solto dentro do texto, e a troca segue passando em silêncio.", "The field name is still loose inside the text, and the rename still slips through silently."))],
      L("Canal escrito à mão é um contrato **implícito**: cada lado guarda os nomes de cabeça. O **Pigeon** transforma em contrato **explícito**: uma interface Dart gera o código Dart, Kotlin e Swift, com tipos. Junto com um teste de integração no aparelho, isso pega a troca antes da loja.", "A hand-written channel is an **implicit** contract: each side keeps the names in its head. **Pigeon** turns it into an **explicit** contract: one Dart interface generates the Dart, Kotlin and Swift code, with types. Together with an on-device integration test, that catches the rename before the store does."),
      [L("Quantos lugares guardam o nome do argumento hoje?", "How many places hold the argument's name today?"), L("Que ferramenta faz os dois lados nascerem do mesmo arquivo?", "Which tool makes both sides come from the same file?")]),
-   dart(L("Escreva `ondeRodar`, que decide onde cada tarefa roda no Android 14 ou mais novo. Regras, nesta ordem: só avisar numa hora marcada → `notificacao`. A pessoa está vendo: localização → `fgs:location`; áudio → `fgs:mediaPlayback`; envio de até 3 minutos → `fgs:shortService`; envio de mais de 6 horas → `workmanager` (o `dataSync` tem teto diário); outro envio → `fgs:dataSync`; qualquer outra coisa que ela vê → `app`. Ninguém vendo: pode esperar → `workmanager`; senão → `app` (faça quando o app abrir).",
-          "Write `ondeRodar`, which decides where each task runs on Android 14 or newer. Rules, in this order: only an alert at a set time → `notificacao`. The person is watching: location → `fgs:location`; audio → `fgs:mediaPlayback`; an upload of up to 3 minutes → `fgs:shortService`; an upload of more than 6 hours → `workmanager` (`dataSync` has a daily cap); any other upload → `fgs:dataSync`; anything else they're watching → `app`. Nobody watching: can wait → `workmanager`; otherwise → `app` (do it when the app opens)."),
+   dart(L("Escreva `ondeRodar`, que decide onde cada tarefa roda no Android 14 ou mais novo. Regras, nesta ordem: só avisar numa hora marcada → `notificacao`. A pessoa está vendo: localização → `fgs:location`; áudio → `fgs:mediaPlayback`; envio de até 3 minutos → `fgs:shortService`; envio mais longo → `uidt` (o job de transferência iniciada pelo usuário, que o Android recomenda no lugar do serviço `dataSync`); qualquer outra coisa que ela vê → `app`. Ninguém vendo: pode esperar → `workmanager`; senão → `app` (faça quando o app abrir).",
+          "Write `ondeRodar`, which decides where each task runs on Android 14 or newer. Rules, in this order: only an alert at a set time → `notificacao`. The person is watching: location → `fgs:location`; audio → `fgs:mediaPlayback`; an upload of up to 3 minutes → `fgs:shortService`; a longer upload → `uidt` (the user-initiated data transfer job, which Android recommends instead of a `dataSync` service); anything else they're watching → `app`. Nobody watching: can wait → `workmanager`; otherwise → `app` (do it when the app opens)."),
      COD_ONDE_INI,
      [teste(L("Lembrete da vacina", "Vaccine reminder"), "ondeRodar(Tarefa(avisarEm: DateTime(2026, 12, 10, 9)))", "notificacao"),
       teste(L("Caminho a pé com o mapa", "Walking route with the map"), "ondeRodar(const Tarefa(pessoaVendo: true, tipo: 'localizacao', minutos: 20))", "fgs:location"),
       teste(L("Ouvir o aviso do posto em áudio", "Listening to the post's audio notice"), "ondeRodar(const Tarefa(pessoaVendo: true, tipo: 'audio'))", "fgs:mediaPlayback"),
       teste(L("Enviar uma receita (1 minuto)", "Upload one prescription (1 minute)"), "ondeRodar(const Tarefa(pessoaVendo: true, tipo: 'upload', minutos: 1))", "fgs:shortService"),
-      teste(L("Enviar 40 fotos (20 minutos)", "Upload 40 photos (20 minutes)"), "ondeRodar(const Tarefa(pessoaVendo: true, tipo: 'upload', minutos: 20))", "fgs:dataSync"),
-      teste(L("Enviar o arquivo do ano inteiro (8 horas)", "Upload the whole year's archive (8 hours)"), "ondeRodar(const Tarefa(pessoaVendo: true, tipo: 'upload', minutos: 480))", "workmanager"),
+      teste(L("Enviar 40 fotos (20 minutos)", "Upload 40 photos (20 minutes)"), "ondeRodar(const Tarefa(pessoaVendo: true, tipo: 'upload', minutos: 20))", "uidt"),
+      teste(L("Enviar o arquivo do ano inteiro (8 horas)", "Upload the whole year's archive (8 hours)"), "ondeRodar(const Tarefa(pessoaVendo: true, tipo: 'upload', minutos: 480))", "uidt"),
+      teste(L("Enviar exatamente 3 minutos", "Upload exactly 3 minutes"), "ondeRodar(const Tarefa(pessoaVendo: true, tipo: 'upload', minutos: 3))", "fgs:shortService"),
       teste(L("Sincronizar de madrugada", "Sync overnight"), "ondeRodar(const Tarefa(adiavel: true, minutos: 5))", "workmanager"),
       teste(L("Nem vendo, nem adiável", "Neither watched nor deferrable"), "ondeRodar(const Tarefa())", "app")],
      COD_ONDE_SOL,
-     L("O Android 14 obriga a dizer **por que** um serviço fica em primeiro plano, e o tipo precisa bater com o que a pessoa vê: mapa é `location`, áudio é `mediaPlayback`, envio que ela acompanha é `dataSync` (ou `shortService`, se acaba em uns 3 minutos e não pede permissão extra). O que ninguém está olhando não merece notificação fixa: vai para o **WorkManager**, que também é a saída para trabalho longo demais para o teto do `dataSync`. No iOS a régua é parecida, com outras peças: BGTaskScheduler para o adiável e uma sessão de envio em segundo plano (URLSession) para o envio que a pessoa iniciou.",
-       "Android 14 makes you say **why** a service stays in the foreground, and the type must match what the person sees: a map is `location`, audio is `mediaPlayback`, an upload they follow is `dataSync` (or `shortService`, if it ends in about 3 minutes and needs no extra permission). What nobody is watching doesn't deserve a persistent notification: it goes to **WorkManager**, which is also the way out for work too long for the `dataSync` cap. On iOS the rule is similar, with other pieces: BGTaskScheduler for deferrable work and a background upload session (URLSession) for an upload the person started."),
+     L("O Android 14 obriga a dizer **por que** um serviço fica em primeiro plano, e o tipo precisa bater com o que a pessoa vê: mapa é `location`, áudio é `mediaPlayback`, envio curto é `shortService` (acaba em uns 3 minutos e não pede permissão extra). Para o envio longo que a pessoa iniciou, a recomendação atual do Android é o **job de transferência iniciada pelo usuário**, agendado com o app visível e com notificação, no lugar do serviço `dataSync`. O que ninguém está olhando não merece notificação fixa: vai para o **WorkManager**. No iOS a régua é parecida, com outras peças: BGTaskScheduler para o adiável e uma sessão de envio em segundo plano (URLSession) para o envio que a pessoa iniciou.",
+       "Android 14 makes you say **why** a service stays in the foreground, and the type must match what the person sees: a map is `location`, audio is `mediaPlayback`, a short upload is `shortService` (it ends in about 3 minutes and needs no extra permission). For a long upload the person started, Android's current advice is the **user-initiated data transfer job**, scheduled while the app is visible and with a notification, instead of a `dataSync` service. What nobody is watching doesn't deserve a persistent notification: it goes to **WorkManager**. On iOS the rule is similar, with other pieces: BGTaskScheduler for deferrable work and a background upload session (URLSession) for an upload the person started."),
      [L("Siga a ordem das regras: a primeira pergunta é se basta um aviso; a segunda, se alguém está vendo.", "Follow the order of the rules: the first question is whether an alert is enough; the second, whether anyone is watching."),
-      L("Dentro de quem está vendo, o tipo decide; e no envio, a duração separa três destinos diferentes.", "Among the watched tasks, the type decides; and for uploads, the duration separates three different destinations.")]),
+      L("Dentro de quem está vendo, o tipo decide; e no envio, a duração separa dois destinos, com o limite de 3 minutos ficando no curto.", "Among the watched tasks, the type decides; and for uploads, the duration separates two destinations, with the 3-minute limit staying in the short one.")]),
    multipla(L("O posto quer a próxima vacina num widget da tela inicial. Quais afirmações sobre isso são verdadeiras?", "The post wants the next vaccine in a home-screen widget. Which statements about it are true?"),
-     [(L("O widget é desenhado pelo sistema, em SwiftUI no iOS e em Jetpack Glance no Android", "The widget is drawn by the system, in SwiftUI on iOS and Jetpack Glance on Android"), True),
+     [(L("O widget é desenhado pelo sistema: SwiftUI no iOS, Jetpack Glance no Android", "The widget is drawn by the system: SwiftUI on iOS, Jetpack Glance on Android"), True),
       (L("O app grava os dados num lugar compartilhado (App Group no iOS) e pede a atualização", "The app writes the data to a shared place (an App Group on iOS) and requests the update"), True),
-      (L("O sistema limita quantas vezes por dia o widget atualiza, então não serve para segundos", "The system limits how many times a day the widget refreshes, so it won't do for seconds"), True),
+      (L("O sistema limita as atualizações por dia, e o widget não serve para segundos", "The system limits refreshes per day, so the widget won't do for seconds"), True),
       (L("O widget roda o mesmo `build()` do Flutter, só que num quadro menor", "The widget runs the same Flutter `build()`, just in a smaller frame"), False),
-      (L("O widget busca a próxima vacina na API sozinho a cada minuto, sem limite", "The widget fetches the next vaccine from the API by itself every minute, with no limit"), False)],
+      (L("O widget busca a próxima vacina na API sozinho a cada minuto, sem limite", "The widget fetches the next vaccine from the API by itself each minute, with no limit"), False)],
      L("Widget da tela inicial é **nativo**: o motor do Flutter não roda lá dentro. O caminho comum é o app Flutter gravar o dado (com o pacote home_widget) num armazenamento compartilhado com a extensão do widget e pedir a atualização; o sistema decide quando redesenha, com uma **cota diária**. Por isso o widget mostra o que muda pouco, como a próxima vacina, e não um contador ao vivo.", "A home-screen widget is **native**: the Flutter engine doesn't run inside it. The usual path is for the Flutter app to write the data (with the home_widget package) to storage shared with the widget extension and request the update; the system decides when to redraw, with a **daily budget**. That's why the widget shows things that change little, like the next vaccine, not a live counter."),
-     [L("Quem desenha o widget: o app ou o sistema?", "Who draws the widget: the app or the system?"), L("Três valem.", "Three apply.")]),
+     [L("Quem desenha o widget: o app ou o sistema?", "Who draws the widget: the app or the system?"), L("O motor do Flutter roda dentro da tela inicial?", "Does the Flutter engine run inside the home screen?")]),
    escolha(L("No tablet com Android 14, iniciar o envio das fotos fecha o app com `MissingForegroundServiceTypeException`. O manifesto está abaixo. O que falta?", "On the Android 14 tablet, starting the photo upload crashes the app with `MissingForegroundServiceTypeException`. The manifest is below. What's missing?"),
      [(L("Declarar `android:foregroundServiceType=\"dataSync\"` no serviço e passar o tipo ao iniciá-lo", "Declare `android:foregroundServiceType=\"dataSync\"` on the service and pass the type when starting it"), True, L("Isso: a permissão do tipo já está lá; falta o serviço dizer que é um envio de dados.", "Right: the type's permission is already there; the service still has to say it's a data upload.")),
       (L("Pedir a permissão POST_NOTIFICATIONS antes de iniciar, porque o serviço mostra uma notificação fixa", "Request the POST_NOTIFICATIONS permission before starting, since the service shows a persistent notification"), False, L("Sem essa permissão a notificação não aparece, mas o serviço não fecha por isso; o erro fala de tipo.", "Without that permission the notification won't show, but the service doesn't crash over it; the error mentions a type.")),
       (L("Trocar o serviço por um `Timer.periodic` no Dart, que não precisa de nada no manifesto do Android", "Replace the service with a `Timer.periodic` in Dart, which needs nothing in the Android manifest"), False, L("O timer para quando o sistema suspende o app; foi o primeiro erro do Pipo.", "The timer stops when the system suspends the app; that was Pipo's first mistake."))],
-     L("Desde o **Android 14**, todo serviço em primeiro plano precisa de um **tipo** no `<service>` (e na chamada que o inicia), além da permissão `FOREGROUND_SERVICE_<TIPO>`. O tipo é uma promessa à loja e à pessoa: o Google Play pede que você declare e justifique cada tipo usado.", "Since **Android 14**, every foreground service needs a **type** on the `<service>` (and on the call that starts it), plus the `FOREGROUND_SERVICE_<TYPE>` permission. The type is a promise to the store and to the person: Google Play asks you to declare and justify each type you use."),
+     L("Desde o **Android 14**, todo serviço em primeiro plano precisa de um **tipo** no `<service>` (e na chamada que o inicia), além da permissão `FOREGROUND_SERVICE_<TIPO>`. O tipo é uma promessa à loja e à pessoa: o Google Play pede que você declare e justifique cada tipo usado. Declarar o tipo conserta o erro hoje; no passo seguinte, vale migrar o envio longo para o job de transferência iniciada pelo usuário, que o Android recomenda no lugar do `dataSync`.", "Since **Android 14**, every foreground service needs a **type** on the `<service>` (and on the call that starts it), plus the `FOREGROUND_SERVICE_<TYPE>` permission. The type is a promise to the store and to the person: Google Play asks you to declare and justify each type you use. Declaring the type fixes the crash today; as a next step, move the long upload to the user-initiated data transfer job, which Android recommends instead of `dataSync`."),
      [L("O erro diz exatamente o que falta.", "The error says exactly what's missing."), L("Compare as permissões com o que o `<service>` declara.", "Compare the permissions with what the `<service>` declares.")],
      contexto=codigo(COD_SERVICO, arquivo="android/app/src/main/AndroidManifest.xml"))],
   escolha(L("No iPhone, a sincronização da madrugada usa um BGProcessingTask. O Seu Anselmo diz que a fila dele nunca está em dia de manhã. Ele costuma fechar todos os apps no seletor antes de dormir. O que você faz?", "On iPhone, the overnight sync uses a BGProcessingTask. Seu Anselmo says his queue is never up to date in the morning. He usually closes every app in the switcher before bed. What do you do?"),
@@ -1096,7 +1240,7 @@ M.append(missao("m11a", 11, L("Um app para quem não enxerga a tela", "An app fo
      L("Com `tooltip`, o IconButton passa a ser lido como \"Adicionar pão integral ao carrinho, botão\", e ainda ganha alvo de 48 × 48. O nome em `Expanded` com `maxLines: 2` e reticências deixa o preço e o botão sempre visíveis, mesmo com letra em 200%. A foto em `ExcludeSemantics` tira uma parada inútil da leitura, porque o nome já está escrito ao lado.",
        "With `tooltip`, the IconButton is read as \"Add wholegrain loaf to cart, button\", and it also gets a 48 × 48 target. The name in `Expanded` with `maxLines: 2` and an ellipsis keeps the price and the button always visible, even with text at 200%. The picture in `ExcludeSemantics` removes a useless stop from the reading, because the name is already written beside it."),
      [L("Dois ajustes resolvem o essencial: `tooltip:` no IconButton e o texto do nome dentro de um `Expanded`.", "Two changes cover the essentials: `tooltip:` on the IconButton and the name text inside an `Expanded`."),
-      L("`Expanded(child: Text('Pão integral de fermentação natural', maxLines: 2, overflow: TextOverflow.ellipsis))`; a foto pode ir em `ExcludeSemantics(child: ...)`.", "`Expanded(child: Text('Pão integral de fermentação natural', maxLines: 2, overflow: TextOverflow.ellipsis))`; the picture can go in `ExcludeSemantics(child: ...)`.")])],
+      L("Um nome comprido precisa ocupar só o espaço que sobra na linha e poder quebrar; e a foto, que só enfeita, não precisa ser anunciada.", "A long name must take only the space left on the row and be able to wrap; and the photo, which is only decoration, doesn't need to be announced.")])],
   escolha(L("No app do ônibus 110, o tempo de chegada aparece verde (chegando), amarelo ou vermelho (atrasado), sem texto. O que você muda?", "In the bus 110 app, the arrival time shows green (arriving), yellow or red (late), with no text. What do you change?"),
      [(L("Escrever \"chega em 3 min\" ou \"atrasado 10 min\", e deixar a cor só como um reforço para bater o olho", "Write \"arrives in 3 min\" or \"10 min late\", and keep colour only as reinforcement at a glance"), True, L("Isso: a informação vira palavra, que todo mundo e o leitor de tela entendem.", "Right: the information becomes words, which everyone and the screen reader understand.")),
       (L("Trocar verde e vermelho por azul e laranja, que os daltônicos distinguem melhor", "Swap green and red for blue and orange, which colour-blind people tell apart better"), False, L("Melhora para alguns daltônicos, mas cego e leitor de tela continuam sem nada.", "Better for some colour-blind people, but blind users and screen readers still get nothing.")),
@@ -1298,13 +1442,13 @@ M.append(missao("m11b", 11, L("Letra grande, tela pequena", "Big text, small scr
      [(L("Definir `darkTheme` e `themeMode: ThemeMode.system` no MaterialApp", "Set `darkTheme` and `themeMode: ThemeMode.system` on MaterialApp"), True),
       (L("Ler cores de `Theme.of(context).colorScheme` em vez de `Colors.white` fixo", "Read colours from `Theme.of(context).colorScheme` instead of a fixed `Colors.white`"), True),
       (L("Conferir o contraste de novo no tema escuro", "Check contrast again in the dark theme"), True),
-      (L("Inverter todas as fotos dos pães com um filtro de cor", "Invert all the bread photos with a colour filter"), False),
-      (L("Desenhar só o tema claro, porque o escuro é enfeite", "Design only the light theme, because dark is decoration"), False)],
+      (L("Inverter as fotos dos pães com um filtro de cor, para combinarem com o fundo", "Invert the bread photos with a colour filter, so they match the background"), False),
+      (L("Desenhar só o tema claro, porque o escuro é enfeite opcional", "Design only the light theme, because dark is optional decoration"), False)],
      L("Modo escuro é **outro tema completo**: cores vindas do `colorScheme` mudam sozinhas, as fixas não. Fotos ficam como são, e o contraste precisa ser medido de novo, porque cores que passam no claro podem falhar no escuro.", "Dark mode is **another full theme**: colours from the `colorScheme` change on their own, fixed ones don't. Photos stay as they are, and contrast must be measured again, because colours that pass in light can fail in dark."),
-     [L("Cor fixa no código muda com o tema?", "Does a hard-coded colour change with the theme?"), L("São três as certas.", "Three are right.")]),
+     [L("Cor fixa no código muda com o tema?", "Does a hard-coded colour change with the theme?"), L("Uma cor que passa no tema claro passa no escuro sem medir de novo?", "Does a colour that passes in the light theme pass in dark without measuring again?")]),
    escolha(L("O que este teste NÃO consegue garantir?", "What can this test NOT guarantee?"),
-     [(L("Que todo alvo tocável do cartão tenha pelo menos 48 × 48 dp no Android", "That every tappable target in the card is at least 48 × 48 dp on Android"), False, L("Isso é exatamente o androidTapTargetGuideline.", "That's exactly androidTapTargetGuideline.")),
-      (L("Que todo alvo tocável do cartão tenha um rótulo para o leitor de tela ler em voz alta", "That every tappable target in the card has a label for the screen reader to read aloud"), False, L("Isso é o labeledTapTargetGuideline.", "That's labeledTapTargetGuideline.")),
+     [(L("Que cada alvo tocável do cartão tenha pelo menos 48 × 48 dp no Android", "That each tappable target in the card is at least 48 × 48 dp on Android"), False, L("Isso é exatamente o androidTapTargetGuideline.", "That's exactly androidTapTargetGuideline.")),
+      (L("Que cada alvo tocável do cartão tenha um rótulo para o leitor de tela ler em voz alta", "That each tappable target in the card has a label for the screen reader to read aloud"), False, L("Isso é o labeledTapTargetGuideline.", "That's labeledTapTargetGuideline.")),
       (L("Que a ordem e o sentido do que o leitor fala façam sentido para uma pessoa", "That the order and meaning of what the reader says make sense to a person"), True, L("Isso: rótulo existir não quer dizer rótulo bom; só ouvindo se sabe.", "Right: a label existing doesn't mean a good label; only listening tells you."))],
      L("As diretrizes automáticas pegam **regras medíveis**: tamanho, rótulo presente, contraste. Se a leitura faz sentido, só um **teste manual** com TalkBack e VoiceOver (melhor ainda, com quem usa) responde.", "Automatic guidelines catch **measurable rules**: size, label present, contrast. Whether the reading makes sense, only a **manual test** with TalkBack and VoiceOver (better still, with people who use them) can answer."),
      [L("Duas das opções estão nos nomes das diretrizes.", "Two of the options are in the guideline names."), L("O que uma máquina não julga?", "What can't a machine judge?")],
@@ -1375,7 +1519,7 @@ await tester.pumpWidget(MaterialApp(
   home: TelaOnibus(api: ApiFalsa(falhar: true)),
 ));"""
 
-COD_WIDGET_BASE = """// ---- as quatro versões do carrinho (não precisa mexer) ----
+COD_WIDGET_BASE = """// as quatro versões do carrinho: Carrinho é a certa; B, C e D têm defeito
 Widget _carrinho(int n, void Function()? somar, void Function()? esvaziar) => Column(
       children: [
         Text('Carrinho: $n'),
@@ -1437,9 +1581,7 @@ void meusTestes(Widget Function() criar) {
     await tester.pumpWidget(criar());
     expect(find.text('Carrinho: 0'), findsOneWidget);
   });
-}
-
-""" + COD_WIDGET_BASE
+}"""
 
 COD_WIDGET_SOL = """import 'package:flutter_test/flutter_test.dart';
 
@@ -1468,11 +1610,9 @@ void meusTestes(Widget Function() criar) {
     await tester.pump();
     expect(find.text('Carrinho: 0'), findsOneWidget);
   });
-}
+}"""
 
-""" + COD_WIDGET_BASE
-
-COD_MEUS_TESTES_INI = """class Horario {
+PRE_MEUS_TESTES = """class Horario {
   final String linha;
   final DateTime saida;
   Horario(this.linha, this.saida);
@@ -1492,7 +1632,34 @@ Horario? proximo(List<Horario> horarios, DateTime agora) {
 DateTime t(int hora, int minuto) => DateTime(2026, 12, 1, hora, minuto);
 bool sai(Horario? h, DateTime quando) => h != null && h.saida.isAtSameMomentAs(quando);
 
-/// Seus testes: devolva true só se `p` acertar todos os casos que você conferir.
+// outra versão certa, escrita de outro jeito
+Horario? versaoOrdenada(List<Horario> hs, DateTime agora) {
+  final f = hs.where((h) => !h.saida.isBefore(agora)).toList()..sort((a, b) => a.saida.compareTo(b.saida));
+  return f.isEmpty ? null : f.first;
+}
+
+// versões com defeito, que os seus testes precisam reprovar
+Horario? defeitoOrdem(List<Horario> hs, DateTime agora) {
+  for (final h in hs) {
+    if (!h.saida.isBefore(agora)) return h;
+  }
+  return null;
+}
+
+Horario? defeitoAgora(List<Horario> hs, DateTime agora) {
+  Horario? m;
+  for (final h in hs) {
+    if (!h.saida.isAfter(agora)) continue;
+    if (m == null || h.saida.isBefore(m.saida)) m = h;
+  }
+  return m;
+}
+
+Horario? defeitoFimDoDia(List<Horario> hs, DateTime agora) => proximo(hs, agora) ?? (hs.isEmpty ? null : hs.last);
+
+Horario? defeitoVazia(List<Horario> hs, DateTime agora) => hs.isEmpty ? throw StateError('vazia') : proximo(hs, agora);"""
+
+COD_MEUS_TESTES_INI = """/// Seus testes: devolva true só se `p` acertar todos os casos que você conferir.
 bool meusTestes(Horario? Function(List<Horario>, DateTime) p) {
   final manha = [Horario('110', t(7, 10)), Horario('110', t(7, 40))];
   return sai(p(manha, t(7, 0)), t(7, 10));
@@ -1562,16 +1729,21 @@ M.append(missao("m12a", 12, L("Testar antes da Dona Lurdes", "Test before Dona L
           "Now the roles flip: you write the **tests**. `meusTestes` receives a version of `proximo` and returns `true` only if it gets every case you check right. The game will pass two correct versions, written in different ways (both must give `true`, so compare results, not the function), and four of Pipo's versions, each with a different defect (each must give `false`). Think about edge cases: an unsorted list, a bus leaving exactly now, a day that's over, a day with no buses. And remember a defective version may **blow up** instead of getting it wrong."),
      COD_MEUS_TESTES_INI,
      [teste(L("Aceita a versão certa", "Accepts the correct version"), "meusTestes(proximo)", "true"),
-      teste(L("Aceita outra versão certa, escrita de outro jeito", "Accepts another correct version, written differently"), "meusTestes((hs, agora) { final f = hs.where((h) => !h.saida.isBefore(agora)).toList()..sort((a, b) => a.saida.compareTo(b.saida)); return f.isEmpty ? null : f.first; })", "true"),
-      teste(L("Pega quem supõe a lista em ordem", "Catches the one assuming a sorted list"), "meusTestes((hs, agora) { for (final h in hs) { if (!h.saida.isBefore(agora)) return h; } return null; })", "false"),
-      teste(L("Pega quem perde o ônibus saindo agora", "Catches the one missing the bus leaving now"), "meusTestes((hs, agora) { Horario? m; for (final h in hs) { if (!h.saida.isAfter(agora)) continue; if (m == null || h.saida.isBefore(m.saida)) m = h; } return m; })", "false"),
-      teste(L("Pega quem devolve um ônibus que já foi", "Catches the one returning a bus that has gone"), "meusTestes((hs, agora) => proximo(hs, agora) ?? (hs.isEmpty ? null : hs.last))", "false"),
-      teste(L("Pega quem estoura no dia sem ônibus", "Catches the one blowing up on a day with no buses"), "meusTestes((hs, agora) => hs.isEmpty ? throw StateError('vazia') : proximo(hs, agora))", "false")],
+      teste(L("Aceita outra versão certa, escrita de outro jeito", "Accepts another correct version, written differently"), "meusTestes(versaoOrdenada)", "true"),
+      teste(L("Pega quem supõe a lista em ordem", "Catches the one assuming a sorted list"), "meusTestes(defeitoOrdem)", "false"),
+      teste(L("Pega quem perde o ônibus saindo agora", "Catches the one missing the bus leaving now"), "meusTestes(defeitoAgora)", "false"),
+      teste(L("Pega quem devolve um ônibus que já foi", "Catches the one returning a bus that has gone"), "meusTestes(defeitoFimDoDia)", "false"),
+      teste(L("Pega quem estoura no dia sem ônibus", "Catches the one blowing up on a day with no buses"), "meusTestes(defeitoVazia)", "false")],
      COD_MEUS_TESTES_SOL,
      L("Um teste só do caso feliz aprova quase qualquer versão. Bons testes nascem dos **defeitos prováveis**: a ordem que se supôs, o `>` que devia ser `>=`, o fim da lista, a lista vazia. E o `try` faz o teste **reprovar** quem estoura, em vez de estourar junto. É assim que o Pipo teria pego o desconto do sábado: um teste com cupom, um sem, um com total zero.",
        "A happy-path-only test approves almost any version. Good tests come from **likely defects**: the assumed order, the `>` that should be `>=`, the end of the list, the empty list. And the `try` makes the test **fail** the version that blows up, instead of blowing up with it. That's how Pipo would have caught Saturday's discount: one test with a coupon, one without, one with a zero total."),
      [L("Pense nos defeitos prováveis de quem escreve `proximo`: a ordem que supôs, a borda do agora, o fim do dia e a lista vazia. Cada um pede um caso.", "Think about the likely defects of whoever writes `proximo`: the order they assumed, the edge of now, the end of the day and the empty list. Each needs its own case."),
-      L("Um teste que estoura junto com a versão defeituosa não reprova nada: faça uma exceção virar reprovação, e só aprove se todos os casos passarem.", "A test that blows up along with the faulty version fails nothing: make an exception count as a failure, and only approve if every case passes.")]),
+      L("Um teste que estoura junto com a versão defeituosa não reprova nada: faça uma exceção virar reprovação, e só aprove se todos os casos passarem.", "A test that blows up along with the faulty version fails nothing: make an exception count as a failure, and only approve if every case passes.")],
+     preludio=PRE_MEUS_TESTES,
+     proibe=[regra_codigo(r"\bis!?\s", "Sem `is`: teste o que a função devolve, não quem ela é.", "No `is`: test what the function returns, not what it is."),
+             regra_codigo(r"case\s+\w+\(", "Sem `case Tipo(...)`: teste o comportamento.", "No `case Type(...)`: test behaviour."),
+             regra_codigo(r"runtimeType|toString|identical", "Sem descobrir qual versão chegou: teste o comportamento.", "No working out which version arrived: test behaviour."),
+             regra_codigo(r"\b(proximo|versaoOrdenada|defeito[A-Z]\w*)\b", "Use só o `p` que chega: comparar com a versão pronta não testa nada.", "Use only the `p` you receive: comparing with the ready version tests nothing.")]),
    dart(L("Agora com **testes de widget**. Escreva em `meusTestes` os `testWidgets` que o carrinho precisa passar. O jogo roda os seus testes na versão certa (`Carrinho`, tudo tem que passar) e em três versões com defeito, que os seus testes precisam **reprovar**: uma que soma sem `setState`, uma que soma de dois em dois e uma em que **Esvaziar** não zera. Lembre: depois de `tap`, a tela só muda com `await tester.pump();`.",
           "Now with **widget tests**. Write in `meusTestes` the `testWidgets` the cart must pass. The game runs your tests on the correct version (`Carrinho`, everything must pass) and on three faulty versions your tests must **fail**: one that adds without `setState`, one that adds two at a time and one where **Esvaziar** doesn't reset. Remember: after `tap`, the screen only changes with `await tester.pump();`."),
      COD_WIDGET_INI,
@@ -1586,7 +1758,11 @@ M.append(missao("m12a", 12, L("Testar antes da Dona Lurdes", "Test before Dona L
       L("Esvaziar com um só item no carrinho não distingue zerar de tirar um: monte o caso que separa os dois.", "Emptying with a single item doesn't tell resetting from removing one: build the case that separates the two.")],
      widgets=True,
      exige=[regra_codigo(r"tester\.pump\(", "Usa `await tester.pump()` depois dos toques.", "Uses `await tester.pump()` after the taps.")],
-     proibe=[regra_codigo(r"\bis\s+Carrinho|as\s+Carrinho|runtimeType", "Testa o comportamento, não o nome da classe.", "Tests behaviour, not the class name.")])],
+     preludio=COD_WIDGET_BASE,
+     proibe=[regra_codigo(r"\bis!?\s", "Sem `is`: teste o que a função devolve, não quem ela é.", "No `is`: test what the function returns, not what it is."),
+             regra_codigo(r"case\s+\w+\(", "Sem `case Tipo(...)`: teste o comportamento.", "No `case Type(...)`: test behaviour."),
+             regra_codigo(r"runtimeType|toString|identical", "Sem descobrir qual versão chegou: teste o comportamento.", "No working out which version arrived: test behaviour."),
+             regra_codigo(r"\bCarrinho[A-D]?\s*\(|\bCarrinho[A-D]\b|_Carrinho|_carrinho", "Use só o `criar` que chega, sem citar as versões.", "Use only the `criar` you receive, without naming the versions.")])],
   escolha(L("Perto da meia-noite, a agenda do posto mostra as vagas de amanhã como se fossem de hoje. Que teste você escreve primeiro?", "Near midnight, the health post's schedule shows tomorrow's slots as if they were today's. Which test do you write first?"),
      [(L("Um teste de unidade da função de datas, com um relógio injetado marcando 23h59 em ponto", "A unit test of the date function, with an injected clock set to exactly 23:59"), True, L("Isso: reproduz o defeito em milissegundos, sem esperar a meia-noite.", "Right: it reproduces the bug in milliseconds, without waiting for midnight.")),
       (L("Um teste de integração no aparelho real, agendado para rodar todo dia à meia-noite", "An integration test on a real device, scheduled to run every day at midnight"), False, L("Lento, depende do relógio de verdade e só falha uma vez por dia.", "Slow, depends on the real clock and only fails once a day.")),
@@ -1665,8 +1841,8 @@ jobs:
 M.append(missao("m12b", 12, L("Da oficina para a loja", "From the workshop to the store"), "koala",
   L("O app de serviços de Kora está pronto: padaria, farmácia e ônibus 110. A Koala junta a equipe: \"Daqui a pouco, quinhentas pessoas vão instalar isso. Uma versão quebrada não se desfaz: ela fica no celular delas até a próxima chegar. Então vamos publicar como quem sabe disso.\" O Pipo já tinha o dedo no botão \"Enviar para produção\".",
     "Kora's services app is ready: bakery, pharmacy and bus 110. Koala gathers the team: \"Soon, five hundred people will install this. A broken version can't be undone: it stays on their phones until the next one arrives. So let's publish like people who know that.\" Pipo already had his finger on the \"Send to production\" button."),
-  L("Publicar é um processo com freios. A **versão** no pubspec tem nome e número de build (`version: 1.0.1+2`): o nome é para gente, o **build precisa subir a cada envio**. O pacote é um **App Bundle** assinado com a **chave de upload**; o Google guarda a chave de assinatura final (**Play App Signing**). Antes de todo mundo, **faixas**: teste interno, fechado, aberto, e **produção escalonada** (5%, 20%, 100%), que dá para **interromper**. Conta pessoal nova no Google Play só chega à produção depois de um **teste fechado com pelo menos 12 testadores por 14 dias seguidos**, e desde 31/08/2026 toda atualização precisa mirar o **Android 16 (targetSdk 36)**. No iOS: **certificado de distribuição** e **perfil de provisionamento**, arquivo no Xcode, **TestFlight** e a **revisão da Apple**; as dependências nativas migram do CocoaPods, que deixa de receber publicações em dezembro de 2026, para o **Swift Package Manager**. Um **CI** roda formatação, análise e testes em todo pull request e barra o que falhar. Ambientes separados com **flavors** e `--dart-define-from-file`. **Ofuscação** (`--obfuscate --split-debug-info`) exige **guardar os símbolos**, ou as falhas chegam ilegíveis. Depois, **monitorar** falhas e travamentos (ANR). E saber quando **nativo** (Kotlin com Compose, Swift com SwiftUI) é melhor que Flutter.",
-    "Publishing is a process with brakes. The **version** in pubspec has a name and a build number (`version: 1.0.1+2`): the name is for people, the **build must go up with every upload**. The package is an **App Bundle** signed with the **upload key**; Google keeps the final signing key (**Play App Signing**). Before everyone, **tracks**: internal, closed and open testing, then **staged production** (5%, 20%, 100%), which can be **halted**. A new personal Google Play account only reaches production after a **closed test with at least 12 testers for 14 days in a row**, and since 31/08/2026 every update must target **Android 16 (targetSdk 36)**. On iOS: a **distribution certificate** and a **provisioning profile**, an Xcode archive, **TestFlight** and **Apple's review**; native dependencies move from CocoaPods, which stops taking new releases in December 2026, to **Swift Package Manager**. **CI** runs formatting, analysis and tests on every pull request and blocks whatever fails. Separate environments with **flavors** and `--dart-define-from-file`. **Obfuscation** (`--obfuscate --split-debug-info`) means **keeping the symbols**, or crash reports arrive unreadable. Afterwards, **monitor** crashes and freezes (ANRs). And know when **native** (Kotlin with Compose, Swift with SwiftUI) beats Flutter."),
+  L("Publicar é um processo com freios. A **versão** no pubspec tem nome e número de build (`version: 1.0.1+2`): o nome é para gente, o **build precisa subir a cada envio**. O pacote é um **App Bundle** assinado com a **chave de upload**; o Google guarda a chave de assinatura final (**Play App Signing**). Antes de todo mundo, **faixas**: teste interno, fechado, aberto, e **produção escalonada** (5%, 20%, 100%), que dá para **interromper**. Conta pessoal nova no Google Play só chega à produção depois de um **teste fechado com pelo menos 12 testadores por 14 dias seguidos**, e desde 31/08/2026 toda atualização precisa mirar o **Android 16 (targetSdk 36)**. No iOS: **certificado de distribuição** e **perfil de provisionamento**, arquivo no Xcode, **TestFlight** e a **revisão da Apple**; as dependências nativas migram do CocoaPods, que deixa de receber publicações em dezembro de 2026, para o **Swift Package Manager**. E o app adota o ciclo de vida **UIScene**: a partir do Xcode 27 (SDK do iOS 27), app UIKit sem ele nem abre. O Flutter 3.41 migra sozinho um AppDelegate que ninguém mexeu (o build avisa `Finished migration to UIScene lifecycle`); um AppDelegate personalizado pede migração à mão, levando para o SceneDelegate o que dependia de `applicationDidBecomeActive` ou de `application:openURL:`. Um **CI** roda formatação, análise e testes em todo pull request e barra o que falhar. Ambientes separados com **flavors** e `--dart-define-from-file`. **Ofuscação** (`--obfuscate --split-debug-info`) exige **guardar os símbolos**, ou as falhas chegam ilegíveis. Depois, **monitorar** falhas e travamentos (ANR). E saber quando **nativo** (Kotlin com Compose, Swift com SwiftUI) é melhor que Flutter.",
+    "Publishing is a process with brakes. The **version** in pubspec has a name and a build number (`version: 1.0.1+2`): the name is for people, the **build must go up with every upload**. The package is an **App Bundle** signed with the **upload key**; Google keeps the final signing key (**Play App Signing**). Before everyone, **tracks**: internal, closed and open testing, then **staged production** (5%, 20%, 100%), which can be **halted**. A new personal Google Play account only reaches production after a **closed test with at least 12 testers for 14 days in a row**, and since 31/08/2026 every update must target **Android 16 (targetSdk 36)**. On iOS: a **distribution certificate** and a **provisioning profile**, an Xcode archive, **TestFlight** and **Apple's review**; native dependencies move from CocoaPods, which stops taking new releases in December 2026, to **Swift Package Manager**. And the app adopts the **UIScene** life cycle: from Xcode 27 (iOS 27 SDK), a UIKit app without it won't even launch. Flutter 3.41 migrates an untouched AppDelegate on its own (the build prints `Finished migration to UIScene lifecycle`); a customised AppDelegate needs a manual migration, moving to the SceneDelegate whatever relied on `applicationDidBecomeActive` or `application:openURL:`. **CI** runs formatting, analysis and tests on every pull request and blocks whatever fails. Separate environments with **flavors** and `--dart-define-from-file`. **Obfuscation** (`--obfuscate --split-debug-info`) means **keeping the symbols**, or crash reports arrive unreadable. Afterwards, **monitor** crashes and freezes (ANRs). And know when **native** (Kotlin with Compose, Swift with SwiftUI) beats Flutter."),
   [termo(L("Número de build", "Build number"), L("Parte depois do + na versão; a loja recusa um número repetido ou menor.", "The part after the + in the version; the store rejects a repeated or lower number.")),
    termo(L("Chave de upload", "Upload key"), L("Chave sua que assina o pacote enviado; a loja confere e reassina com a chave final.", "Your key that signs the uploaded package; the store checks it and re-signs with the final key.")),
    termo(L("Lançamento escalonado", "Staged rollout"), L("Entregar a versão a uma porcentagem crescente de pessoas, podendo interromper.", "Delivering the version to a growing percentage of people, with the option to halt."))],
@@ -1720,23 +1896,25 @@ M.append(missao("m12b", 12, L("Da oficina para a loja", "From the workshop to th
      L("Assinar para a App Store pede **certificado** (quem assina) e **perfil de provisionamento** (este app, com esta capacidade, nesta loja). No CI, os dois chegam por segredos ou por ferramentas como o fastlane match, com uma **chave da API do App Store Connect**, nunca com a senha de alguém.", "Signing for the App Store needs a **certificate** (who signs) and a **provisioning profile** (this app, with these capabilities, for this store). On CI, both arrive via secrets or tools like fastlane match, with an **App Store Connect API key**, never someone's password."),
      [L("O erro fala de perfil, não de chave.", "The error mentions a profile, not a key."), L("O que liga um app a um certificado na Apple?", "What ties an app to a certificate at Apple?")]),
    multipla(L("Dezembro de 2026, primeira versão do app de serviços nas duas lojas. Quais destas exigências valem e precisam estar no plano?", "December 2026, the services app's first version in both stores. Which of these requirements apply and must be in the plan?"),
-     [(L("Tratar edge-to-edge: com targetSdk 36 não há mais como desligar, e o conteúdo precisa respeitar as barras (SafeArea, insets)", "Handle edge-to-edge: with targetSdk 36 it can no longer be switched off, and content must respect the bars (SafeArea, insets)"), True),
-      (L("Funcionar em tablet deitado: com targetSdk 36, telas a partir de 600 dp ignoram a trava de orientação e de tamanho", "Work on a tablet in landscape: with targetSdk 36, screens from 600 dp ignore orientation and size locks"), True),
-      (L("Bibliotecas nativas (.so) alinhadas a páginas de 16 KB, que o Google Play cobra de apps com código nativo", "Native libraries (.so) aligned to 16 KB pages, which Google Play requires of apps with native code"), True),
-      (L("Build feito com Xcode 26 e o SDK do iOS 26, exigido pela App Store desde abril de 2026", "A build made with Xcode 26 and the iOS 26 SDK, required by the App Store since April 2026"), True),
+     [(L("Edge-to-edge com targetSdk 36: não dá mais para desligar, e todo conteúdo respeita as barras", "Edge-to-edge with targetSdk 36: it can't be switched off any more, and all content respects the bars"), True),
+      (L("Tablet deitado: com targetSdk 36, telas a partir de 600 dp ignoram a trava de orientação", "Landscape tablets: with targetSdk 36, screens from 600 dp ignore the orientation lock"), True),
+      (L("Bibliotecas nativas (.so) alinhadas a páginas de 16 KB, cobradas pelo Google Play", "Native libraries (.so) aligned to 16 KB pages, which Google Play requires"), True),
+      (L("Build com Xcode 26 e o SDK do iOS 26, exigido pela App Store desde abril de 2026", "A build with Xcode 26 and the iOS 26 SDK, required by the App Store since April 2026"), True),
       (L("Responder ao questionário novo de classificação etária no App Store Connect", "Answer the new age rating questionnaire in App Store Connect"), True),
-      (L("Publicar um APK universal, porque o App Bundle virou opcional para apps novos", "Publish a universal APK, because the App Bundle became optional for new apps"), False),
-      (L("Subir o minSdk para 36, para o app só instalar em aparelhos com Android 16", "Raise minSdk to 36, so the app only installs on Android 16 devices"), False)],
-     L("Cada ano as lojas sobem a régua. Com **targetSdk 36**, o Android 16 tira a opção de fugir do **edge-to-edge** e, em telas com o lado menor a partir de **600 dp**, ignora a trava de orientação e de redimensionamento (no Android seguinte, sem opção de desligar): o layout adaptativo do mundo 2 deixa de ser opcional. Todo app Flutter tem código nativo (o motor é uma `.so`), então o alinhamento a **16 KB** vale: as versões recentes do Flutter já geram certo, e o risco são plugins antigos com bibliotecas próprias. Na Apple, desde 28/04/2026 só entra build de **Xcode 26** com SDK do iOS 26, e o novo sistema de **classificação etária** pede respostas atualizadas. Já o **App Bundle** segue obrigatório no Google Play, e o **minSdk** é decisão sua: 36 deixaria de fora quase toda a vila.",
-       "Every year the stores raise the bar. With **targetSdk 36**, Android 16 removes the way out of **edge-to-edge** and, on screens whose smaller side is at least **600 dp**, ignores orientation and resizability locks (in the next Android, with no opt-out): world 2's adaptive layout stops being optional. Every Flutter app has native code (the engine is a `.so`), so **16 KB** alignment applies: recent Flutter versions already build it right, and the risk is old plugins with their own libraries. At Apple, since 28/04/2026 only builds from **Xcode 26** with the iOS 26 SDK get in, and the new **age rating** system needs updated answers. The **App Bundle** is still mandatory on Google Play, and **minSdk** is your call: 36 would leave out almost the whole village."),
-     [L("Separe exigência da loja de decisão do projeto: o alvo é exigido, o mínimo é escolha sua.", "Separate store requirements from project decisions: the target is required, the minimum is your choice."), L("Cinco valem.", "Five apply.")])],
+      (L("Conferir a migração para o ciclo de vida UIScene, que o Xcode 27 vai exigir", "Check the migration to the UIScene life cycle, which Xcode 27 will require"), True),
+      (L("Publicar um APK universal, porque o App Bundle virou opcional para apps novos na loja", "Publish a universal APK, because the App Bundle became optional for new apps in the store"), False),
+      (L("Subir o minSdk para 36, para o app só instalar em aparelhos que já têm Android 16", "Raise minSdk to 36, so the app only installs on devices that already run Android 16"), False),
+      (L("Pedir o rastreamento (ATT) ao abrir, mesmo sem anúncios, porque a revisão da Apple cobra", "Ask for tracking (ATT) at launch, even with no ads, because Apple's review demands it"), False)],
+     L("Cada ano as lojas sobem a régua. Com **targetSdk 36**, o Android 16 tira a opção de fugir do **edge-to-edge** e, em telas com o lado menor a partir de **600 dp**, ignora a trava de orientação e de redimensionamento (no Android seguinte, sem opção de desligar): o layout adaptativo do mundo 2 deixa de ser opcional. Todo app Flutter tem código nativo (o motor é uma `.so`), então o alinhamento a **16 KB** vale: as versões recentes do Flutter já geram certo, e o risco são plugins antigos com bibliotecas próprias. Na Apple, desde 28/04/2026 só entra build de **Xcode 26** com SDK do iOS 26, o novo sistema de **classificação etária** pede respostas atualizadas, e o **UIScene** precisa estar adotado antes do Xcode 27, quando app sem ele deixa de abrir. O ATT só entra se o app rastreia a pessoa entre apps de outras empresas; sem rastreamento, a Apple diz que não há o que pedir. Já o **App Bundle** segue obrigatório no Google Play, e o **minSdk** é decisão sua: 36 deixaria de fora quase toda a vila.",
+       "Every year the stores raise the bar. With **targetSdk 36**, Android 16 removes the way out of **edge-to-edge** and, on screens whose smaller side is at least **600 dp**, ignores orientation and resizability locks (in the next Android, with no opt-out): world 2's adaptive layout stops being optional. Every Flutter app has native code (the engine is a `.so`), so **16 KB** alignment applies: recent Flutter versions already build it right, and the risk is old plugins with their own libraries. At Apple, since 28/04/2026 only builds from **Xcode 26** with the iOS 26 SDK get in, the new **age rating** system needs updated answers, and **UIScene** must be adopted before Xcode 27, when an app without it stops launching. ATT only comes in if the app tracks the person across other companies' apps; without tracking, Apple says there's nothing to ask. The **App Bundle** is still mandatory on Google Play, and **minSdk** is your call: 36 would leave out almost the whole village."),
+     [L("Separe exigência da loja de decisão do projeto: o alvo é exigido, o mínimo é escolha sua.", "Separate store requirements from project decisions: the target is required, the minimum is your choice."), L("Para cada item, pergunte que loja ou sistema cobra aquilo, e desde quando.", "For each item, ask which store or system demands it, and since when.")])],
   escolha(L("Agora é a primeira versão para iPhone. Qual caminho você segue?", "Now it's the first iPhone version. Which path do you follow?"),
      [(L("Gerar um arquivo com `flutter build` e mandar o instalador direto aos moradores pelo WhatsApp", "Build a file with `flutter build` and send the installer straight to the residents over WhatsApp"), False, L("O iPhone não instala apps fora da loja assim; e ninguém revisou nada.", "iPhones don't install apps from outside the store like that; and nobody reviewed anything.")),
       (L("Arquivar e enviar ao App Store Connect, testar pelo TestFlight e só então pedir a revisão", "Archive and upload to App Store Connect, test through TestFlight and only then request review"), True, L("Isso: os mesmos degraus, com as ferramentas da Apple.", "Right: the same steps, with Apple's tools.")),
       (L("Mandar direto para a revisão da Apple, que testa o app inteiro no lugar da equipe", "Send it straight to Apple's review, which tests the whole app in the team's place"), False, L("A revisão confere regras da loja, não os fluxos da padaria.", "Review checks store rules, not the bakery's flows."))],
      L("Mesma lógica de degraus, outra loja: **TestFlight** faz o papel das faixas de teste, e a **revisão da Apple** vem depois de a equipe ter testado, não no lugar disso.", "Same step-by-step logic, different store: **TestFlight** plays the role of the testing tracks, and **Apple's review** comes after the team has tested, not instead of it."),
      [L("Onde ficam os testadores no mundo da Apple?", "Where do testers live in Apple's world?"), L("A revisão da Apple testa seus fluxos?", "Does Apple's review test your flows?")]),
-  L("**Build maior** a cada envio, **chave de upload** no Android, **certificado e perfil** no iOS, **CI** que barra o que falha, **faixas** (12 testadores por 14 dias em conta nova) e **produção escalonada**. **targetSdk** em dia (com edge-to-edge e telas grandes testados), **16 KB**, **Xcode 26** e dependências no **Swift Package Manager**.", "A **higher build** on every upload, the **upload key** on Android, **certificate and profile** on iOS, **CI** that blocks failures, **tracks** (12 testers for 14 days on a new account) and **staged production**. An up-to-date **targetSdk** (with edge-to-edge and large screens tested), **16 KB**, **Xcode 26** and dependencies on **Swift Package Manager**."),
+  L("**Build maior** a cada envio, **chave de upload** no Android, **certificado e perfil** no iOS, **CI** que barra o que falha, **faixas** (12 testadores por 14 dias em conta nova) e **produção escalonada**. **targetSdk** em dia (com edge-to-edge e telas grandes testados), **16 KB**, **Xcode 26**, ciclo de vida **UIScene** e dependências no **Swift Package Manager**.", "A **higher build** on every upload, the **upload key** on Android, **certificate and profile** on iOS, **CI** that blocks failures, **tracks** (12 testers for 14 days on a new account) and **staged production**. An up-to-date **targetSdk** (with edge-to-edge and large screens tested), **16 KB**, **Xcode 26**, the **UIScene** life cycle and dependencies on **Swift Package Manager**."),
   [escolha(L("Com 5% da vila na 2.0 da padaria, os travamentos (ANR) sobem de 0,2% para 0,9%. O que o lançamento escalonado garantiu?", "With 5% of the village on the bakery's 2.0, freezes (ANRs) rise from 0.2% to 0.9%. What did the staged rollout guarantee?"),
      [(L("Que o defeito chegou a poucos, e dá para interromper antes dos outros 95%", "That the defect reached few people, and you can halt before the other 95%"), True, L("Isso: errar para poucos e parar a tempo.", "Right: fail for few and stop in time.")),
       (L("Que os 5% voltam sozinhos para a versão anterior quando os números pioram", "That the 5% roll back to the previous version on their own when the numbers get worse"), False, L("Quem já atualizou fica na 2.0; voltar exige uma versão nova com build maior.", "Whoever updated stays on 2.0; going back needs a new version with a higher build.")),
@@ -1752,13 +1930,13 @@ M.append(missao("m12b", 12, L("Da oficina para a loja", "From the workshop to th
               7: L("O número de build sobe a cada envio, mas não é o motivo da recusa.", "The build number goes up each upload, but it's not why it was rejected.")}),
    escolha(L("O build do iPhone avisa que um plugin de mapas, parado há dois anos, só tem Podspec, sem Package.swift. O que você faz?", "The iPhone build warns that a maps plugin, abandoned for two years, only has a Podspec, no Package.swift. What do you do?"),
      [(L("Copiar o Podspec para dentro do projeto e seguir usando o CocoaPods", "Copy the Podspec into the project and keep using CocoaPods"), False, L("Funciona hoje, mas o trunk do CocoaPods ficou só de leitura em 2/12/2026: nenhuma correção nova chega por ali, e a dívida cresce.", "It works today, but the CocoaPods trunk went read-only on 2/12/2026: no new fix arrives that way, and the debt grows.")),
-      (L("Trocar por um plugin mantido que suporte o Swift Package Manager", "Swap it for a maintained plugin that supports Swift Package Manager"), True, L("Isso: dependência viva e no gerenciador que o ecossistema adotou.", "Right: a living dependency, on the manager the ecosystem adopted.")),
+      (L("Trocar por um plugin mantido que já suporte o Swift Package Manager", "Swap it for a maintained plugin that supports Swift Package Manager"), True, L("Isso: dependência viva e no gerenciador que o ecossistema adotou.", "Right: a living dependency, on the manager the ecosystem adopted.")),
       (L("Tirar o iPhone do app até o autor do plugin voltar a publicar versões", "Drop iPhone from the app until the plugin's author publishes new versions"), False, L("Parar uma plataforma inteira por uma dependência é custo demais.", "Stopping a whole platform over one dependency costs far too much."))],
      L("Nada quebra em dezembro: os pods que já existem continuam instalando, e o Flutter volta ao CocoaPods sozinho para plugins sem Package.swift. O problema é de **manutenção**: com o trunk só de leitura desde 2/12/2026, um plugin parado e preso ao CocoaPods não recebe mais correções. O caminho é um plugin vivo no **Swift Package Manager**.", "Nothing breaks in December: existing pods keep installing, and Flutter falls back to CocoaPods by itself for plugins without a Package.swift. The problem is **maintenance**: with the trunk read-only since 2/12/2026, an abandoned plugin tied to CocoaPods gets no more fixes. The way forward is a living plugin on **Swift Package Manager**."),
      [L("O que muda no CocoaPods em dezembro de 2026: o que já existe para de funcionar, ou o que é novo deixa de chegar?", "What changes in CocoaPods in December 2026: does what exists stop working, or does what's new stop arriving?"), L("Plugin parado vai se consertar sozinho?", "Will an abandoned plugin fix itself?")])],
   resumo=L("O app de serviços de Kora está pronto, e o Pipo quer mandar direto para produção, para todo mundo.", "Kora's services app is ready, and Pipo wants to send it straight to production, for everyone.")))
 
-COD_ATUALIZA_INI = """enum Atualizacao { nenhuma, sugerir, obrigar }
+PRE_ATUALIZA = """enum Atualizacao { nenhuma, sugerir, obrigar }
 
 abstract interface class ConfigRemota {
   /// Ex.: {'versao_minima': '1.4.0', 'versao_recomendada': '1.5.2'}. Pode demorar ou falhar.
@@ -1774,14 +1952,7 @@ int compararNomes(String a, String b) {
   return x.length.compareTo(y.length);
 }
 
-Future<Atualizacao> verificar(ConfigRemota cfg, String instalada,
-    {Duration limite = const Duration(seconds: 3)}) async {
-  final m = await cfg.buscar();
-  if (compararNomes(instalada, m['versao_minima'] as String) < 0) return Atualizacao.obrigar;
-  return Atualizacao.sugerir;
-}
-
-// ---- dublê usado pelos testes (não precisa mexer) ----
+// dublê usado pelos testes
 class ConfigFalsa implements ConfigRemota {
   final Map<String, Object?> valores;
   final Duration demora;
@@ -1795,6 +1966,13 @@ class ConfigFalsa implements ConfigRemota {
 }
 
 final kora = <String, Object?>{'versao_minima': '1.4.0', 'versao_recomendada': '1.5.2'};"""
+
+COD_ATUALIZA_INI = """Future<Atualizacao> verificar(ConfigRemota cfg, String instalada,
+    {Duration limite = const Duration(seconds: 3)}) async {
+  final m = await cfg.buscar();
+  if (compararNomes(instalada, m['versao_minima'] as String) < 0) return Atualizacao.obrigar;
+  return Atualizacao.sugerir;
+}"""
 
 COD_ATUALIZA_SOL = COD_ATUALIZA_INI.replace("""  final m = await cfg.buscar();
   if (compararNomes(instalada, m['versao_minima'] as String) < 0) return Atualizacao.obrigar;
@@ -2033,8 +2211,8 @@ COD_MAIN_ANALYTICS = """Future<void> main() async {
 M.append(missao("m12c", 12, L("Da loja ao primeiro usuário", "From the store to the first user"), "pipo",
   L("O app de serviços está pronto e a vila quer baixar. O Pipo abriu a conta do Google Play no nome dele, gerou o AAB no próprio notebook e guardou a chave de assinatura na área de trabalho, \"para não perder\". A Apple recusou a primeira versão em dois dias: \"não conseguimos entrar no app\". A padaria quer cobrar o pão pelo app, e alguém sugeriu vender também a assinatura do clube de receitas em vídeo. E o painel do Firebase já mostra eventos com o CPF das pessoas.",
     "The services app is ready and the village wants to download it. Pipo opened the Google Play account in his own name, built the AAB on his laptop and kept the signing key on the desktop, \"so as not to lose it\". Apple rejected the first version in two days: \"we couldn't sign in to the app\". The bakery wants to charge for bread in the app, and someone suggested also selling the subscription to the video recipe club. And the Firebase dashboard already shows events with people's CPF numbers."),
-  L("Publicar é uma cadeia de confiança. No Android, você assina o AAB com a sua **chave de upload** e o **Play App Signing** reassina com a chave do app, que fica com o Google: se a chave de upload vazar ou sumir, dá para trocá-la; a do app, nunca. A chave e as senhas ficam fora do git (`key.properties` no `.gitignore`), e no CI entram como **segredos** (o keystore em base64), num fluxo que só roda numa **tag** de versão. A conta da loja deve ser da **organização**, não de uma pessoa: o Google Play e a Apple pedem o número **D-U-N-S** para isso, e a Apple cobra US$ 99 por ano, o Google US$ 25 uma vez. A **ficha** tem regras medidas: no Play, nome até 30 caracteres, descrição curta até 80, completa até 4.000, ícone 512 × 512, imagem de destaque 1024 × 500, de 2 a 8 capturas por tipo de aparelho, lados entre 320 e 3.840 px e o maior até o dobro do menor. Quando a revisão recusa, você **responde** no próprio sistema da loja: a diretriz 2.1 da Apple pede uma **conta de demonstração** nas informações para a revisão. **Pagamentos**: conteúdo e recursos digitais usados no app (assinaturas, vídeos, moedas) passam pelo sistema da loja (App Store 3.1.1, Play Billing); bens físicos e serviços prestados fora do app (o pão, a entrega, a consulta) usam outro meio, como Pix ou cartão. Há exceções por país que mudam com processos judiciais, então confira a regra em vigor antes de lançar. Para testar com gente de verdade: o **TestFlight** aceita até 100 testadores internos sem revisão e até 10.000 externos, com revisão beta e um **link público**; no Play, as faixas de teste interno, fechado e aberto. Por fim, o **Firebase na prática**: `flutterfire configure` gera as opções por plataforma, o **Crashlytics** só mostra pilhas legíveis se você enviar os **símbolos** (dSYM no iOS, `--split-debug-info` no Flutter), e o **analytics só liga com consentimento**, sem dado pessoal nos eventos.",
-    "Publishing is a chain of trust. On Android, you sign the AAB with your **upload key** and **Play App Signing** re-signs it with the app key, which Google keeps: if the upload key leaks or goes missing, it can be replaced; the app key, never. The key and passwords stay out of git (`key.properties` in `.gitignore`), and in CI they come in as **secrets** (the keystore in base64), in a workflow that only runs on a version **tag**. The store account should belong to the **organisation**, not a person: Google Play and Apple ask for a **D-U-N-S** number for that, and Apple charges US$ 99 a year, Google US$ 25 once. The **store listing** has measured rules: on Play, name up to 30 characters, short description up to 80, full up to 4,000, icon 512 × 512, feature graphic 1024 × 500, 2 to 8 screenshots per device type, sides between 320 and 3,840 px and the longest at most twice the shortest. When review rejects you, you **reply** in the store's own system: Apple's guideline 2.1 asks for a **demo account** in the review information. **Payments**: digital content and features used in the app (subscriptions, videos, coins) go through the store's system (App Store 3.1.1, Play Billing); physical goods and services delivered outside the app (the bread, the delivery, the appointment) use another method, such as Pix or card. There are country exceptions that change with court cases, so check the rule in force before launching. To test with real people: **TestFlight** takes up to 100 internal testers without review and up to 10,000 external ones, with beta review and a **public link**; on Play, the internal, closed and open testing tracks. Finally, **Firebase in practice**: `flutterfire configure` generates the per-platform options, **Crashlytics** only shows readable stacks if you upload the **symbols** (dSYM on iOS, `--split-debug-info` in Flutter), and **analytics only turns on with consent**, with no personal data in events."),
+  L("Publicar é uma cadeia de confiança. No Android, você assina o AAB com a sua **chave de upload** e o **Play App Signing** reassina com a chave do app, que fica com o Google: se a chave de upload vazar ou sumir, dá para trocá-la; a do app, nunca. A chave e as senhas ficam fora do git (`key.properties` no `.gitignore`), e no CI entram como **segredos** (o keystore em base64), num fluxo que só roda numa **tag** de versão. A conta da loja deve ser da **organização**, não de uma pessoa: o Google Play e a Apple pedem o número **D-U-N-S** para isso, e a Apple cobra US$ 99 por ano, o Google US$ 25 uma vez. A **ficha** tem regras medidas: no Play, nome até 30 caracteres, descrição curta até 80, completa até 4.000, ícone 512 × 512, imagem de destaque 1024 × 500, de 2 a 8 capturas por tipo de aparelho, lados entre 320 e 3.840 px e o maior até o dobro do menor. Quando a revisão recusa, você **responde** no próprio sistema da loja: a diretriz 2.1 da Apple pede uma **conta de demonstração** nas informações para a revisão. **Pagamentos**: conteúdo e recursos digitais usados no app (assinaturas, vídeos, moedas) passam pelo sistema da loja (App Store 3.1.1, Play Billing); bens físicos e serviços prestados fora do app (o pão, a entrega, a consulta) usam outro meio, como Pix ou cartão. Há exceções por país que mudam com processos judiciais, então confira a regra em vigor antes de lançar. Para testar com gente de verdade: o **TestFlight** aceita até 100 testadores internos sem revisão e até 10.000 externos, com revisão beta e um **link público**; no Play, as faixas de teste interno, fechado e aberto. Por fim, o **Firebase na prática**: `flutterfire configure` gera as opções por plataforma, o **Crashlytics** só mostra pilhas legíveis se você enviar os **símbolos** (dSYM no iOS, `--split-debug-info` no Flutter), e o **analytics só liga com consentimento**, sem dado pessoal nos eventos. Depois do lançamento, duas ferramentas da loja ajudam: a **atualização dentro do app** do Google Play (flexível, baixando enquanto a pessoa usa, ou imediata, em tela cheia, para o que é crítico) e a **avaliação dentro do app**, que tem cota e por isso só se pede depois de um momento que deu certo, nunca depois de um erro.",
+    "Publishing is a chain of trust. On Android, you sign the AAB with your **upload key** and **Play App Signing** re-signs it with the app key, which Google keeps: if the upload key leaks or goes missing, it can be replaced; the app key, never. The key and passwords stay out of git (`key.properties` in `.gitignore`), and in CI they come in as **secrets** (the keystore in base64), in a workflow that only runs on a version **tag**. The store account should belong to the **organisation**, not a person: Google Play and Apple ask for a **D-U-N-S** number for that, and Apple charges US$ 99 a year, Google US$ 25 once. The **store listing** has measured rules: on Play, name up to 30 characters, short description up to 80, full up to 4,000, icon 512 × 512, feature graphic 1024 × 500, 2 to 8 screenshots per device type, sides between 320 and 3,840 px and the longest at most twice the shortest. When review rejects you, you **reply** in the store's own system: Apple's guideline 2.1 asks for a **demo account** in the review information. **Payments**: digital content and features used in the app (subscriptions, videos, coins) go through the store's system (App Store 3.1.1, Play Billing); physical goods and services delivered outside the app (the bread, the delivery, the appointment) use another method, such as Pix or card. There are country exceptions that change with court cases, so check the rule in force before launching. To test with real people: **TestFlight** takes up to 100 internal testers without review and up to 10,000 external ones, with beta review and a **public link**; on Play, the internal, closed and open testing tracks. Finally, **Firebase in practice**: `flutterfire configure` generates the per-platform options, **Crashlytics** only shows readable stacks if you upload the **symbols** (dSYM on iOS, `--split-debug-info` in Flutter), and **analytics only turns on with consent**, with no personal data in events. After launch, two store tools help: Google Play's **in-app update** (flexible, downloading while the person uses the app, or immediate, full screen, for what's critical) and the **in-app review**, which has a quota and so is only requested after a moment that went well, never after an error."),
   [termo(L("Play App Signing", "Play App Signing"), L("O Google guarda a chave do app e reassina o que você envia com a sua chave de upload.", "Google keeps the app key and re-signs what you upload with your upload key.")),
    termo(L("D-U-N-S", "D-U-N-S"), L("Número que identifica uma empresa; as lojas pedem para abrir conta de organização.", "A number that identifies a company; the stores ask for it to open an organisation account.")),
    termo(L("Símbolos de depuração", "Debug symbols"), L("Arquivos que traduzem endereços de uma falha em nomes de função e linhas.", "Files that turn a crash's addresses into function names and lines."))],
@@ -2100,6 +2278,29 @@ M.append(missao("m12c", 12, L("Da loja ao primeiro usuário", "From the store to
        "Consent is a **state** with three values, not a bool: \"hasn't answered yet\" is a refusal until the person says yes, and events from before don't wait in a queue. Personal data doesn't go into analytics even with consent, because the dashboard is no place for a CPF. And withdrawing consent must be as easy as giving it, with a real effect: stop sending and break the link with the history. In Firebase, that means leaving collection **off by default** in the manifest and Info.plist and only turning it on when the person accepts."),
      [L("O primeiro teste quebra porque o evento sai antes de qualquer decisão: o que o estado `null` deveria significar?", "The first test breaks because the event goes out before any decision: what should the `null` state mean?"),
       L("O identificador só muda numa transição específica: de quem tinha aceitado para quem recusou.", "The identifier only changes on one specific transition: from accepted to declined.")]),
+   escolha(L("A versão 1.6 traz um ajuste opcional na vitrine da padaria. A 1.7, daqui a um mês, troca o login porque a API velha vai desligar. Como usar a atualização dentro do app do Google Play (pacote in_app_update) em cada uma?", "Version 1.6 brings an optional tweak to the bakery showcase. Version 1.7, a month from now, changes sign-in because the old API is switching off. How do you use Google Play's in-app update (in_app_update package) for each?"),
+     [(L("Imediata nas duas, para a vila inteira ficar na versão mais nova do app", "Immediate for both, so the whole village stays on the app's newest version"), False, L("Barrar a pessoa em tela cheia por um ajuste de vitrine irrita e não protege nada; a imediata fica para o que quebra sem ela.", "Blocking people full screen over a showcase tweak annoys them and protects nothing; immediate is for what breaks without it.")),
+      (L("Flexível na 1.6, baixando enquanto ela usa; imediata na 1.7, em tela cheia até instalar", "Flexible for 1.6, downloading as they use it; immediate for 1.7, full screen until installed"), True, L("Isso: o opcional não interrompe ninguém, e o que é crítico não deixa seguir com a versão que vai parar.", "Right: the optional one interrupts nobody, and the critical one won't let anyone carry on with the version that will stop working.")),
+      (L("Flexível nas duas, porque a imediata existe só no iPhone e não no Google Play", "Flexible for both, because immediate only exists on iPhone and not on Google Play"), False, L("É o contrário: os dois fluxos são do Google Play, e o iPhone não tem nenhum deles; lá vale o link para a loja.", "It's the other way round: both flows are Google Play's, and iPhone has neither; there, a link to the store does the job."))],
+     L("A **atualização dentro do app** é do Google Play e tem dois fluxos. O **flexível** baixa em segundo plano enquanto a pessoa usa o app, e você chama `completeFlexibleUpdate()` na hora boa para instalar e reiniciar. O **imediato** ocupa a tela inteira até a pessoa atualizar, e o próprio Google Play instala e reinicia: é para o que é **crítico**. No iPhone não existe nada igual, então a versão mínima da configuração remota (mundo 12, próxima missão) com um link para a App Store cobre os dois sistemas.",
+       "**In-app updates** belong to Google Play and have two flows. **Flexible** downloads in the background while the person uses the app, and you call `completeFlexibleUpdate()` at a good moment to install and restart. **Immediate** takes the whole screen until the person updates, and Google Play itself installs and restarts: it's for what's **critical**. iPhone has nothing similar, so the remote config minimum version (world 12, next mission) with a link to the App Store covers both systems."),
+     [L("Qual das duas versões quebra se a pessoa não atualizar?", "Which of the two versions breaks if the person doesn't update?"), L("Quem é dono desses dois fluxos: o Google Play ou a Apple?", "Who owns these two flows: Google Play or Apple?")]),
+   dart(L("A padaria quer mais avaliações na loja, e o Pipo pôs `requestReview()` na abertura do app. Escreva `deveAvaliar`, que diz se é uma boa hora. Só depois de um **pedido retirado** (`pedido_retirado`); só para quem já tem **pelo menos 3** pedidos concluídos; **nunca** numa sessão que teve erro; e no máximo **uma vez a cada 120 dias** (exatamente 120 já pode).",
+          "The bakery wants more store ratings, and Pipo put `requestReview()` on app launch. Write `deveAvaliar`, which says whether it's a good moment. Only after an **order picked up** (`pedido_retirado`); only for people with **at least 3** completed orders; **never** in a session that had an error; and at most **once every 120 days** (exactly 120 is already fine)."),
+     COD_AVALIAR_INI,
+     [teste(L("Retirou o 5º pedido, nunca pediu antes", "Picked up their 5th order, never asked before"), "deveAvaliar(sessao())", "true"),
+      teste(L("Só abriu o app", "Just opened the app"), "deveAvaliar(sessao(momento: 'abriu'))", "false"),
+      teste(L("Segundo pedido apenas", "Only the second order"), "deveAvaliar(sessao(pedidosOk: 2))", "false"),
+      teste(L("O pagamento falhou antes, na mesma sessão", "Payment failed earlier, in the same session"), "deveAvaliar(sessao(teveErro: true))", "false"),
+      teste(L("Pediu há 30 dias", "Asked 30 days ago"), "deveAvaliar(sessao(diasDesdePedido: 30))", "false"),
+      teste(L("Pediu há exatamente 120 dias", "Asked exactly 120 days ago"), "deveAvaliar(sessao(diasDesdePedido: 120))", "true"),
+      teste(L("Terceiro pedido, pediu há 200 dias", "Third order, asked 200 days ago"), "deveAvaliar(sessao(pedidosOk: 3, diasDesdePedido: 200))", "true")],
+     COD_AVALIAR_SOL,
+     L("A caixa de avaliação tem **cota** que o app não controla: o Google Play limita quantas vezes a pessoa a vê (o valor muda sem aviso) e a Apple mostra no máximo 3 vezes em 365 dias. Então cada chamada é valiosa, e `requestReview()` pode simplesmente não mostrar nada. Por isso: peça logo depois de algo **dar certo**, para quem já conhece o app, nunca depois de um erro, e sem perguntar antes \"gostou do app?\". E nada de botão \"Avalie\" que chama essa API: com a cota gasta, o toque não faz nada; para botão, use `openStoreListing()`, que abre a página da loja.",
+       "The rating dialog has a **quota** the app doesn't control: Google Play limits how often the person sees it (the value changes without notice) and Apple shows it at most 3 times in 365 days. So every call is precious, and `requestReview()` may simply show nothing. That's why you ask right after something **went well**, to people who already know the app, never after an error, and without asking \"do you like the app?\" first. And no \"Rate us\" button calling this API: with the quota spent, the tap does nothing; for a button, use `openStoreListing()`, which opens the store page."),
+     [L("Cada condição que barra vira uma saída antecipada com false; o que sobrar no fim é a boa hora.", "Each condition that blocks becomes an early return of false; whatever is left at the end is the good moment."),
+      L("Quem ainda não pediu nenhuma vez não tem data para comparar; no limite de dias, o próprio dia 120 já conta.", "Someone who never asked has no date to compare; at the day limit, day 120 itself already counts.")],
+     preludio=PRE_AVALIAR),
    escolha(L("A Dona Lurdes quer testar a versão de iPhone antes de todo mundo, junto com mais 30 pessoas da associação de moradores. Ninguém dali faz parte da equipe no App Store Connect. Qual é o caminho?", "Dona Lurdes wants to try the iPhone version before everyone else, along with 30 more people from the residents' association. None of them are on the team in App Store Connect. What's the route?"),
      [(L("Adicionar cada pessoa como testadora interna no App Store Connect, sem passar pela revisão beta", "Add each person as an internal tester in App Store Connect, without going through beta review"), False, L("Testador interno precisa ser membro da equipe na conta, com papel e acesso ao App Store Connect.", "An internal tester must be a team member on the account, with a role and access to App Store Connect.")),
       (L("Criar um grupo externo no TestFlight, passar pela revisão beta e mandar o link público", "Create an external TestFlight group, go through beta review and send the public link"), True, L("Isso: grupo externo aceita até 10.000 pessoas, e o link público dispensa pedir o e-mail de cada uma.", "Right: an external group takes up to 10,000 people, and the public link avoids asking for each one's email.")),
@@ -2171,7 +2372,8 @@ M.append(missao("m12d", 12, L("O lançamento que precisou de freio", "The releas
      L("A atualização forçada é poderosa e perigosa: um erro na regra tranca a vila inteira fora do app. Por isso o padrão é **seguro**: sem resposta em poucos segundos, segue sem barrar (o mundo 9 em ação: `timeout` e `catch`). Valores remotos são **dados de fora**, então nada de `as String` cego: `is String` antes de usar. E compare versões como números, nunca como texto.",
        "A forced update is powerful and dangerous: a mistake in the rule locks the whole village out of the app. That's why the default is **safe**: no answer within a few seconds, carry on without blocking (world 9 in action: `timeout` and `catch`). Remote values are **outside data**, so no blind `as String`: `is String` before using it. And compare versions as numbers, never as text."),
      [L("Sem resposta a tempo, qual escolha não tranca ninguém fora do app? Prenda a busca num limite de tempo e trate a falha.", "With no answer in time, which choice locks nobody out of the app? Put a time limit on the fetch and handle the failure."),
-      L("Valor remoto é dado de fora: confirme o tipo antes de usar e ignore a regra quando ele não servir, em vez de converter às cegas.", "A remote value is outside data: check its type before using it and ignore the rule when it doesn't fit, instead of converting blindly.")]),
+      L("Valor remoto é dado de fora: confirme o tipo antes de usar e ignore a regra quando ele não servir, em vez de converter às cegas.", "A remote value is outside data: check its type before using it and ignore the rule when it doesn't fit, instead of converting blindly.")],
+     preludio=PRE_ATUALIZA),
    tela(L("Monte a tela de atualização obrigatória. Ela precisa dizer **por que** (o servidor da vila mudou) e ter o botão **Atualizar agora**. Como é obrigatória, **sem botão de fechar**. E com letra em 200% o texto cresce: a tela tem que **rolar**, sem estourar em 320 ou 412 de largura.",
           "Build the forced-update screen. It must say **why** (the village server changed) and have the **Update now** button. Since it's mandatory, **no close button**. And with text at 200% the text grows: the screen must **scroll**, without overflowing at 320 or 412 wide."),
      COD_TELA_ATUALIZA_INI, "TelaAtualizar",
@@ -2198,7 +2400,7 @@ M.append(missao("m12d", 12, L("O lançamento que precisou de freio", "The releas
      L("Flutter rende quando **a mesma interface** serve às duas plataformas. Recursos que **o sistema desenha** (widgets da tela inicial, Live Activities, complicações de relógio) são **nativos**, e convivem com o app Flutter. Projetos que vivem desses recursos, ou que precisam de cada novidade do sistema no dia do lançamento, ou de um app mínimo, podem ser **nativos de vez**.", "Flutter pays off when **the same interface** serves both platforms. Features **the system draws** (home-screen widgets, Live Activities, watch complications) are **native**, and live alongside the Flutter app. Projects built around those features, or needing every new OS feature on launch day, or a minimal app, may be better **fully native**."),
      [L("Quem desenha o widget da tela inicial: o app ou o sistema?", "Who draws the home-screen widget: the app or the system?"), L("Precisa jogar fora o que já funciona?", "Do you need to throw away what already works?")])],
   escolha(L("Duas semanas depois, a empresa de ônibus muda o formato da API de horários, e a tela do 110 começa a mostrar dados errados. A correção leva dias na revisão. O que você faz agora?", "Two weeks later, the bus company changes the timetable API format, and the 110 screen starts showing wrong data. The fix takes days in review. What do you do now?"),
-     [(L("Forçar a atualização de todo mundo pela configuração remota, mesmo sem uma versão corrigida publicada", "Force everyone to update through the remote config, even with no fixed version published yet"), False, L("Forçar para qual versão? Nenhuma corrige ainda; seria trancar a vila fora do app.", "Force to which version? None fixes it yet; it would lock the village out of the app.")),
+     [(L("Forçar a atualização da vila inteira pela configuração remota, mesmo sem uma versão corrigida publicada", "Force everyone to update through the remote config, even with no fixed version published yet"), False, L("Forçar para qual versão? Nenhuma corrige ainda; seria trancar a vila fora do app.", "Force to which version? None fixes it yet; it would lock the village out of the app.")),
       (L("Esperar a revisão sem mexer em nada, porque qualquer mudança remota exige uma versão nova na loja", "Wait for review without touching anything, because any remote change needs a new store version"), False, L("Configuração remota existe justamente para mudar comportamento sem versão nova.", "Remote config exists precisely to change behaviour without a new version.")),
       (L("Desligar a tela do ônibus pela configuração remota, com um aviso honesto, até a correção chegar à loja", "Switch off the bus screen through the remote config, with an honest notice, until the fix reaches the store"), True, L("Isso: a chave de desligar tira o dado errado do ar em minutos, e o resto do app segue.", "Right: the kill switch takes the wrong data off air in minutes, and the rest of the app carries on."))],
      L("Mesma configuração remota, outro uso: a **chave de desligar**. Dado errado sobre ônibus é pior que nenhum dado; desligar o recurso, com aviso honesto, compra o tempo da revisão.", "Same remote config, another use: the **kill switch**. Wrong bus data is worse than none; switching the feature off, with an honest notice, buys the time review takes."),
@@ -2212,7 +2414,7 @@ M.append(missao("m12d", 12, L("O lançamento que precisou de freio", "The releas
      porques={2: L("Sem try, um timeout fecharia o app, mas aqui a rede está boa e a resposta chega.", "Without a try, a timeout would crash the app, but here the network is fine and the answer arrives."),
               4: L("A comparação nem chega a rodar: a linha de cima já lançou.", "The comparison never runs: the line above has already thrown.")}),
    escolha(L("Na configuração remota, alguém digitou `versao_minima: 9.0.0` por engano. O que o seu `verificar` faz com quem está na 1.5.0?", "In the remote config, someone typed `versao_minima: 9.0.0` by mistake. What does your `verificar` do to people on 1.5.0?"),
-     [(L("Obriga todos a atualizar para uma versão inexistente, trancando a vila fora do app", "Forces everyone to update to a version that doesn't exist, locking the village out"), True, L("Isso: a regra está certa, o dado não. Por isso mudança na configuração remota merece revisão e liberação aos poucos.", "Right: the rule is right, the data isn't. That's why remote config changes deserve review and a gradual rollout.")),
+     [(L("Obriga todos a atualizar para uma versão inexistente, trancando a vila fora do app", "Forces all users to update to a version that doesn't exist, locking the village out"), True, L("Isso: a regra está certa, o dado não. Por isso mudança na configuração remota merece revisão e liberação aos poucos.", "Right: the rule is right, the data isn't. That's why remote config changes deserve review and a gradual rollout.")),
       (L("Ignora o valor, porque o timeout e o padrão seguro protegem contra números grandes", "Ignores the value, because the timeout and the safe default protect against large numbers"), False, L("O padrão seguro cobre falta de resposta, não resposta errada.", "The safe default covers no answer, not a wrong answer.")),
       (L("Mostra a sugestão de atualizar, porque a versão mínima só vale para quem está na 1.3", "Shows the update suggestion, because the minimum version only applies to people on 1.3"), False, L("1.5.0 < 9.0.0: a regra da mínima obriga.", "1.5.0 < 9.0.0: the minimum rule forces it."))],
      L("Configuração remota é **código sem compilador**: revise, libere aos poucos e tenha como voltar.", "Remote config is **code without a compiler**: review it, roll it out gradually and keep a way back."),

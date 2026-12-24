@@ -223,6 +223,18 @@ class _RemoverSomaState extends State<RemoverSoma> {
   }
 }"""
 
+def _anonimo(codigo):
+    """Todas as versões se apresentam igual (toString), para o texto do objeto não denunciar qual é."""
+    import re as _re
+    return _re.sub(r"(\n  const (\w+)\(\{super\.key\}\);)", "\\1\n  @override\n  String toString() => 'Contador';", codigo)
+
+# Nos exercícios em que a pessoa escreve testes: nada de descobrir qual versão foi montada pelo tipo.
+_PROIBE_TIPO = [
+    regra_codigo(r"\bis!?\s", "Sem is/is! nos testes: eles olham a tela, não o tipo.", "No is/is! in the tests: they look at the screen, not the type."),
+    regra_codigo(r"case\s+\w+\(", "Sem case por tipo nos testes.", "No case-by-type in the tests."),
+    regra_codigo(r"runtimeType|identical|hashCode|toString", "Sem runtimeType, identical, hashCode ou toString nos testes.", "No runtimeType, identical, hashCode or toString in the tests."),
+]
+
 _TESTES_INI = r"""// Seus testes: `criar` monta a tela que está sendo testada.
 // Eles precisam passar na ContadorCarrinho e falhar nas 4 versões do Pipo.
 void meusTestes(Widget Function() criar) {
@@ -825,7 +837,7 @@ AGENDA_CUBIT = r"""class AgendaCubit extends Cubit<EstadoAgenda> {
 
 # ---------- etapas que entram em missões que já existem ----------
 ETAPA_MEMORIA = escolha(L("Na aba Memory do DevTools, a vitrine com 30 fotos de pães (cada uma 4000 × 3000, direto da câmera do Pipo) passa de 1,4 GB e o app fecha no celular de 2 GB. Cada miniatura aparece com 120 × 120 px. O que resolve?", "In DevTools' Memory tab, the shop window with 30 bread photos (each 4000 × 3000, straight from Pipo's camera) goes past 1.4 GB and the app closes on the 2 GB phone. Each thumbnail shows at 120 × 120 px. What fixes it?"),
-     [(L("Decodificar no tamanho exibido: cacheWidth perto de 120 vezes a densidade da tela", "Decode at the displayed size: cacheWidth near 120 times the screen density"), True, L("Isso: a imagem passa a ocupar a memória do tamanho em que aparece.", "Right: the image now takes the memory of the size it shows at.")),
+     [(L("Decodificar no tamanho exibido: cacheWidth perto de 120 vezes a densidade da tela", "Decode at the displayed size: a cacheWidth of about 120 times the screen's pixel density"), True, L("Isso: a imagem passa a ocupar a memória do tamanho em que aparece.", "Right: the image now takes the memory of the size it shows at.")),
       (L("Salvar as fotos em JPEG com qualidade 50, porque o arquivo é o que ocupa a memória", "Save the photos as JPEG at quality 50, because the file is what takes up the memory"), False, L("Na memória a imagem fica descomprimida: 4000 × 3000 × 4 bytes, cerca de 48 MB cada, seja qual for o JPEG.", "In memory the image is uncompressed: 4000 × 3000 × 4 bytes, about 48 MB each, whatever the JPEG.")),
       (L("Envolver cada foto num RepaintBoundary, para a GPU guardar uma cópia menor dela", "Wrap each photo in a RepaintBoundary, so the GPU keeps a smaller copy of it"), False, L("RepaintBoundary cria camada, ou seja, mais memória, e não reduz a imagem.", "RepaintBoundary creates a layer, meaning more memory, and doesn't shrink the image."))],
      L("Imagem pesa pelo tamanho **decodificado**: largura × altura × 4 bytes. 30 fotos de 4000 × 3000 dão uns 1,44 GB. Com **cacheWidth** (ou ResizeImage) de 360 px, num celular de densidade 3, cada uma vira cerca de 0,5 MB e as 30 juntas ficam perto de 16 MB. O ideal é o servidor já mandar a miniatura; o cacheWidth protege quando não manda.", "An image weighs by its **decoded** size: width × height × 4 bytes. 30 photos at 4000 × 3000 come to about 1.44 GB. With a **cacheWidth** (or ResizeImage) of 360 px, on a density-3 phone, each becomes about 0.5 MB and all 30 together stay near 16 MB. Ideally the server already sends the thumbnail; cacheWidth protects you when it doesn't."),
@@ -858,7 +870,7 @@ ETAPA_ESTADOS = tela(L("Agora a View. A TelaCardapio de hoje mostra a rodinha pa
      _EST_BASE + "\n" + _EST_SOL,
      L("O **switch** sobre uma classe sealed obriga a desenhar todo estado: se alguém criar um quinto, o compilador aponta a tela que esqueceu. A falha vira mensagem com **saída** (Tentar de novo chama a busca de novo dentro do setState), o vazio diz o que houve, e a rodinha ganha **semanticsLabel** para o TalkBack não dizer só \"carregando\" sem contexto. No app de verdade, o estado vem do ViewModel que você escreveu, e a tela só escuta.",
        "A **switch** over a sealed class forces you to draw every state: if someone adds a fifth, the compiler points out the screen that forgot it. The failure becomes a message with a **way out** (Tentar de novo calls the fetch again inside setState), the empty case says what happened, and the spinner gets a **semanticsLabel** so TalkBack doesn't just say \"loading\" with no context. In the real app, the state comes from the ViewModel you wrote, and the screen just listens."),
-     [L("Comece trocando o ternário por um switch (_estado) com um caso para cada classe da Carga.", "Start by swapping the ternary for a switch (_estado) with a case for each Carga class."),
+     [L("Quantas formas o estado pode ter, e quantas a tela desenha hoje?", "How many shapes can the state take, and how many does the screen draw today?"),
       L("A falha precisa de uma saída que mude o estado; o que muda o estado e redesenha?", "The failure needs a way out that changes the state; what changes state and redraws?")],
      toques=["Tentar de novo"],
      exige=[regra_codigo(r"switch\s*\(", "A tela usa switch sobre o estado.", "The screen uses a switch over the state."),
@@ -926,6 +938,212 @@ REV_M06B = linha(L("Um golpista manda no grupo da vila o link kora.app/login?de=
      porques={5: L("Codificar na ida está certo: protege o destino.", "Encoding on the way out is right: it protects the destination."),
               3: L("Saber se a pessoa já vai ao login evita o laço; está certo.", "Knowing whether the person is already heading to login avoids the loop; it's right.")})
 
+# ---------- m04c: mock com verify ----------
+_VERIFY_PRE = r"""class ApiException implements Exception {
+  ApiException(this.status);
+  final int status;
+  @override
+  String toString() => 'ApiException: HTTP $status';
+}
+
+abstract interface class RepositorioPedidos {
+  Future<void> enviar(int pedido);
+}
+
+// ---------- Um mock no estilo do mocktail: grava cada chamada ----------
+class RepoGravador implements RepositorioPedidos {
+  RepoGravador({this.falhasAntes = 0}) {
+    _ultimo = this;
+  }
+  int falhasAntes; // quantas vezes enviar falha com HTTP 503 antes de dar certo
+  final List<String> chamadas = [];
+  bool _capturando = false;
+  String? _capturada;
+
+  @override
+  Future<void> enviar(int pedido) async {
+    final c = 'enviar($pedido)';
+    if (_capturando) {
+      _capturada = c;
+      return;
+    }
+    chamadas.add(c);
+    await Future<void>.delayed(const Duration(milliseconds: 1));
+    if (falhasAntes > 0) {
+      falhasAntes--;
+      throw ApiException(503);
+    }
+  }
+}
+
+RepoGravador? _ultimo;
+
+class Verificacao {
+  Verificacao(this.chamada, this.vezes);
+  final String chamada;
+  final int vezes;
+  void called(int n) {
+    if (vezes != n) throw TestFailure('Esperava $chamada chamado $n vez(es), foi chamado $vezes');
+  }
+}
+
+// verify(() => repo.enviar(12)).called(1) e verifyNever(() => repo.enviar(12)), como no mocktail
+Verificacao verify(Object? Function() chamada) {
+  final r = _ultimo!;
+  r._capturando = true;
+  try {
+    chamada();
+  } finally {
+    r._capturando = false;
+  }
+  final c = r._capturada!;
+  return Verificacao(c, r.chamadas.where((x) => x == c).length);
+}
+
+void verifyNever(Object? Function() chamada) => verify(chamada).called(0);
+
+// test(), como no package:test (aqui roda pelo mesmo executor dos testes de widget)
+void test(String nome, Future<void> Function() corpo) => testWidgets(nome, (_) => corpo());
+
+// ---------- O que está sendo testado: o botão "Confirmar pedido" ----------
+// confirmar(pedido, carrinhoVazio:) envia o pedido UMA vez, mesmo com toque duplo;
+// com o carrinho vazio, não envia; se der 503, tenta de novo uma vez (e só uma).
+abstract class Confirmacao {
+  Future<void> confirmar(int pedido, {required bool carrinhoVazio});
+}
+
+class _Certa implements Confirmacao {
+  _Certa(this.repo);
+  final RepositorioPedidos repo;
+  Future<void>? _emAndamento;
+  @override
+  Future<void> confirmar(int pedido, {required bool carrinhoVazio}) {
+    if (carrinhoVazio) return Future.value();
+    return _emAndamento ??= _enviar(pedido).whenComplete(() => _emAndamento = null);
+  }
+  Future<void> _enviar(int pedido) async {
+    try {
+      await repo.enviar(pedido);
+    } on ApiException catch (e) {
+      if (e.status != 503) rethrow;
+      await repo.enviar(pedido);
+    }
+  }
+  @override
+  String toString() => 'Confirmacao';
+}
+
+class _ToqueDuplo extends _Certa {
+  _ToqueDuplo(super.repo);
+  @override
+  Future<void> confirmar(int pedido, {required bool carrinhoVazio}) =>
+      carrinhoVazio ? Future.value() : _enviar(pedido);
+}
+
+class _EnviaVazio extends _Certa {
+  _EnviaVazio(super.repo);
+  @override
+  Future<void> confirmar(int pedido, {required bool carrinhoVazio}) =>
+      _emAndamento ??= _enviar(pedido).whenComplete(() => _emAndamento = null);
+}
+
+class _SemNovaTentativa extends _Certa {
+  _SemNovaTentativa(super.repo);
+  @override
+  Future<void> _enviar(int pedido) async {
+    try {
+      await repo.enviar(pedido);
+    } on ApiException {
+      // engole o erro: o pedido some sem aviso
+    }
+  }
+}
+
+class _InsisteSempre extends _Certa {
+  _InsisteSempre(super.repo);
+  @override
+  Future<void> _enviar(int pedido) async {
+    for (var i = 0; i < 3; i++) {
+      try {
+        await repo.enviar(pedido);
+        return;
+      } on ApiException {
+        // tenta de novo, sem limite certo
+      }
+    }
+  }
+}
+
+Confirmacao certa(RepositorioPedidos r) => _Certa(r);
+final List<Confirmacao Function(RepositorioPedidos)> comDefeito = [
+  (r) => _ToqueDuplo(r), (r) => _EnviaVazio(r), (r) => _SemNovaTentativa(r), (r) => _InsisteSempre(r),
+];"""
+
+_VERIFY_INI = r"""// Seus testes: `criar(repo)` monta a confirmação que está sendo testada.
+// Use RepoGravador, verify(...).called(n) e verifyNever(...), como no mocktail.
+void meusTestes(Confirmacao Function(RepositorioPedidos) criar) {
+  test('envia o pedido', () async {
+    final repo = RepoGravador();
+    await criar(repo).confirmar(12, carrinhoVazio: false);
+    expect(repo.chamadas.isNotEmpty, true);
+  });
+}"""
+
+_VERIFY_SOL = r"""void meusTestes(Confirmacao Function(RepositorioPedidos) criar) {
+  test('toque duplo envia uma vez só', () async {
+    final repo = RepoGravador();
+    final c = criar(repo);
+    await Future.wait([
+      c.confirmar(12, carrinhoVazio: false),
+      c.confirmar(12, carrinhoVazio: false),
+    ]);
+    verify(() => repo.enviar(12)).called(1);
+  });
+  test('carrinho vazio não envia', () async {
+    final repo = RepoGravador();
+    await criar(repo).confirmar(12, carrinhoVazio: true);
+    verifyNever(() => repo.enviar(12));
+  });
+  test('um 503 tenta de novo uma vez', () async {
+    final repo = RepoGravador(falhasAntes: 1);
+    await criar(repo).confirmar(12, carrinhoVazio: false);
+    verify(() => repo.enviar(12)).called(2);
+  });
+  test('dois 503: para depois da segunda tentativa e avisa', () async {
+    final repo = RepoGravador(falhasAntes: 2);
+    var avisou = false;
+    try {
+      await criar(repo).confirmar(12, carrinhoVazio: false);
+    } on ApiException {
+      avisou = true;
+    }
+    verify(() => repo.enviar(12)).called(2);
+    expect(avisou, true);
+  });
+}"""
+
+def _ex_verify():
+    nomes = ["_Certa", "_ToqueDuplo", "_EnviaVazio", "_SemNovaTentativa", "_InsisteSempre", "comDefeito", "certa("]
+    return dart(L("Agora, testes de lógica com um mock. O botão \"Confirmar pedido\" tem três regras (estão no código fixo): toque duplo envia uma vez só, carrinho vazio não envia, e um HTTP 503 ganha UMA nova tentativa (se falhar de novo, o erro chega a quem chamou). O Pipo escreveu quatro versões com defeito. Escreva meusTestes com o RepoGravador e as verificações no estilo do mocktail: verify(() => repo.enviar(12)).called(n) e verifyNever(...). Eles precisam passar na versão certa e pegar as quatro com defeito.",
+                  "Now, logic tests with a mock. The \"Confirmar pedido\" button has three rules (in the fixed code): a double tap sends once only, an empty cart doesn't send, and an HTTP 503 gets ONE retry (if it fails again, the error reaches the caller). Pipo wrote four buggy versions. Write meusTestes with RepoGravador and mocktail-style checks: verify(() => repo.enviar(12)).called(n) and verifyNever(...). They must pass on the correct version and catch the four buggy ones."),
+        _VERIFY_INI,
+        [teste(L("Passa na versão certa", "Passes on the correct version"), 'await rodarTestesDeWidget(() => meusTestes(certa))', "ok"),
+         teste(L("Pega o toque duplo que envia duas vezes", "Catches the double tap that sends twice"), '(await rodarTestesDeWidget(() => meusTestes(comDefeito[0]))).startsWith("falhou")', "true"),
+         teste(L("Pega o envio com carrinho vazio", "Catches sending with an empty cart"), '(await rodarTestesDeWidget(() => meusTestes(comDefeito[1]))).startsWith("falhou")', "true"),
+         teste(L("Pega o 503 engolido, sem nova tentativa", "Catches the swallowed 503, with no retry"), '(await rodarTestesDeWidget(() => meusTestes(comDefeito[2]))).startsWith("falhou")', "true"),
+         teste(L("Pega quem insiste três vezes e cala o erro", "Catches the one that insists three times and hides the error"), '(await rodarTestesDeWidget(() => meusTestes(comDefeito[3]))).startsWith("falhou")', "true")],
+        _VERIFY_SOL,
+        L("**verify** não confere o que a tela mostra: confere **o que o código fez com a dependência**, quantas vezes e com qual argumento. É o jeito de testar regra que não aparece na tela, como \"não mandar o pedido duas vezes\" (que no caixa vira cobrança dupla). Cada regra pede o seu caso: toque duplo com Future.wait, carrinho vazio com **verifyNever**, e o 503 com um mock que falha uma vez (called(2)) e outro que falha duas (called(2) **e** o erro chegando a quem chamou). No mocktail de verdade é igual: when(() => repo.enviar(any())).thenAnswer(...), depois verify(...).called(1).",
+          "**verify** doesn't check what the screen shows: it checks **what the code did with the dependency**, how many times and with which argument. That's how you test a rule that doesn't show on screen, like \"don't send the order twice\" (which at the till becomes a double charge). Each rule needs its own case: double tap with Future.wait, empty cart with **verifyNever**, and the 503 with a mock that fails once (called(2)) and another that fails twice (called(2) **and** the error reaching the caller). Real mocktail is the same: when(() => repo.enviar(any())).thenAnswer(...), then verify(...).called(1)."),
+        [L("Leia as três regras do código fixo e escreva pelo menos um teste para cada; a regra do 503 tem dois lados: o que acontece com uma falha e com duas.", "Read the three rules in the fixed code and write at least one test per rule; the 503 rule has two sides: what happens with one failure and with two."),
+         L("Toque duplo é chamar confirmar duas vezes sem esperar a primeira terminar. Para o caso de duas falhas, pense no que quem chamou precisa receber.", "A double tap is calling confirmar twice without waiting for the first to finish. For the two-failure case, think about what the caller needs to receive.")],
+        widgets=True,
+        exige=[regra_codigo(r"verify\(", "Os testes usam verify.", "The tests use verify."),
+               regra_codigo(r"verifyNever\(", "Algum teste usa verifyNever.", "Some test uses verifyNever.")],
+        proibe=_PROIBE_TIPO + [regra_codigo("|".join(n.replace("(", r"\(") for n in nomes), "Os testes não citam as versões: recebem a confirmação por criar.", "The tests don't name the versions: they get the confirmation through criar.")],
+        preludio=_VERIFY_PRE)
+
+
 # ---------- m04c ----------
 M04C = missao("m04c", 4, L("O robô que toca na tela", "The robot that taps the screen"), "koala",
   L("O Pipo consertou o contador do carrinho três vezes, e três vezes o defeito voltou depois de outra mudança. \"Eu testo tocando no celular\", ele explica. A Koala liga o computador: \"Então vamos ensinar um robô a tocar por você, em cada mudança, e a reclamar quando o número sair errado\". Um teste de widget monta a tela de verdade, sem celular, e confere o que aparece.",
@@ -943,47 +1161,50 @@ M04C = missao("m04c", 4, L("O robô que toca na tela", "The robot that taps the 
      L("No teste, como no app, **setState só agenda** um build. No app o próximo quadro vem sozinho; no teste, ele vem com **await tester.pump()**. Sem pump, o expect olha a tela de antes do toque.", "In a test, as in the app, **setState only schedules** a build. In the app the next frame comes by itself; in a test, it comes with **await tester.pump()**. Without pump, expect looks at the screen from before the tap."),
      [L("O que o setState faz: redesenha na hora ou agenda?", "What does setState do: redraw at once or schedule?"), L("No teste, quem traz o próximo quadro?", "In a test, what brings the next frame?")],
      contexto=codigo(TESTE_SEM_PUMP, L("contador_test.dart", "contador_test.dart"))),
-   tela(L("Antes de testar, escreva a tela que o robô vai tocar. O contador de hoje muda o número sem setState e deixa Remover descer abaixo de zero. Faça Adicionar e Remover redesenharem, com Remover desativado (onPressed null) quando o carrinho está vazio. O jogo toca em Adicionar, Adicionar e Remover antes de conferir.",
-          "Before testing, write the screen the robot will tap. Today's counter changes the number without setState and lets Remover go below zero. Make Adicionar and Remover redraw, with Remover disabled (onPressed null) when the cart is empty. The game taps Adicionar, Adicionar and Remover before checking."),
+   tela(L("Antes de testar, escreva a tela que o robô vai tocar. O contador de hoje muda o número sem setState e deixa Remover descer abaixo de zero. Faça Adicionar e Remover redesenharem, com Remover desativado (onPressed null) quando o carrinho está vazio. O jogo toca em Adicionar, Adicionar, Remover e Remover antes de conferir: no fim, a tela tem que mostrar 0 e o Remover desativado.",
+          "Before testing, write the screen the robot will tap. Today's counter changes the number without setState and lets Remover go below zero. Make Adicionar and Remover redraw, with Remover disabled (onPressed null) when the cart is empty. The game taps Adicionar, Adicionar, Remover and Remover before checking: at the end, the screen must show 0 and Remover disabled."),
      _CONT_INI, "ContadorCarrinho",
-     [{"tipo": "textos", "textos": ["1 no carrinho"]},
+     [{"tipo": "textos", "textos": ["0 no carrinho"]},
+      {"tipo": "existe", "filtro": {"w": "IconButton", "tooltip": "Remover", "ativo": False}, "rotulo": L("Com o carrinho vazio, Remover está desativado (onPressed null).", "With an empty cart, Remover is disabled (onPressed null).")},
+      {"tipo": "nao_existe", "filtro": {"w": "Text", "data": "-1 no carrinho"}, "rotulo": L("O carrinho nunca chega a -1.", "The cart never reaches -1.")},
       {"tipo": "rotulos"},
       {"tipo": "sem_estouro", "larguras": [320], "escala": 2}],
      _CONT_SOL,
      L("Cada toque muda o número **dentro de um setState**, e o Remover recebe **null** quando não há o que tirar: o botão fica cinza, o leitor de tela anuncia \"desativado\" e ninguém chega a -1. Os tooltips não são enfeite: o leitor de tela lê o rótulo, e o teste acha o botão por ele (find.byTooltip).", "Each tap changes the number **inside a setState**, and Remover gets **null** when there's nothing to remove: the button goes grey, the screen reader announces \"disabled\" and nobody reaches -1. The tooltips aren't decoration: the screen reader reads the label, and the test finds the button by it (find.byTooltip)."),
      [L("Quem avisa o Flutter que o número mudou?", "Who tells Flutter the number changed?"),
       L("Um botão desativado é um botão sem função: pense no que o onPressed recebe quando o carrinho está vazio.", "A disabled button is a button with no function: think about what onPressed gets when the cart is empty.")],
-     toques=["Adicionar", "Adicionar", "Remover"],
-     exige=[regra_codigo(r"setState\(", "Os toques mudam o número dentro de setState.", "Taps change the number inside setState."),
-            regra_codigo(r":\s*null", "Remover recebe null quando não há o que tirar.", "Remover gets null when there's nothing to remove.")]),
+     toques=["Adicionar", "Adicionar", "Remover", "Remover"],
+     exige=[regra_codigo(r"setState\(", "Os toques mudam o número dentro de setState.", "Taps change the number inside setState.")]),
    linha(L("Este teste quebra com \"The finder ... ambiguously found multiple matching widgets. The tap() method needs a single target\". Qual linha?", "This test breaks with \"The finder ... ambiguously found multiple matching widgets. The tap() method needs a single target\". Which line?"),
      TESTE_AMBIGUO, 4,
      L("Cada item do carrinho tem uma lixeira: find.byIcon(Icons.delete) acha duas, e o tap precisa de um alvo só. Ache pelo que é único: find.byTooltip('Remover Sonho'), uma ValueKey no item, ou find.descendant(of: o item do sonho, matching: a lixeira). Usar .first passa, mas quebra quando a ordem muda.", "Every cart item has a bin: find.byIcon(Icons.delete) finds two, and tap needs a single target. Find by what's unique: find.byTooltip('Remover Sonho'), a ValueKey on the item, or find.descendant(of: the doughnut item, matching: the bin). Using .first passes, but breaks when the order changes."),
      [L("Quantas lixeiras existem na tela com sonho e broa?", "How many bins are on screen with doughnut and cornbread?"), L("O tap precisa de exatamente um alvo.", "tap needs exactly one target.")],
      porques={3: L("Essa conferência passa: há um texto \"2 itens\" só.", "That check passes: there's just one \"2 itens\" text."),
               6: L("O teste nem chega aqui; quebra antes, no toque.", "The test doesn't even get here; it breaks earlier, on the tap.")}),
-   dart(L("Agora escreva os testes. meusTestes recebe criar, que monta a tela testada. Eles precisam passar na ContadorCarrinho e falhar nas quatro versões do Pipo que estão no fim do código: uma sem setState, uma que soma 2, uma em que Remover zera tudo e uma em que Remover soma. Hoje só existe o teste \"começa vazio\", que todas passam.",
-          "Now write the tests. meusTestes receives criar, which builds the screen under test. They must pass on ContadorCarrinho and fail on Pipo's four versions at the end of the code: one with no setState, one that adds 2, one where Remover clears everything and one where Remover adds. Today there's only the \"começa vazio\" test, which they all pass."),
-     _CONT_SOL + "\n" + _VERSOES + "\n" + _TESTES_INI,
+   dart(L("Agora escreva os testes. meusTestes recebe criar, que monta a tela testada. Eles precisam passar na ContadorCarrinho e falhar nas quatro versões do Pipo que estão no código fixo: uma sem setState, uma que soma 2, uma em que Remover zera tudo e uma em que Remover soma. Seus testes só podem olhar a tela (tocar e ler), como a Dona Lurdes faria: nada de perguntar qual classe foi montada. Hoje só existe o teste \"começa vazio\", que todas passam.",
+          "Now write the tests. meusTestes receives criar, which builds the screen under test. They must pass on ContadorCarrinho and fail on Pipo's four versions in the fixed code: one with no setState, one that adds 2, one where Remover clears everything and one where Remover adds. Your tests may only look at the screen (tap and read), as Dona Lurdes would: no asking which class was built. Today there's only the \"começa vazio\" test, which they all pass."),
+     _TESTES_INI,
      [teste(L("Passa na versão certa", "Passes on the correct version"), 'await rodarTestesDeWidget(() => meusTestes(() => const ContadorCarrinho()))', "ok"),
       teste(L("Pega a versão sem setState", "Catches the version with no setState"), '(await rodarTestesDeWidget(() => meusTestes(() => const SemSetState()))).startsWith("falhou")', "true"),
       teste(L("Pega a versão que soma 2", "Catches the version that adds 2"), '(await rodarTestesDeWidget(() => meusTestes(() => const SomaDois()))).startsWith("falhou")', "true"),
       teste(L("Pega o Remover que zera tudo", "Catches the Remover that clears everything"), '(await rodarTestesDeWidget(() => meusTestes(() => const RemoverZera()))).startsWith("falhou")', "true"),
       teste(L("Pega o Remover que soma", "Catches the Remover that adds"), '(await rodarTestesDeWidget(() => meusTestes(() => const RemoverSoma()))).startsWith("falhou")', "true")],
-     _CONT_SOL + "\n" + _VERSOES + "\n" + _TESTES_SOL,
+     _TESTES_SOL,
      L("Um teste que presta descreve o **comportamento** e falha quando ele quebra: tocar Adicionar uma vez e ver 1 pega o \"sem setState\" e o \"soma 2\"; adicionar duas, remover uma e ver 1 pega os dois Remover errados. É a ideia do **teste de mutação**: estragar o código de propósito e ver se algum teste reclama. Repare que o teste não sabe nada do State por dentro: ele toca e lê a tela, como a Dona Lurdes faria.", "A good test describes the **behaviour** and fails when it breaks: tapping Adicionar once and seeing 1 catches \"no setState\" and \"adds 2\"; adding two, removing one and seeing 1 catches both wrong Removers. That's the idea behind **mutation testing**: break the code on purpose and see whether any test complains. Notice the test knows nothing about the State's insides: it taps and reads the screen, as Dona Lurdes would."),
      [L("Para cada versão do Pipo, pense numa sequência de toques em que ela mostra um número diferente da certa.", "For each of Pipo's versions, think of a tap sequence where it shows a different number from the correct one."),
       L("Um toque sem pump não muda a tela; e um caso com Adicionar duas vezes e Remover uma separa bem os Remover.", "A tap without pump doesn't change the screen; and a case with Adicionar twice and Remover once separates the Removers nicely.")],
      widgets=True,
      exige=[regra_codigo(r"tester\.tap\(", "Os testes tocam na tela.", "The tests tap the screen."),
             regra_codigo(r"tester\.pump\(", "Depois do toque, os testes chamam pump.", "After tapping, the tests call pump.")],
-     proibe=[regra_codigo(r"identical|runtimeType|\bis\s+(ContadorCarrinho|SemSetState|SomaDois|RemoverZera|RemoverSoma)\b", "Os testes conferem a tela, não qual classe foi montada.", "The tests check the screen, not which class was built.")]),
+     proibe=_PROIBE_TIPO + [regra_codigo(r"ContadorCarrinho|SemSetState|SomaDois|RemoverZera|RemoverSoma", "Os testes não citam as versões pelo nome: recebem a tela por criar.", "The tests don't name the versions: they get the screen through criar.")],
+     preludio=_anonimo(_CONT_SOL + "\n" + _VERSOES)),
    escolha(L("O teste de widget da TelaCardapio usa o repositório de verdade e falha sempre com HTTP 400 no CI, mas o app funciona. O que está acontecendo, e o que fazer?", "The TelaCardapio widget test uses the real repository and always fails with HTTP 400 in CI, but the app works. What's going on, and what should you do?"),
      [(L("O CI não tem acesso à internet: liberar a rede do runner e aumentar o tempo do teste", "CI has no internet access: open up the runner's network and raise the test timeout"), False, L("Mesmo com rede, o flutter_test troca o cliente HTTP por um que responde 400 a tudo.", "Even with a network, flutter_test swaps the HTTP client for one that answers 400 to everything.")),
       (L("No flutter_test, o HTTP real responde 400 de propósito: injetar um repositório falso", "In flutter_test, real HTTP answers 400 on purpose: inject a fake repository instead"), True, L("Isso: teste de widget não depende de rede; o repositório falso entra pelo construtor.", "Right: a widget test doesn't depend on the network; the fake repository comes in through the constructor.")),
       (L("O testWidgets roda antes do initState da tela: chamar pumpAndSettle antes do pumpWidget", "testWidgets runs before the screen's initState: call pumpAndSettle before pumpWidget"), False, L("Antes do pumpWidget não há tela para bombear, e a requisição continuaria dando 400.", "Before pumpWidget there's no screen to pump, and the request would still get a 400."))],
      L("O binding de teste **bloqueia a rede** de propósito: teste que depende de servidor é lento e instável. Passe um **dublê** pelo construtor: um falso escrito à mão (como o RepoFalso da m05c) ou um mock do **mocktail**, com when(() => repo.cardapioDoDia()).thenAnswer(...) e verify(...) para conferir quantas vezes foi chamado.", "The test binding **blocks the network** on purpose: a test that depends on a server is slow and flaky. Pass a **double** through the constructor: a hand-written fake (like m05c's RepoFalso) or a **mocktail** mock, with when(() => repo.cardapioDoDia()).thenAnswer(...) and verify(...) to check how many times it was called."),
      [L("O app funciona: então o que muda no ambiente de teste?", "The app works: so what changes in the test environment?"), L("Lembre como o ViewModel da m05c foi testado.", "Remember how m05c's ViewModel was tested.")]),
+   _ex_verify(),
    classificar(L("Qual tipo de teste pega cada problema mais barato?", "Which kind of test catches each problem most cheaply?"),
      [("uni", L("Teste de unidade", "Unit test")), ("wid", L("Teste de widget", "Widget test")), ("gold", L("Golden", "Golden")), ("int", L("integration_test ou Patrol", "integration_test or Patrol"))],
      [(L("O desconto da broa arredondado em centavos", "The cornbread discount rounded in cents"), "uni"),
@@ -1043,8 +1264,8 @@ M05D = missao("m05d", 5, L("Riverpod e Bloc no código dos outros", "Riverpod an
      [L("Qual linha muda o estado sem criar um objeto novo?", "Which line changes the state without creating a new object?"), L("O mesmo objeto é sempre igual a si mesmo.", "The same object is always equal to itself.")],
      porques={7: L("Atribuir o mesmo objeto não avisa ninguém, mas o erro nasce na linha de cima, que muda a lista por dentro.", "Assigning the same object notifies nobody, but the bug is born in the line above, which changes the list in place."),
               10: L("limpar cria uma lista nova; essa está certa.", "limpar creates a new list; that one is right.")}),
-   dart(L("Corrija a CarrinhoCubit que você herdou. A mini Cubit de cima segue a regra do pacote bloc: emit de um estado igual (==) ao atual não avisa ninguém. Hoje cada método muda a lista por dentro e emite o mesmo objeto, então a tela nunca atualiza, e quem guardou o estado antigo vê ele mudar.",
-          "Fix the CarrinhoCubit you inherited. The mini Cubit above follows the bloc package's rule: emitting a state equal (==) to the current one notifies nobody. Today every method changes the list in place and emits the same object, so the screen never updates, and whoever kept the old state sees it change."),
+   dart(L("Corrija a CarrinhoCubit que você herdou. A mini Cubit do código fixo segue a regra do pacote bloc: emit de um estado igual (==) ao atual não avisa ninguém. Hoje cada método muda a lista por dentro e emite o mesmo objeto, então a tela nunca atualiza, e quem guardou o estado antigo vê ele mudar.",
+          "Fix the CarrinhoCubit you inherited. The mini Cubit in the fixed code follows the bloc package's rule: emitting a state equal (==) to the current one notifies nobody. Today every method changes the list in place and emits the same object, so the screen never updates, and whoever kept the old state sees it change."),
      _CUB_BASE + "\n" + _CUB_INI,
      [teste(L("Quem escuta vê 1 e depois 2", "Listeners see 1 and then 2"), '(() { final c = CarrinhoCubit(); final vistos = <int>[]; c.listen((s) => vistos.add(s.quantidade)); c.adicionar("sonho"); c.adicionar("broa"); return vistos; })()', "[1, 2]"),
       teste(L("O estado antigo não muda", "The old state doesn't change"), '(() { final c = CarrinhoCubit(); c.adicionar("sonho"); final antes = c.state; c.adicionar("broa"); return antes.itens; })()', "[sonho]"),
@@ -1301,7 +1522,7 @@ M.append(missao("m04a", 4, L("O cartão de produto por dentro", "Inside the prod
    termo(L("RenderObject", "RenderObject"), L("Quem faz layout e pintura; é caro, por isso é reaproveitado sempre que possível.", "What does layout and painting; it's expensive, so it's reused whenever possible.")),
    termo(L("const", "const"), L("Objeto criado em tempo de compilação e compartilhado; um widget const nunca precisa ser reconstruído.", "An object created at compile time and shared; a const widget never needs rebuilding."))],
   [escolha(L("O preço do pão de queijo muda de 450 para 500 centavos e o pai reconstrói. O que acontece com o objeto CartaoProduto que estava na tela?", "The cheese bread price changes from 450 to 500 cents and the parent rebuilds. What happens to the CartaoProduto object that was on screen?"),
-     [(L("É descartado; um CartaoProduto novo traz o preço, e o Element o compara com o antigo", "It's discarded; a new CartaoProduto carries the price and the Element compares it"), True, L("Isso: widgets são imutáveis, então mudança é sempre um widget novo.", "Right: widgets are immutable, so a change is always a new widget.")),
+     [(L("É descartado; um CartaoProduto novo traz o preço, e o Element o compara com o antigo", "It's discarded; a new CartaoProduto carries the price and the Element compares it with the old one"), True, L("Isso: widgets são imutáveis, então mudança é sempre um widget novo.", "Right: widgets are immutable, so a change is always a new widget.")),
       (L("Continua o mesmo objeto, e o campo produto recebe o preço novo direto dentro dele", "It stays the same object, and its produto field gets the new price directly inside it"), False, L("O campo é final: um widget nunca muda depois de criado.", "The field is final: a widget never changes after it's created.")),
       (L("É descartado junto com o Element e o RenderObject, e o cartão inteiro é refeito do zero", "It's discarded along with the Element and the RenderObject, and the whole card is redone from scratch"), False, L("Esse é o mito do Pipo: o Element e o RenderObject continuam, porque tipo e key não mudaram.", "That's Pipo's myth: the Element and RenderObject stay, because type and key didn't change."))],
      L("O widget velho vai embora e um novo descreve a tela. O **Element** do mesmo tipo fica e só repassa ao **RenderObject** o que mudou: o texto do preço.", "The old widget goes and a new one describes the screen. The **Element** of the same type stays and only passes on to the **RenderObject** what changed: the price text."),
@@ -1338,9 +1559,9 @@ M.append(missao("m04a", 4, L("O cartão de produto por dentro", "Inside the prod
      [L("Comece pelos 320 px: quem pede largura demais dentro da Row?", "Start with 320 px: what asks for too much width inside the Row?"),
       L("Quem divide a largura numa Row e a altura numa Column? E o rótulo do botão de ícone é o que o leitor de tela vai falar.", "What splits the width in a Row and the height in a Column? And the icon button's label is what the screen reader will say.")]),
    escolha(L("O Pipo pôs o tema laranja no MaterialApp, mas o texto sai roxo, a cor padrão. Por quê?", "Pipo set the orange theme on MaterialApp, but the text comes out purple, the default colour. Why?"),
-     [(L("O context de AppPadaria está acima do MaterialApp e só acha o tema padrão", "AppPadaria's context sits above MaterialApp and only finds the default theme"), True, L("Isso: o tema laranja só existe para quem está abaixo do MaterialApp.", "Right: the orange theme only exists for what's below MaterialApp.")),
+     [(L("O context de AppPadaria está acima do MaterialApp e, subindo dali, só acha o tema padrão", "AppPadaria's context is above MaterialApp; searching up, it only finds the default theme"), True, L("Isso: o tema laranja só existe para quem está abaixo do MaterialApp.", "Right: the orange theme only exists for what's below MaterialApp.")),
       (L("ColorScheme.fromSeed gera roxo de propósito quando a semente é deepOrange", "ColorScheme.fromSeed deliberately produces purple when the seed is deepOrange"), False, L("A semente laranja gera tons de laranja; o problema é onde o tema foi lido.", "An orange seed produces orange tones; the problem is where the theme was read.")),
-      (L("TextStyle ignora a cor quando o texto está dentro de um Center e de um Scaffold", "TextStyle ignores the colour when the text is inside a Center and a Scaffold"), False, L("A cor é aplicada; ela só foi calculada com o tema errado.", "The colour is applied; it was just computed with the wrong theme."))],
+      (L("TextStyle ignora a cor quando o texto está dentro de um Center e de um Scaffold ao mesmo tempo", "TextStyle ignores the colour when the text is placed inside both a Center and a Scaffold"), False, L("A cor é aplicada; ela só foi calculada com o tema errado.", "The colour is applied; it was just computed with the wrong theme."))],
      L("**BuildContext é posição.** Theme.of sobe a árvore a partir dali; o context do AppPadaria está acima do MaterialApp que cria o tema. Leia o tema num widget de baixo (outro widget ou um Builder).", "**BuildContext is a position.** Theme.of walks up the tree from there; AppPadaria's context is above the MaterialApp that creates the theme. Read the theme in a widget further down (another widget or a Builder)."),
      [L("De onde Theme.of começa a procurar?", "Where does Theme.of start searching from?"), L("Quem cria o tema laranja: o pai ou o filho do context?", "Who creates the orange theme: the context's parent or its child?")],
      contexto=codigo(TEMA, L("app.dart", "app.dart"))),
@@ -1370,7 +1591,7 @@ M.append(missao("m04a", 4, L("O cartão de produto por dentro", "Inside the prod
   [escolha(L("No app do posto, a pessoa toca em \"Ver vacinas\" e o código faz Scaffold.of(context).openDrawer() dentro do build da própria tela que cria o Scaffold. Sai o erro \"Scaffold.of() called with a context that does not contain a Scaffold\". Por quê?", "In the health post app, the person taps \"See vaccines\" and the code does Scaffold.of(context).openDrawer() inside the build of the very screen that creates the Scaffold. The error \"Scaffold.of() called with a context that does not contain a Scaffold\" appears. Why?"),
      [(L("O context é o lugar da tela, acima do Scaffold que ela cria; a busca sobe e não o acha", "That context is the screen's place, above the Scaffold it creates; the search goes up and misses it"), True, L("Isso: use o context de um widget abaixo do Scaffold (um Builder ou um widget extraído).", "Right: use the context of a widget below the Scaffold (a Builder or an extracted widget).")),
       (L("O Scaffold ainda não terminou de desenhar no primeiro quadro, então o drawer não existe", "The Scaffold hasn't finished painting on the first frame, so the drawer doesn't exist yet"), False, L("O toque acontece bem depois do primeiro quadro; o problema é de onde a busca parte.", "The tap happens well after the first frame; the problem is where the search starts.")),
-      (L("Scaffold.of só funciona com uma GlobalKey ligada ao Scaffold, nunca com um context comum", "Scaffold.of only works with a GlobalKey attached to the Scaffold, never with an ordinary context"), False, L("Funciona com qualquer context que esteja abaixo do Scaffold.", "It works with any context that sits below the Scaffold."))],
+      (L("Scaffold.of funciona com uma GlobalKey ligada ao Scaffold, e não com um context comum", "Scaffold.of works with a GlobalKey attached to the Scaffold, and not with an ordinary context"), False, L("Funciona com qualquer context que esteja abaixo do Scaffold.", "It works with any context that sits below the Scaffold."))],
      L("**BuildContext é posição.** Toda busca .of(context) sobe a partir dali; o context da tela está acima do Scaffold que ela mesma devolve.", "**BuildContext is a position.** Every .of(context) lookup walks up from there; the screen's context sits above the Scaffold it returns."),
      [L("Onde está o context da tela em relação ao Scaffold?", "Where is the screen's context relative to the Scaffold?"), L("É o mesmo caso do tema laranja do Pipo.", "It's the same case as Pipo's orange theme.")]),
    REV_M04A],
@@ -1482,9 +1703,9 @@ M.append(missao("m04b", 4, L("Por que a tela é redesenhada", "Why the screen ge
    termo(L("Construção preguiçosa", "Lazy building"), L("Criar os itens da lista só quando eles vão aparecer na tela.", "Creating list items only when they're about to appear on screen.")),
    termo(L("Modo profile", "Profile mode"), L("Compilação próxima da de produção, com as ferramentas de medida ligadas; é onde desempenho se mede.", "A build close to production, with the measuring tools switched on; it's where performance is measured."))],
   [escolha(L("Uma pessoa abriu o app uma vez e o painel registrou 37 visitas. O que explica isso?", "One person opened the app once and the dashboard logged 37 visits. What explains that?"),
-     [(L("O build roda sempre que a tela é redesenhada, e cada build registra uma visita", "Build runs whenever Flutter needs to redraw, and every build logs a visit"), True, L("Isso: teclado, rotação e ancestrais disparam builds; efeito colateral no build se repete.", "Right: keyboard, rotation and ancestors trigger builds; a side effect in build repeats.")),
-      (L("StatelessWidget não guarda nada, então a api é recriada e reenviada a cada toque", "StatelessWidget keeps nothing, so the api is recreated and resent on every tap"), False, L("A api vem pronta do pai; o problema é chamar o método dentro do build.", "The api comes ready from the parent; the problem is calling the method inside build.")),
-      (L("O servidor duplica requisições quando a conexão 3G da vila oscila durante o envio", "The server duplicates requests when the village's 3G connection wobbles during sending"), False, L("Rede instável pode repetir um envio, mas não 37 vezes; o app é que chama 37 vezes.", "A flaky network can repeat a send, but not 37 times; the app itself calls 37 times."))],
+     [(L("O build roda sempre que o Flutter precisa redesenhar a tela, e cada build registra uma visita", "Build runs whenever Flutter needs to redraw the screen, and every single build logs a visit"), True, L("Isso: teclado, rotação e ancestrais disparam builds; efeito colateral no build se repete.", "Right: keyboard, rotation and ancestors trigger builds; a side effect in build repeats.")),
+      (L("StatelessWidget não guarda estado, então a api é recriada e reenviada a cada toque", "StatelessWidget keeps no state, so the api is recreated and resent on each tap"), False, L("A api vem pronta do pai; o problema é chamar o método dentro do build.", "The api comes ready from the parent; the problem is calling the method inside build.")),
+      (L("O servidor duplica requisições quando a conexão 3G da vila oscila durante o envio do pedido", "The server duplicates requests when the village's 3G connection wobbles while the order is sent"), False, L("Rede instável pode repetir um envio, mas não 37 vezes; o app é que chama 37 vezes.", "A flaky network can repeat a send, but not 37 times; the app itself calls 37 times."))],
      L("Nunca faça efeito colateral no build. Registrar a visita vai para o initState de um StatefulWidget (roda uma vez) ou para quem abre a tela.", "Never put side effects in build. Logging the visit belongs in a StatefulWidget's initState (runs once) or in whatever opens the screen."),
      [L("Quantas vezes você acha que o build roda?", "How many times do you think build runs?"), L("O que dispara um build além de abrir a tela?", "What triggers a build besides opening the screen?")],
      contexto=codigo(VISITAS, L("tela_inicio.dart", "tela_inicio.dart"))),
@@ -1497,7 +1718,7 @@ M.append(missao("m04b", 4, L("Por que a tela é redesenhada", "Why the screen ge
    escolha(L("Qual é a correção certa para o painel não engasgar?", "What's the right fix so the dashboard doesn't stutter?"),
      [(L("Extrair o relógio para um StatefulWidget próprio, com o Timer e o setState dentro", "Extract the clock into its own StatefulWidget, with the Timer and setState inside it"), True, L("Isso: o setState passa a reconstruir só o relógio.", "Right: setState now only rebuilds the clock.")),
       (L("Mover o relógio para um método _relogio() no mesmo State, separado do build principal", "Move the clock into a _relogio() method in the same State, apart from the main build"), False, L("Um método roda dentro do mesmo build: o setState ainda refaz tudo.", "A method runs inside the same build: setState still redoes everything.")),
-      (L("Envolver a lista num RepaintBoundary para que ela nunca precise ser reconstruída", "Wrap the list in a RepaintBoundary so it never needs to be rebuilt"), False, L("RepaintBoundary separa pintura, não build: a lista continua sendo reconstruída.", "RepaintBoundary separates painting, not building: the list is still rebuilt."))],
+      (L("Envolver a lista num RepaintBoundary para que ela não precise mais ser reconstruída", "Wrap the list in a RepaintBoundary so it no longer needs to be rebuilt"), False, L("RepaintBoundary separa pintura, não build: a lista continua sendo reconstruída.", "RepaintBoundary separates painting, not building: the list is still rebuilt."))],
      L("O setState reconstrói o State que o chamou. **Estado que muda muito vai para um widget pequeno**, e o resto da tela nem fica sabendo.", "setState rebuilds the State that called it. **Fast-changing state goes into a small widget**, and the rest of the screen never even hears about it."),
      [L("O que um método tem de diferente de um widget, para o Flutter?", "To Flutter, how is a method different from a widget?"), L("Só um widget tem Element e State próprios.", "Only a widget has its own Element and State.")]),
    escolha(L("Com o relógio já extraído, o Pipo liga \"Highlight repaints\" no DevTools e vê a borda da página inteira piscar a cada segundo, junto com o relógio. O que isso indica?", "With the clock already extracted, Pipo turns on \"Highlight repaints\" in DevTools and sees the border of the whole page flash every second, along with the clock. What does that indicate?"),
@@ -1680,7 +1901,7 @@ M.append(missao("m05a", 5, L("O contador do carrinho", "The cart counter"), "lur
      RED_SOL,
      L("O estado novo nasce de uma **cópia** ({...s.quantidades}) e o antigo fica intacto: o desfazer, a comparação \"mudou ou não?\" e os testes dependem disso. O **switch** sobre a classe sealed obriga a tratar todo evento; se alguém criar um evento novo, o compilador aponta onde falta. Num StatefulWidget, a tela faz setState(() => estado = reduzir(estado, evento)); num ViewModel, o mesmo, com notifyListeners.",
        "The new state is born from a **copy** ({...s.quantidades}) and the old one stays intact: undo, the \"did it change?\" comparison and the tests depend on it. The **switch** over the sealed class forces every event to be handled; if someone adds a new event, the compiler points out where it's missing. In a StatefulWidget, the screen does setState(() => estado = reduzir(estado, evento)); in a ViewModel, the same, with notifyListeners."),
-     [L("Primeiro copie o mapa; depois mexa só na cópia e devolva EstadoCompra(copia).", "Copy the map first; then change only the copy and return EstadoCompra(copy)."),
+     [L("Se o estado novo e o antigo dividem o mesmo mapa, a comparação vê alguma diferença?", "If the new and old states share the same map, does the comparison see any difference?"),
       L("Mexa só na cópia. Remover tem três casos: o produto não está no carrinho, está com uma unidade ou com mais de uma.", "Change only the copy. Removing has three cases: the product isn't in the cart, it has one unit or more than one.")]),
    escolha(L("O Pipo mudou a lista fora do setState e chamou setState vazio logo depois. O carrinho atualiza?", "Pipo changed the list outside setState and called an empty setState right after. Does the cart update?"),
      [(L("Não: a mudança tem que acontecer dentro da função passada ao setState, senão é ignorada", "No: the change has to happen inside the function passed to setState, otherwise it's ignored"), False, L("setState não olha o que a função faz; só marca o State como sujo.", "setState doesn't look at what the function does; it only marks the State dirty.")),
@@ -1903,8 +2124,8 @@ M.append(missao("m05b", 5, L("Quando a tela sai antes da resposta", "When the sc
               9: L("Um callback async é permitido; o problema é usar o context depois do await sem conferir.", "An async callback is allowed; the problem is using context after the await without checking.")}),
    escolha(L("A Dona Lurdes troca do pedido 12 para o 15 na mesma tela, e ela continua mostrando o status do 12. O que falta no State?", "Dona Lurdes switches from order 12 to 15 on the same screen, and it keeps showing order 12's status. What's missing from the State?"),
      [(L("Chamar initState de novo dentro do build quando o pedidoId for diferente do anterior", "Call initState again inside build when pedidoId differs from the previous one"), False, L("initState é do framework e roda uma vez; chamar no build quebra o ciclo de vida.", "initState belongs to the framework and runs once; calling it in build breaks the lifecycle.")),
-      (L("Em didUpdateWidget, se o pedidoId mudou, cancelar a assinatura e assinar o novo", "In didUpdateWidget, if pedidoId changed, cancel and subscribe to the new one"), True, L("Isso: o State fica, a configuração mudou, e a assinatura precisa acompanhar.", "Right: the State stays, the configuration changed, and the subscription has to follow.")),
-      (L("Trocar o StatefulWidget por um StatelessWidget, para ele ser recriado a cada pedido novo", "Swap the StatefulWidget for a StatelessWidget, so it's recreated for every new order"), False, L("Sem State não há onde guardar a assinatura nem o status recebido.", "Without a State there's nowhere to keep the subscription or the received status."))],
+      (L("Em didUpdateWidget, se o pedidoId mudou, cancelar a assinatura antiga e assinar o pedido novo", "In didUpdateWidget, if pedidoId changed, cancel the old subscription and subscribe to the new one"), True, L("Isso: o State fica, a configuração mudou, e a assinatura precisa acompanhar.", "Right: the State stays, the configuration changed, and the subscription has to follow.")),
+      (L("Trocar o StatefulWidget por um StatelessWidget, para ele ser recriado a cada pedido novo que chega", "Swap the StatefulWidget for a StatelessWidget, so that it gets recreated for each new order that arrives"), False, L("Sem State não há onde guardar a assinatura nem o status recebido.", "Without a State there's nowhere to keep the subscription or the received status."))],
      L("Mesmo tipo e mesma key no mesmo lugar: o **State é reaproveitado** e initState não roda de novo. Quem reage à configuração nova é **didUpdateWidget**.", "Same type and same key in the same place: the **State is reused** and initState doesn't run again. What reacts to the new configuration is **didUpdateWidget**."),
      [L("O State foi recriado ou reaproveitado?", "Was the State recreated or reused?"), L("Qual método recebe oldWidget?", "Which method receives oldWidget?")],
      contexto=codigo(UPDATE, L("acompanhar.dart", "acompanhar.dart"))),
@@ -2096,6 +2317,144 @@ void corrigirNome(String novo) {
   notifyListeners();
 }"""
 
+# ---------- m05c: arquitetura de app grande ----------
+FREEZED_FONTE = r"""// estado_agenda.dart, com freezed 3 (o build_runner gera estado_agenda.freezed.dart)
+@freezed
+abstract class EstadoAgenda with _$EstadoAgenda {
+  const factory EstadoAgenda({
+    @Default([]) List<String> consultas,
+    @Default(false) bool carregando,
+    String? erro,
+  }) = _EstadoAgenda;
+}"""
+
+FREEZED_INI = r"""// Sem build_runner aqui: escreva à mão o que o freezed geraria.
+class EstadoAgenda {
+  const EstadoAgenda({List<String> consultas = const [], this.carregando = false, this.erro})
+      : _consultas = consultas;
+
+  final List<String> _consultas;
+  final bool carregando;
+  final String? erro;
+
+  List<String> get consultas => _consultas;
+
+  EstadoAgenda copyWith({List<String>? consultas, bool? carregando, String? erro}) => EstadoAgenda(
+        consultas: consultas ?? _consultas,
+        carregando: carregando ?? this.carregando,
+        erro: erro ?? this.erro,
+      );
+}"""
+
+FREEZED_SOL = r"""// Sem build_runner aqui: escreva à mão o que o freezed geraria.
+const Object _naoMexa = Object();
+
+class EstadoAgenda {
+  const EstadoAgenda({List<String> consultas = const [], this.carregando = false, this.erro})
+      : _consultas = consultas;
+
+  final List<String> _consultas;
+  final bool carregando;
+  final String? erro;
+
+  List<String> get consultas => List.unmodifiable(_consultas);
+
+  EstadoAgenda copyWith({List<String>? consultas, bool? carregando, Object? erro = _naoMexa}) => EstadoAgenda(
+        consultas: consultas ?? _consultas,
+        carregando: carregando ?? this.carregando,
+        erro: erro == _naoMexa ? this.erro : erro as String?,
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      other is EstadoAgenda &&
+      other.carregando == carregando &&
+      other.erro == erro &&
+      other._consultas.length == _consultas.length &&
+      [for (var i = 0; i < _consultas.length; i++) other._consultas[i] == _consultas[i]].every((b) => b);
+
+  @override
+  int get hashCode => Object.hash(Object.hashAll(_consultas), carregando, erro);
+
+  @override
+  String toString() => 'EstadoAgenda(consultas: $_consultas, carregando: $carregando, erro: $erro)';
+}"""
+
+FREEZED_PRE = r"""// Já pronto: nada além do Dart puro. O freezed não roda no jogo, então a classe
+// que ele geraria é você quem escreve. A declaração original está no contexto."""
+
+UNIAO_GERADA = r"""// resultado_envio.dart
+@freezed
+sealed class ResultadoEnvio with _$ResultadoEnvio {
+  const factory ResultadoEnvio.enviado(int pedido) = Enviado;
+  const factory ResultadoEnvio.recusado(String motivo) = Recusado;
+}
+
+// trecho de resultado_envio.freezed.dart (gerado)
+class Enviado implements ResultadoEnvio {
+  const Enviado(this.pedido);
+  final int pedido;
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other.runtimeType == runtimeType && other is Enviado && other.pedido == pedido);
+  @override
+  int get hashCode => Object.hash(runtimeType, pedido);
+}
+
+// na tela
+final texto = switch (resultado) {
+  Enviado(:final pedido) => 'Pedido $pedido enviado',
+  Recusado(:final motivo) => 'Não foi: $motivo',
+};"""
+
+ETAPAS_ARQ = [
+  dart(L("O app da agenda usa freezed, mas aqui não há build_runner. Escreva à mão o que ele geraria para a EstadoAgenda do contexto: um copyWith que distingue \"não mexa\" de \"ponha null\", igualdade por valor (a lista comparada item a item), um hashCode coerente com ela, uma lista que ninguém altera por fora e o toString no formato do freezed.",
+         "The agenda app uses freezed, but there's no build_runner here. Write by hand what it would generate for the EstadoAgenda in the context: a copyWith that tells \"leave it\" from \"set null\", value equality (the list compared item by item), a hashCode consistent with it, a list nobody can change from outside and the toString in freezed's format."),
+    FREEZED_INI,
+    [teste(L("copyWith sem argumentos mantém tudo", "copyWith with no arguments keeps everything"), "const EstadoAgenda(consultas: ['8h'], erro: 'sem rede').copyWith().toString()", "EstadoAgenda(consultas: [8h], carregando: false, erro: sem rede)"),
+     teste(L("copyWith(erro: null) limpa o erro", "copyWith(erro: null) clears the error"), "const EstadoAgenda(erro: 'sem rede').copyWith(erro: null).erro", "null"),
+     teste(L("Mudar um campo não mexe nos outros", "Changing one field leaves the others alone"), "const EstadoAgenda(consultas: ['8h'], erro: 'x').copyWith(carregando: true).toString()", "EstadoAgenda(consultas: [8h], carregando: true, erro: x)"),
+     teste(L("Listas iguais, estados iguais", "Equal lists, equal states"), "EstadoAgenda(consultas: ['8h', '9h']) == EstadoAgenda(consultas: ['8h', '9h'])", "true"),
+     teste(L("Listas diferentes, estados diferentes", "Different lists, different states"), "EstadoAgenda(consultas: ['8h']) == EstadoAgenda(consultas: ['9h'])", "false"),
+     teste(L("Erro diferente, estados diferentes", "Different error, different states"), "const EstadoAgenda(erro: 'a') == const EstadoAgenda()", "false"),
+     teste(L("Um Set guarda só um de dois estados iguais", "A Set keeps only one of two equal states"), "{EstadoAgenda(consultas: ['8h']), EstadoAgenda(consultas: ['8h'])}.length", "1"),
+     teste(L("A lista exposta não aceita mudança", "The exposed list refuses changes"), "(() { try { EstadoAgenda(consultas: ['8h']).consultas.add('9h'); return 'mudou'; } catch (_) { return 'protegida'; } })()", "protegida")],
+    FREEZED_SOL,
+    L("É isso que mora no **.freezed.dart**. O **copyWith** recebe Object? com um valor sentinela como padrão (o freezed usa a constante freezed): se a pessoa não passou nada, chega o sentinela e o campo fica; se passou null, chega null e o campo é limpo. O **==** compara a lista item a item, e o **hashCode** usa os mesmos campos, senão Set e Map se perdem. A lista sai **imutável** (o freezed usa EqualUnmodifiableListView), então um add por fora estoura em vez de mudar o estado escondido. Ler o gerado ajuda a entender um defeito: se o copyWith não limpa, alguém escreveu o próprio em vez de usar o gerado.",
+      "This is what lives in **.freezed.dart**. **copyWith** takes Object? with a sentinel default (freezed uses the freezed constant): if nothing was passed, the sentinel arrives and the field stays; if null was passed, null arrives and the field is cleared. **==** compares the list item by item, and **hashCode** uses the same fields, otherwise Set and Map get lost. The list comes out **unmodifiable** (freezed uses EqualUnmodifiableListView), so an add from outside throws instead of changing hidden state. Reading the generated code helps with bugs: if copyWith won't clear, someone wrote their own instead of using the generated one."),
+    [L("Como o copyWith sabe a diferença entre receber null e não receber nada, se os dois chegam como ausência de valor?", "How can copyWith tell receiving null from receiving nothing, if both look like no value?"),
+     L("Um padrão que ninguém passaria de propósito resolve a primeira parte; igualdade e hash precisam olhar os mesmos campos, e a lista precisa sair protegida.", "A default nobody would pass on purpose solves the first part; equality and hash must look at the same fields, and the list must come out protected.")],
+    contexto=codigo(FREEZED_FONTE, L("estado_agenda.dart", "estado_agenda.dart")),
+    exige=[regra_codigo(r"operator\s*==", "A classe define ==.", "The class defines ==."),
+           regra_codigo(r"hashCode", "A classe define hashCode.", "The class defines hashCode.")],
+    preludio=FREEZED_PRE),
+  escolha(L("No app de pedidos, ResultadoEnvio é uma união do freezed. Lendo o código gerado e o switch da tela, o que acontece quando alguém acrescenta um terceiro caso, ResultadoEnvio.agendado?", "In the orders app, ResultadoEnvio is a freezed union. Reading the generated code and the screen's switch, what happens when someone adds a third case, ResultadoEnvio.agendado?"),
+    [(L("O switch da tela deixa de compilar até ganhar o caso Agendado, porque a classe é sealed", "The screen's switch stops compiling until it gets an Agendado case, because the class is sealed"), True, L("Isso: sealed torna o switch exaustivo, e o compilador aponta cada lugar que falta.", "Right: sealed makes the switch exhaustive, and the compiler points to each place that's missing.")),
+     (L("O switch compila, e na hora de rodar o caso novo cai no primeiro braço, o de Enviado", "The switch compiles, and at runtime the new case falls into the first arm, the Enviado one"), False, L("Padrões de tipo não casam com outro tipo; e com sealed nem chega a compilar.", "Type patterns don't match another type; and with sealed it doesn't even compile.")),
+     (L("O build_runner acrescenta sozinho o caso novo ao switch da tela quando gera de novo", "build_runner adds the new case to the screen's switch on its own when it generates again"), False, L("O gerador só escreve o .freezed.dart; o seu código continua sendo seu.", "The generator only writes the .freezed.dart; your code is still yours."))],
+    L("Uma união do freezed 3 é uma **sealed class** com uma subclasse gerada por caso (Enviado, Recusado), cada uma com **==** por valor. O **switch** com padrões como Enviado(:final pedido) é exaustivo: caso novo vira erro de compilação em cada tela que esqueceu dele, em vez de um defeito em produção.", "A freezed 3 union is a **sealed class** with one generated subclass per case (Enviado, Recusado), each with value **==**. The **switch** with patterns like Enviado(:final pedido) is exhaustive: a new case becomes a compile error in every screen that forgot it, instead of a bug in production."),
+    [L("O que a palavra sealed promete ao compilador sobre as subclasses?", "What does the word sealed promise the compiler about the subclasses?"), L("Pense em quem descobre o caso esquecido: o compilador, o teste ou a pessoa usando o app.", "Think about who finds the forgotten case: the compiler, the test or the person using the app.")],
+    contexto=codigo(UNIAO_GERADA, L("resultado_envio.dart", "resultado_envio.dart"))),
+  classificar(L("O app da cooperativa cresceu e virou um monorepo com pacotes. Onde fica cada coisa?", "The cooperative app grew into a monorepo with packages. Where does each thing go?"),
+    [("app", L("app (a casca)", "app (the shell)")), ("feat", L("pacote de funcionalidade", "feature package")), ("core", L("pacote core", "core package")), ("raiz", L("pubspec da raiz", "root pubspec"))],
+    [(L("A composição que monta repositórios e ViewModels e escolhe a URL da API", "The composition that wires repositories and ViewModels and picks the API URL"), "app"),
+     (L("O GoRouter com as rotas de todas as funcionalidades", "The GoRouter with every feature's routes"), "app"),
+     (L("As telas, o ViewModel e o repositório da agenda do posto", "The health post agenda's screens, ViewModel and repository"), "feat"),
+     (L("O cliente HTTP com o token, usado por pedidos e pela agenda", "The HTTP client with the token, used by orders and by the agenda"), "core"),
+     (L("Os tokens de cor e os widgets base que todas as telas usam", "The colour tokens and base widgets every screen uses"), "core"),
+     (L("A lista workspace: com o caminho de cada pacote do repositório", "The workspace: list with the path of each package in the repo"), "raiz")],
+    L("As dependências apontam para dentro: **funcionalidades dependem do core**, e o core não conhece nenhuma funcionalidade; uma funcionalidade também não importa a outra. Quem junta tudo é o **app**, com a composição e o roteador. Com **pub workspaces** (Dart 3.6 em diante), o pubspec da raiz lista os pacotes em workspace: e cada pacote declara resolution: workspace, então um único pub get resolve tudo com as mesmas versões. O **melos** (a partir da 7) roda em cima disso para scripts, versões e publicação.", "Dependencies point inwards: **features depend on core**, and core knows no feature; one feature doesn't import another either. The **app** puts everything together, with the composition and the router. With **pub workspaces** (Dart 3.6 onwards), the root pubspec lists the packages under workspace: and each package declares resolution: workspace, so a single pub get resolves everything with the same versions. **melos** (from version 7) runs on top of that for scripts, versions and publishing."),
+    [L("Pergunte: quem precisa conhecer todos os outros, e quem não deveria conhecer ninguém?", "Ask: who needs to know all the others, and who should know nobody?"), L("Algo usado por duas funcionalidades não pode morar dentro de uma delas.", "Something used by two features can't live inside one of them.")]),
+  escolha(L("Na revisão do monorepo, três propostas para entregar o RepositorioAgenda ao AgendaViewModel. Qual mantém o teste simples e o acoplamento visível?", "In the monorepo review, three proposals for handing RepositorioAgenda to AgendaViewModel. Which keeps the test simple and the coupling visible?"),
+    [(L("O ViewModel chama GetIt.I<RepositorioAgenda>() dentro de carregar(), e o teste registra um falso antes", "The ViewModel calls GetIt.I<RepositorioAgenda>() inside carregar(), and the test registers a fake first"), False, L("Funciona, mas a dependência fica escondida no corpo e o teste precisa lembrar de registrar e limpar o localizador.", "It works, but the dependency is hidden in the body and the test must remember to register and reset the locator.")),
+     (L("O ViewModel cria o próprio RepositorioAgenda(ClienteHttp()) no construtor, sem nada vindo de fora", "The ViewModel creates its own RepositorioAgenda(ClienteHttp()) in the constructor, with nothing from outside"), False, L("Aí não há como trocar por um falso: o teste vai à rede.", "Then there's no way to swap in a fake: the test hits the network.")),
+     (L("O construtor recebe o repositório; o app passa o real na composição e o teste passa um falso", "The constructor takes the repository; the app passes the real one in the composition and the test a fake"), True, L("Isso: a dependência aparece na assinatura e cada teste monta o que precisa.", "Right: the dependency shows in the signature and each test builds what it needs."))],
+    L("**Injeção pelo construtor** deixa a dependência na assinatura. Um localizador como **get_it** e os **overrides** do Riverpod são formas de fazer a composição no topo; o problema é buscar a peça escondido no meio do código, longe do construtor.", "**Constructor injection** keeps the dependency in the signature. A locator like **get_it** and Riverpod **overrides** are ways of doing the composition at the top; the trouble is fetching the piece hidden in the middle of the code, far from the constructor."),
+    [L("Em qual proposta dá para ver, só pela assinatura, do que o ViewModel precisa?", "In which proposal can you tell, from the signature alone, what the ViewModel needs?"), L("Pense no que o teste precisa preparar e desfazer em cada caso.", "Think about what the test must set up and undo in each case.")]),
+]
+
+
 M.append(missao("m05c", 5, L("A tela de 300 linhas", "The 300-line screen"), "koala",
   L("A TelaCardapio do Pipo tem 300 linhas: faz o GET na API, lê o JSON, calcula o desconto da broa, grava favoritos, decide quando mostrar \"Nenhum pão hoje\" e ainda abre SnackBar. Para testar a mensagem de cardápio vazio, ele desliga o Wi-Fi da padaria. \"E para testar o erro 503?\", pergunta a Koala. O Pipo fica quieto. Ela pega a tesoura: a tela vai virar quatro peças com uma responsabilidade cada.",
     "Pipo's TelaCardapio has 300 lines: it does the GET on the API, reads the JSON, works out the cornbread discount, saves favourites, decides when to show \"No bread today\" and even opens SnackBars. To test the empty menu message, he switches off the bakery Wi-Fi. \"And to test the 503 error?\", Koala asks. Pipo goes quiet. She picks up the scissors: the screen will become four pieces with one responsibility each."),
@@ -2130,7 +2489,7 @@ M.append(missao("m05c", 5, L("A tela de 300 linhas", "The 300-line screen"), "ko
      VM_SOL,
      L("Um campo **_buscando** barra a segunda chamada; o **finally** o libera mesmo quando dá erro (sem isso, depois de uma falha a tela nunca mais atualiza). O estado passa por Carregando com **notifyListeners**, e a resposta vira Vazio, Pronto ou Falhou com uma mensagem que a Dona Lurdes entende. Pegue a exceção que você espera (**on ApiException**); um erro de programação deve continuar aparecendo no relatório de falhas. Nada disso precisou de Flutter, de rede ou de Wi-Fi desligado: é o ganho da injeção pelo construtor.",
        "A **_buscando** field blocks the second call; **finally** releases it even when there's an error (without it, after one failure the screen never refreshes again). The state goes through Carregando with **notifyListeners**, and the answer becomes Vazio, Pronto or Falhou with a message Dona Lurdes understands. Catch the exception you expect (**on ApiException**); a programming error should still show up in the crash report. None of this needed Flutter, a network or the Wi-Fi switched off: that's the payoff of constructor injection."),
-     [L("Comece por: estado = Carregando(); notifyListeners(); depois o await dentro de um try.", "Start with: estado = Carregando(); notifyListeners(); then the await inside a try."),
+     [L("Quem escuta precisa ver a tela esperando antes da resposta chegar; e a espera pode terminar em exceção.", "Listeners need to see the screen waiting before the answer arrives; and the wait may end in an exception."),
       L("Uma marca diz se já há busca em andamento e precisa ser liberada mesmo quando dá erro; lista vazia não é erro, e só a exceção esperada vira mensagem.", "A flag says whether a fetch is already running and must be released even on error; an empty list isn't an error, and only the expected exception becomes a message.")]),
    ETAPA_ESTADOS,
    linha(L("Este ViewModel funciona, mas os testes dele quebram com \"Null check operator used on a null value\" e ele decide uma coisa que é da tela. Qual linha?", "This ViewModel works, but its tests crash with \"Null check operator used on a null value\" and it decides something that belongs to the screen. Which line?"),
@@ -2151,7 +2510,7 @@ M.append(missao("m05c", 5, L("A tela de 300 linhas", "The 300-line screen"), "ko
       (L("Rodar o teste num emulador em modo avião, com o repositório de verdade apontando para a API", "Run the test on an emulator in flight mode, with the real repository pointing at the API"), False, L("Testa erro de rede, não lista vazia; e é lento e instável.", "It tests a network error, not an empty list; and it's slow and flaky.")),
       (L("Trocar o repositório global por um vazio no começo do teste e voltar o original no fim", "Swap the global repository for an empty one at the start of the test and restore it at the end"), False, L("Estado global escondido: um teste vaza no outro quando rodam juntos.", "Hidden global state: one test leaks into another when they run together."))],
      L("Com **injeção pelo construtor**, cada teste monta o ViewModel com o falso de que precisa: vazio, lento, com 503. Nada global para trocar e destrocar.", "With **constructor injection**, each test builds the ViewModel with the fake it needs: empty, slow, with a 503. Nothing global to swap and swap back."),
-     [L("Qual opção não depende de rede nenhuma?", "Which option depends on no network at all?"), L("O construtor já recebe o repositório.", "The constructor already takes the repository.")])],
+     [L("Qual opção não depende de rede nenhuma?", "Which option depends on no network at all?"), L("O construtor já recebe o repositório.", "The constructor already takes the repository.")])] + ETAPAS_ARQ,
   escolha(L("No app do posto, a aba Agenda e o aviso da tela inicial mostram a próxima consulta, cada um com o seu ViewModel. A pessoa remarca na Agenda e o aviso continua com o horário antigo. Onde você corrige?", "In the health post app, the Agenda tab and the home screen notice both show the next appointment, each with its own ViewModel. The person reschedules in Agenda and the notice keeps the old time. Where do you fix it?"),
      [(L("No ViewModel da Agenda, que chama o ViewModel do Início e manda ele recarregar depois de remarcar", "In the Agenda ViewModel, which calls the Home ViewModel and tells it to reload after rescheduling"), False, L("ViewModels presos um ao outro: cada tela nova que mostrar consultas vira mais uma chamada.", "ViewModels tied to each other: every new screen showing appointments becomes one more call.")),
       (L("No repositório de consultas, como fonte única: ele avisa a mudança e os dois ViewModels escutam", "In the appointments repository, the single source: it announces changes and both ViewModels listen"), True, L("Isso: uma fonte da verdade, e cada tela reage a ela.", "Right: one source of truth, and each screen reacts to it.")),
@@ -2253,6 +2612,140 @@ class Pilha {
 }
 """
 
+# ---------- m06a: abas com go_router ----------
+_ABAS_PRE = r"""// Já pronto: as telas de cada aba. O Contador de pães guarda estado (um State);
+// se a aba for desmontada, ele volta a zero.
+class ContadorPaes extends StatefulWidget {
+  const ContadorPaes({super.key});
+  @override
+  State<ContadorPaes> createState() => _ContadorPaesState();
+}
+
+class _ContadorPaesState extends State<ContadorPaes> {
+  int _n = 0;
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Text('$_n no carrinho'),
+        FilledButton(onPressed: () => setState(() => _n++), child: const Text('Somar pão')),
+      ],
+    );
+  }
+}
+
+class ListaPedidos extends StatelessWidget {
+  const ListaPedidos({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        ListTile(title: const Text('Pedido 12'), onTap: () => context.go('/pedidos/12')),
+        ListTile(title: const Text('Pedido 15'), onTap: () => context.go('/pedidos/15')),
+      ],
+    );
+  }
+}
+
+class DetalhePedido extends StatelessWidget {
+  const DetalhePedido({super.key, required this.id});
+  final String id;
+  @override
+  Widget build(BuildContext context) => Text('Pedido $id: saiu para entrega');
+}"""
+
+_ABAS_INI = r"""import 'package:material_ui/material_ui.dart';
+
+// Hoje cada aba é uma rota solta: trocar de aba troca a tela inteira,
+// o contador volta a zero e o detalhe aberto se perde.
+Widget casca(Widget corpo, int aba) {
+  return Scaffold(
+    body: corpo,
+    bottomNavigationBar: NavigationBar(
+      selectedIndex: aba,
+      onDestinationSelected: (i) => roteador.go(i == 0 ? '/inicio' : '/pedidos'),
+      destinations: const [
+        NavigationDestination(icon: Icon(Icons.bakery_dining), label: 'Início'),
+        NavigationDestination(icon: Icon(Icons.shopping_cart), label: 'Pedidos'),
+      ],
+    ),
+  );
+}
+
+final roteador = GoRouter(
+  initialLocation: '/inicio',
+  routes: [
+    GoRoute(path: '/inicio', builder: (context, state) => casca(const ContadorPaes(), 0)),
+    GoRoute(path: '/pedidos', builder: (context, state) => casca(const ListaPedidos(), 1)),
+    GoRoute(path: '/pedidos/:id', builder: (context, state) => casca(DetalhePedido(id: state.pathParameters['id']!), 1)),
+  ],
+);
+
+class AppKora extends StatelessWidget {
+  const AppKora({super.key});
+  @override
+  Widget build(BuildContext context) => MaterialApp.router(routerConfig: roteador);
+}"""
+
+_ABAS_SOL = r"""import 'package:material_ui/material_ui.dart';
+
+final roteador = GoRouter(
+  initialLocation: '/inicio',
+  routes: [
+    StatefulShellRoute.indexedStack(
+      builder: (context, state, shell) => Scaffold(
+        body: shell,
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: shell.currentIndex,
+          onDestinationSelected: (i) => shell.goBranch(i),
+          destinations: const [
+            NavigationDestination(icon: Icon(Icons.bakery_dining), label: 'Início'),
+            NavigationDestination(icon: Icon(Icons.shopping_cart), label: 'Pedidos'),
+          ],
+        ),
+      ),
+      branches: [
+        StatefulShellBranch(routes: [
+          GoRoute(path: '/inicio', builder: (context, state) => const ContadorPaes()),
+        ]),
+        StatefulShellBranch(routes: [
+          GoRoute(
+            path: '/pedidos',
+            builder: (context, state) => const ListaPedidos(),
+            routes: [
+              GoRoute(path: ':id', builder: (context, state) => DetalhePedido(id: state.pathParameters['id']!)),
+            ],
+          ),
+        ]),
+      ],
+    ),
+  ],
+);
+
+class AppKora extends StatelessWidget {
+  const AppKora({super.key});
+  @override
+  Widget build(BuildContext context) => MaterialApp.router(routerConfig: roteador);
+}"""
+
+ETAPA_ABAS = tela(L("Agora com o go_router. O app ganhou duas abas, Início (com o contador de pães) e Pedidos (lista e detalhe), mas cada aba é uma rota solta: trocar de aba desmonta a outra, o contador volta a zero e o detalhe aberto some. Reescreva o roteador com StatefulShellRoute.indexedStack, um ramo por aba, e o detalhe como rota filha :id dos pedidos (o mesmo endereço que um link /pedidos/12 abriria). O jogo toca em \"Somar pão\", \"Pedidos\", \"Pedido 12\", \"Início\" e \"Pedidos\" antes de conferir: no fim, o detalhe do 12 continua aberto e o contador escondido continua em 1.",
+                    "Now with go_router. The app got two tabs, Início (with the bread counter) and Pedidos (list and detail), but each tab is a loose route: switching tabs unmounts the other one, the counter goes back to zero and the open detail disappears. Rewrite the router with StatefulShellRoute.indexedStack, one branch per tab, and the detail as a :id child route of orders (the same address a /pedidos/12 link would open). The game taps \"Somar pão\", \"Pedidos\", \"Pedido 12\", \"Início\" and \"Pedidos\" before checking: at the end, order 12's detail is still open and the hidden counter is still at 1."),
+    _ABAS_INI, "AppKora",
+    [{"tipo": "textos", "textos": ["1 no carrinho"], "rotulo": L("Depois de ir e voltar duas vezes, o Início ainda mostra 1 no carrinho.", "After going back and forth twice, Home still shows 1 in the cart.")},
+     {"tipo": "existe", "filtro": {"w": "IndexedStack"}, "rotulo": L("As abas ficam montadas lado a lado (indexedStack).", "The tabs stay mounted side by side (indexedStack).")},
+     {"tipo": "existe", "filtro": {"w": "NavigationBar"}, "rotulo": L("A barra de navegação continua embaixo.", "The navigation bar stays at the bottom.")},
+     {"tipo": "sem_estouro", "larguras": [320, 412]}],
+    _ABAS_SOL,
+    L("Com **StatefulShellRoute.indexedStack**, cada aba é um **ramo** com a própria pilha, e as abas escondidas continuam **montadas**: o State do contador não morre e o ramo de Pedidos lembra que estava no detalhe do 12. **shell.goBranch(i)** troca de aba sem recriar nada; **shell.currentIndex** diz qual está à vista. O detalhe como rota filha **:id** faz o link /pedidos/12 abrir já dentro da aba certa. O custo: tudo o que está montado fica na memória, então abas pesadas pedem cuidado.",
+      "With **StatefulShellRoute.indexedStack**, each tab is a **branch** with its own stack, and hidden tabs stay **mounted**: the counter's State doesn't die and the Orders branch remembers it was on order 12's detail. **shell.goBranch(i)** switches tabs without rebuilding anything; **shell.currentIndex** says which one is showing. The detail as a **:id** child route makes the /pedidos/12 link open right inside the correct tab. The cost: everything mounted stays in memory, so heavy tabs need care."),
+    [L("Quem guarda o estado de uma aba escondida, se a rota dela sai da árvore?", "Who keeps a hidden tab's state, if its route leaves the tree?"),
+     L("Procure a rota de casca que dá uma pilha para cada aba e deixa as escondidas montadas; a barra troca de aba pela própria casca.", "Look for the shell route that gives each tab its own stack and keeps hidden ones mounted; the bar switches tabs through the shell itself.")],
+    toques=["Somar pão", "Pedidos", "Pedido 12", "Início", "Pedidos", "Início"],
+    exige=[regra_codigo(r"StatefulShellRoute\.indexedStack", "O roteador usa StatefulShellRoute.indexedStack.", "The router uses StatefulShellRoute.indexedStack."),
+           regra_codigo(r"goBranch\(", "A barra troca de aba com goBranch.", "The bar switches tabs with goBranch.")],
+    preludio=_ABAS_PRE)
+
+
 M.append(missao("m06a", 6, L("Da lista ao detalhe e de volta", "From the list to the detail and back"), "pipo",
   L("No app do Pipo, a Dona Lurdes filtra \"integrais\", abre o pão de centeio, toca em Adicionar e... volta para uma lista sem filtro, sem nenhum aviso. Às vezes o app até fecha. \"Toda vez eu filtro de novo, Pipo.\" A navegação está jogando fora a tela de baixo.",
     "In Pipo's app, Dona Lurdes filters \"wholegrain\", opens the rye loaf, taps Add and... comes back to an unfiltered list, with no message at all. Sometimes the app even closes. \"Every time I filter again, Pipo.\" The navigation is throwing away the screen underneath."),
@@ -2286,8 +2779,9 @@ M.append(missao("m06a", 6, L("Da lista ao detalhe e de volta", "From the list to
      [L("A classe Rota já tem um Completer chamado fim. Quem espera por ele e quem o completa?", "The Rota class already has a Completer called fim. Who waits for it and who completes it?"),
       L("Quem chama push espera a promessa da rota de cima; quem tira a rota cumpre a promessa, com o resultado. A primeira rota nunca sai.", "Whoever calls push waits on the top route's promise; whoever removes the route fulfils it, with the result. The first route never leaves.")]),
    ETAPA_FILTRO,
+   ETAPA_ABAS,
    escolha(L("O Pipo tinha um WillPopScope que decidia, no instante do voltar, se a tela podia sair. Com o app mirando o Android 16, o voltar preditivo vem ligado e esse widget já foi trocado por PopScope. Por que o PopScope pede canPop antes?", "Pipo had a WillPopScope that decided, at the moment of going back, whether the screen could leave. With the app targeting Android 16, predictive back is on and that widget has been replaced by PopScope. Why does PopScope ask for canPop up front?"),
-     [(L("Porque o Android 16 não deixa mais nenhum app barrar o voltar, e PopScope só registra a saída", "Because Android 16 no longer lets any app block back, and PopScope only logs the exit"), False, L("Barrar continua possível: é para isso que existe canPop: false.", "Blocking is still possible: that's what canPop: false is for.")),
+     [(L("Porque o Android 16 não deixa mais os apps barrarem o voltar, e PopScope só registra a saída", "Because Android 16 no longer lets apps block back, and PopScope only logs the exit"), False, L("Barrar continua possível: é para isso que existe canPop: false.", "Blocking is still possible: that's what canPop: false is for.")),
       (L("Para mostrar a prévia do gesto, o sistema precisa saber antes se a tela vai sair", "To show the gesture preview, the system has to know in advance whether the screen will leave"), True, L("Isso: a decisão não pode esperar um Future no meio do gesto.", "Right: the decision can't wait for a Future in the middle of the gesture.")),
       (L("Porque WillPopScope só funcionava no iOS, e o PopScope nasceu para dar suporte ao Android", "Because WillPopScope only worked on iOS, and PopScope was born to support Android"), False, L("WillPopScope funcionava nos dois; o problema é decidir tarde demais.", "WillPopScope worked on both; the problem is deciding too late."))],
      L("No **voltar preditivo**, o sistema mostra a tela de baixo (ou a tela inicial) enquanto o dedo ainda arrasta, então precisa saber **antes** se o voltar vai sair. Apps que miram o Android 16 têm essas animações ligadas e não recebem mais onBackPressed. Por isso **canPop** é um valor declarado no build, e a pergunta \"quer mesmo sair?\" vai no **onPopInvokedWithResult**, depois que o voltar foi barrado.", "With **predictive back**, the system shows the screen below (or the home screen) while the finger is still dragging, so it needs to know **in advance** whether back will leave. Apps targeting Android 16 have those animations on and no longer get onBackPressed. That's why **canPop** is a value declared in build, and the \"are you sure?\" question goes in **onPopInvokedWithResult**, after back has been blocked."),
@@ -2305,8 +2799,8 @@ M.append(missao("m06a", 6, L("Da lista ao detalhe e de volta", "From the list to
      [L("Quais rotas passam no teste rota.isFirst?", "Which routes pass the route.isFirst test?"), L("A primeira fica e o recibo entra.", "The first stays and the receipt goes in.")],
      tolerancia=0, rotulo=L("Telas na pilha", "Screens on the stack"), dica_erro=L("A condição para quando acha a primeira rota: ela não é removida.", "The condition stops when it finds the first route: it isn't removed.")),
    escolha(L("Como o detalhe deve receber o pão que foi tocado na lista?", "How should the detail receive the loaf that was tapped in the list?"),
-     [(L("Pelo construtor: DetalhePao(pao: p), com o campo declarado final e obrigatório", "Through the constructor: DetalhePao(pao: p), with a final, required field"), True, L("Isso: explícito, tipado e testável.", "Right: explicit, typed and testable.")),
-      (L("Numa variável global paoSelecionado, que a lista preenche antes de chamar o push", "In a global paoSelecionado variable, which the list fills before calling push"), False, L("Fica escondido e quebra com duas telas abertas ou em testes.", "It's hidden and breaks with two screens open or in tests.")),
+     [(L("Pelo construtor: DetalhePao(pao: p), com o campo pao declarado como final e obrigatório", "Through the constructor: DetalhePao(pao: p), with the pao field declared final and required"), True, L("Isso: explícito, tipado e testável.", "Right: explicit, typed and testable.")),
+      (L("Numa variável global paoSelecionado, que a lista preenche antes de chamar o push de navegação", "In a global paoSelecionado variable, which the list fills in before calling push to navigate"), False, L("Fica escondido e quebra com duas telas abertas ou em testes.", "It's hidden and breaks with two screens open or in tests.")),
       (L("Pelo nome da rota em texto, com o pão inteiro convertido em JSON dentro da string", "Through the route name as text, with the whole loaf turned into JSON inside the string"), False, L("Frágil e grande; nome de rota leva identificadores, não objetos.", "Fragile and bulky; route names carry identifiers, not objects."))],
      L("Com o Navigator imperativo, **o construtor é o contrato** da tela: o que ela precisa fica escrito e o compilador confere.", "With the imperative Navigator, **the constructor is the screen's contract**: what it needs is written down and the compiler checks it."),
      [L("Qual opção o compilador consegue conferir?", "Which option can the compiler check?"), L("Evite estado escondido.", "Avoid hidden state.")])],
@@ -2318,7 +2812,7 @@ M.append(missao("m06a", 6, L("Da lista ao detalhe e de volta", "From the list to
      [L("Mesmo padrão da lista de pães.", "Same pattern as the bread list."), L("E se a pessoa voltar sem escolher?", "What if the person goes back without choosing?")]),
   L("O Navigator é uma **pilha**: push mantém a tela de baixo viva, pop devolve resultado, e **voltar pelo sistema devolve null**. Dados entram pelo construtor.", "The Navigator is a **stack**: push keeps the screen below alive, pop returns a result, and **going back through the system returns null**. Data comes in through the constructor."),
   [escolha(L("Na farmácia, depois do login o app faz Navigator.push(Inicio). No início, a pessoa aperta voltar e cai de novo na tela de login, já logada. O que você troca?", "At the pharmacy, after login the app does Navigator.push(Inicio). On the home screen, the person presses back and lands on the login screen again, already logged in. What do you change?"),
-     [(L("Pôr PopScope(canPop: false) no início, para o voltar nunca sair dele", "Put PopScope(canPop: false) on home, so back never leaves it"), False, L("A pessoa não consegue mais sair do app pelo voltar, e o login continua na pilha.", "The person can no longer leave the app with back, and the login is still on the stack.")),
+     [(L("Pôr PopScope(canPop: false) no início, para o voltar não sair dele", "Put PopScope(canPop: false) on home, so back can't leave it"), False, L("A pessoa não consegue mais sair do app pelo voltar, e o login continua na pilha.", "The person can no longer leave the app with back, and the login is still on the stack.")),
       (L("Abrir o início com pushReplacement, para o login sair da pilha de vez", "Open home with pushReplacement, so the login screen leaves the stack"), True, L("Isso: o login é trocado pelo início, e voltar fecha o app como esperado.", "Right: the login is swapped for home, and back closes the app as expected.")),
       (L("Limpar os campos do login no dispose, para ele aparecer vazio na volta", "Clear the login fields in dispose, so it shows up empty on the way back"), False, L("O login continua aparecendo; só fica vazio.", "The login still shows up; it's just empty."))],
      L("Tela que não deve voltar a aparecer **sai da pilha**: pushReplacement depois do login, pushAndRemoveUntil depois do pagamento.", "A screen that shouldn't reappear **leaves the stack**: pushReplacement after login, pushAndRemoveUntil after payment."),
@@ -2393,8 +2887,11 @@ Destino resolver(String caminho) {
   return NaoEncontrado();
 }
 
+// Só caminho do próprio app: começa com uma barra (não com duas nem com barra invertida)
+// e não manda de volta para o login (senão, laço).
 bool caminhoInterno(String? s) =>
-    s != null && s.startsWith('/') && !s.startsWith('//') && !s.contains('\\');
+    s != null && s.startsWith('/') && !s.startsWith('//') && !s.contains('\\') &&
+    Uri.parse(s).path != '/login';
 
 String? redirecionar(String local, {required bool logado}) {
   final uri = Uri.parse(local);
@@ -2624,16 +3121,18 @@ M.append(missao("m06b", 6, L("O link do WhatsApp e o pedido pela metade", "The W
       teste(L("Golpe: de= aponta para outro site", "Scam: de= points to another site"), 'redirecionar("/login?de=https%3A%2F%2Fgolpe.example", logado: true)', "/"),
       teste(L("Golpe disfarçado: //golpe.example", "Disguised scam: //golpe.example"), 'redirecionar("/login?de=%2F%2Fgolpe.example", logado: true)', "/"),
       teste(L("Deslogado já no login: segue, sem laço", "Logged out already on login: carries on, no loop"), 'redirecionar("/login", logado: false)', "null"),
+      teste(L("de= aponta para o próprio login: vai para o início, sem laço", "de= points to the login itself: goes home, no loop"), 'redirecionar("/login?de=%2Flogin%3Fde%3D%252Flogin", logado: true)', "/"),
+      teste(L("Golpe com barra invertida: /\\golpe.example", "Scam with a backslash: /\\golpe.example"), 'redirecionar("/login?de=%2F%5Cgolpe.example", logado: true)', "/"),
       teste(L("Produto não exige login", "Products don't need login"), 'redirecionar("/produto/42", logado: false)', "null")],
      ROTAS_SOL,
      L("Um link é **texto vindo de fora**: valide antes de usar. O id passa por uma expressão regular, e o que não casa vira NaoEncontrado em vez de exceção. No redirect, **Uri.encodeComponent** protege o destino: sem ele, o ?origem=zap de dentro vira parâmetro do login e se perde. E o retorno só aceita **caminho interno**: começa com uma barra, não com duas (//golpe.example é outro domínio para o navegador). Sem essa checagem, o seu app vira um **open redirect**: o golpista manda kora.app/login?de=... e, depois do login de verdade, a pessoa cai numa página falsa com a cara da padaria.",
        "A link is **text from outside**: validate it before using it. The id goes through a regular expression, and whatever doesn't match becomes NaoEncontrado instead of an exception. In the redirect, **Uri.encodeComponent** protects the destination: without it, the inner ?origem=zap becomes a login parameter and gets lost. And the return only accepts an **internal path**: it starts with one slash, not two (//golpe.example is another domain to the browser). Without that check, your app becomes an **open redirect**: the scammer sends kora.app/login?de=... and, after the real login, the person lands on a fake page dressed up as the bakery."),
-     [L("No resolver, confira o tamanho da lista de partes e se o id é só dígitos antes do int.parse. No redirect, falta codificar na ida e conferir na volta.", "In resolver, check the length of the parts list and whether the id is digits only before int.parse. In the redirect, you need to encode on the way out and check on the way back."),
+     [L("No resolver, desconfie do formato antes de converter qualquer parte. No redirect, o caminho de volta é texto de fora: proteja na ida e confira na volta.", "In resolver, distrust the shape before converting any part. In the redirect, the way back is outside text: protect it on the way out and check it on the way back."),
       L("O id é texto de fora: confira o formato antes de converter. O destino vai codificado na ida e, na volta, só vale se for um caminho interno do app.", "The id is outside text: check its shape before converting. The destination goes encoded on the way out and, on the way back, only counts if it's an internal app path.")]),
    escolha(L("Com itens no carrinho, a Dona Lurdes faz o gesto de voltar. O que acontece com este código?", "With items in the cart, Dona Lurdes does the back gesture. What happens with this code?"),
      [(L("A tela sai na hora e onPopInvokedWithResult recebe didPop verdadeiro, só para registrar", "The screen leaves at once and onPopInvokedWithResult receives didPop true, just to log it"), False, L("Com itens, canPop é falso: a tela não sai sozinha.", "With items, canPop is false: the screen doesn't leave on its own.")),
-      (L("O voltar é barrado, o callback recebe didPop falso e só sai se ela confirmar", "Back is blocked, the callback gets didPop false and leaves only if she confirms"), True, L("Isso: o PopScope segura e a decisão fica com a pessoa.", "Right: PopScope holds it and the decision stays with the person.")),
-      (L("Nada acontece e nenhum aviso aparece, porque canPop falso desliga o botão voltar", "Nothing happens and no message appears, because canPop false switches the back button off"), False, L("O voltar é interceptado e o callback roda; é ele que abre o diálogo.", "Back is intercepted and the callback runs; that's what opens the dialog."))],
+      (L("O voltar é barrado, o callback recebe didPop falso e a tela sai se ela confirmar no aviso", "Back is blocked, the callback gets didPop false and the screen leaves if she confirms in the dialog"), True, L("Isso: o PopScope segura e a decisão fica com a pessoa.", "Right: PopScope holds it and the decision stays with the person.")),
+      (L("A tela fica parada e o aviso não aparece, porque canPop falso desliga o botão voltar", "The screen stays put and the dialog doesn't appear, because canPop false switches the back button off"), False, L("O voltar é interceptado e o callback roda; é ele que abre o diálogo.", "Back is intercepted and the callback runs; that's what opens the dialog."))],
      L("**canPop: false** impede a saída, mas o **onPopInvokedWithResult** é chamado com didPop falso: é o lugar de perguntar e, se a pessoa confirmar (e o context ainda estiver montado), fazer o pop.", "**canPop: false** prevents leaving, but **onPopInvokedWithResult** is called with didPop false: that's the place to ask and, if the person confirms (and the context is still mounted), do the pop."),
      [L("O que canPop diz quando o carrinho não está vazio?", "What does canPop say when the cart isn't empty?"), L("didPop falso quer dizer \"a tentativa foi barrada\".", "didPop false means \"the attempt was blocked\".")],
      contexto=codigo(POPSCOPE, L("tela_pedido.dart", "tela_pedido.dart"))),
@@ -2652,7 +3151,7 @@ M.append(missao("m06b", 6, L("O link do WhatsApp e o pedido pela metade", "The W
      L("**StatefulShellRoute** dá a cada aba um **ramo** (StatefulShellBranch) com navegador próprio; o indexedStack mantém as abas escondidas montadas, com rolagem e detalhe abertos. Custo: as abas abertas ficam na memória.", "**StatefulShellRoute** gives each tab a **branch** (StatefulShellBranch) with its own navigator; indexedStack keeps hidden tabs mounted, with scroll position and open detail. Cost: open tabs stay in memory."),
      [L("Quantos navegadores existem quando cada aba guarda a própria pilha?", "How many navigators are there when each tab keeps its own stack?"), L("Procure a rota de \"casca\" que guarda estado.", "Look for the \"shell\" route that keeps state.")]),
    escolha(L("Alguém compartilha kora.app/produto/9999, um produto que saiu do cardápio. O que o app deve mostrar?", "Someone shares kora.app/produto/9999, a product that left the menu. What should the app show?"),
-     [(L("A tela inicial, sem aviso, para a pessoa não ver nenhuma mensagem de erro", "The home screen, with no message, so the person doesn't see any error message"), False, L("A pessoa fica sem entender por que o link não levou ao bolo.", "The person is left not understanding why the link didn't lead to the cake.")),
+     [(L("A tela inicial, sem aviso, para a pessoa não ver mensagem de erro", "The home screen, with no message, so the person doesn't see an error message"), False, L("A pessoa fica sem entender por que o link não levou ao bolo.", "The person is left not understanding why the link didn't lead to the cake.")),
       (L("A tela de detalhe vazia, com o nome e o preço em branco até o produto voltar", "The detail screen empty, with name and price blank until the product returns"), False, L("Parece travado; não diz que o produto acabou.", "It looks frozen; it doesn't say the product is gone.")),
       (L("Um aviso \"Este produto saiu do cardápio\" e um botão para o cardápio do dia", "A \"This product has left the menu\" screen with a button to see today's menu"), True, L("Isso: explica e oferece um caminho.", "Right: it explains and offers a way forward."))],
      L("Deep link tem que tratar **o id que não existe mais**: diga o que houve e ofereça a saída mais útil.", "A deep link has to handle **the id that no longer exists**: say what happened and offer the most useful way out."),
@@ -2673,8 +3172,8 @@ M.append(missao("m06b", 6, L("O link do WhatsApp e o pedido pela metade", "The W
       L("Cada abrir pega uma senha; depois da espera, só segue se o ViewModel ainda estiver vivo e se a senha ainda for a da vez. O link é texto de fora: converta sem deixar quebrar.", "Each abrir takes a ticket; after the wait, it only goes on if the ViewModel is still alive and the ticket is still current. The link is outside text: convert it without letting it crash.")]),
    escolha(L("O comitê da vila pede uma frase sobre a solução de navegação. Qual delas explica o raciocínio e admite uma limitação real?", "The village committee asks for one sentence about the navigation solution. Which one explains the reasoning and admits a real limitation?"),
      [(L("go_router: cada tela vira endereço e o link funciona; limite: a tela busca pelo id e precisa de carregamento", "go_router: every screen is an address and links work; limit: the screen fetches by id and needs loading"), True, L("Isso: decisão justificada e um custo concreto assumido.", "Right: a justified decision and a concrete cost owned up to.")),
-      (L("go_router porque é a solução mais moderna e recomendada pela equipe do Flutter, então não traz nenhuma limitação para a padaria", "go_router because it's the most modern solution and the one recommended by the Flutter team, so it brings no limitation for the bakery"), False, L("\"Moderno\" não é motivo, e toda escolha tem custo.", "\"Modern\" isn't a reason, and every choice has a cost.")),
-      (L("Navigator.push porque é mais simples; limite: nenhum que importe, já que quase ninguém usa links", "Navigator.push because it's simpler; limit: none that matters, since hardly anyone uses links"), False, L("O caso da Dona Lurdes mostra que links importam.", "Dona Lurdes's case shows links do matter."))],
+      (L("go_router porque é a solução mais moderna e recomendada pela equipe do Flutter, então não traz limitação para a padaria", "go_router because it's the most modern solution and the one recommended by the Flutter team, so it brings no real limitation for the bakery"), False, L("\"Moderno\" não é motivo, e toda escolha tem custo.", "\"Modern\" isn't a reason, and every choice has a cost.")),
+      (L("Navigator.push porque é mais simples; limite: pouco importa, já que quase ninguém usa links", "Navigator.push because it's simpler; limit: it hardly matters, since few people use links"), False, L("O caso da Dona Lurdes mostra que links importam.", "Dona Lurdes's case shows links do matter."))],
      L("Uma boa explicação diz **por que** (o problema resolvido) e **o que custa** (buscar pelo id, tratar carregamento e erro). \"Sem limitação\" nunca convence.", "A good explanation says **why** (the problem solved) and **what it costs** (fetching by id, handling loading and error). \"No limitation\" never convinces."),
      [L("Qual frase tem um motivo e um custo?", "Which sentence has a reason and a cost?"), L("Desconfie de \"nenhuma limitação\".", "Be wary of \"no limitation\".")])],
   escolha(L("No posto de saúde, o link kora.app/consulta/88/remarcar exige login. Quem não está logado deve fazer login e cair exatamente na remarcação da consulta 88. Como montar isso?", "At the health post, the link kora.app/consulta/88/remarcar requires login. Someone not logged in should log in and land exactly on rescheduling appointment 88. How do you set that up?"),
@@ -2698,3 +3197,33 @@ M.append(missao("m06b", 6, L("O link do WhatsApp e o pedido pela metade", "The W
      [L("O que o redirect faz com quem já entrou e está no /login?", "What does redirect do with someone already in who is on /login?"), L("E quem avisa o roteador que a sessão mudou?", "And who tells the router the session changed?")]),
    REV_M06B],
   resumo=L("O link do bolo de fubá não abre o bolo, o login entra em laço, o voltar apaga pedidos grandes e a notificação abre o pedido errado.", "The cornmeal cake link doesn't open the cake, the login loops, back erases big orders and the notification opens the wrong order."), desafio=True))
+
+
+# ---------- código fixo (prelúdio) ----------
+# Dublês, classes de apoio e ajudantes dos testes saem do editor: a pessoa lê, mas não edita.
+# (A terceira revisão mostrou que, no editor, dava para reescrever o dublê e passar sem resolver nada.)
+def _separar_preludios():
+    pares = [
+        (_EST_BASE + "\n", ""), (_FIL_BASE + "\n", ""), (_CUB_BASE + "\n", ""),
+        (_CARDAPIO_BASE, ""), (CASAR_BASE, ""), (RED_BASE, ""), (CICLO_BASE, ""),
+        (VM_BASE, VM_TESTE), (PILHA_BASE, ""), (ROTAS_BASE, ""), (PED_BASE, PED_TESTE),
+    ]
+    for m in M:
+        for ex in [*m["etapas"], m["transf"], *m["revisao"]]:
+            if ex.get("tipo") not in ("dart", "tela") or ex.get("preludio"):
+                continue
+            for base, teste in pares:
+                if ex["inicial"].startswith(base) and ex["solucao"].startswith(base):
+                    cortar = lambda c: (c[len(base):][:-len(teste)] if teste and c.endswith(teste) else c[len(base):]).strip("\n") + "\n"
+                    ini, sol = cortar(ex["inicial"]), cortar(ex["solucao"])
+                    if base.startswith("import 'package:"):
+                        # a tela da pessoa continua começando pelo import do Material (o jogo já tem a biblioteca)
+                        imp = base.split("\n", 1)[0] + "\n\n"
+                        ini, sol, pre = imp + ini, imp + sol, base.split("\n", 1)[1].strip("\n")
+                    else:
+                        pre = (base + teste).strip("\n")
+                    assert "import " not in ini.replace("import 'package:material_ui/material_ui.dart';", ""), (m["id"], "import no código da pessoa")
+                    ex["inicial"], ex["solucao"], ex["preludio"] = ini, sol, pre
+                    break
+
+_separar_preludios()

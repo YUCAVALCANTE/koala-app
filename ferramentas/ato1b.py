@@ -50,6 +50,20 @@ API = """abstract interface class ApiKora {
   Future<List<Horario>> horarios(String linha);
 }"""
 
+def dartp(preludio, *a, **k):
+    """dart() com código fixo (preludio): dublês e apoio que os testes usam e a pessoa não edita."""
+    return dart(*a, preludio=preludio, **k)
+
+
+RECUSA_FN = """bool recusa(int Function(int, int) f, int total, int porcento) {
+  try {
+    f(total, porcento);
+    return false;
+  } on ArgumentError {
+    return true;
+  }
+}"""
+
 RECUSA = "(() {{ try {{ {chamada}; return 'aceitou'; }} on ArgumentError {{ return 'recusou'; }} }})()"
 
 
@@ -86,11 +100,9 @@ M.append(missao("m03a", 3, L("O cadastro que quebra com nulo", "The sign-up that
       L("Procure o ponto em que o código promete ao compilador que o valor nunca é nulo.", "Look for the spot where the code promises the compiler the value is never null.")],
      porques={3: L("Declarar como String? está certo: é a verdade sobre o dado.", "Declaring it String? is right: it's the truth about the data."),
               9: L("A interpolação só roda se a linha anterior não quebrar.", "The interpolation only runs if the previous line doesn't crash.")}),
-   dart(L("Corrija `contato` sem usar `!`: devolva `\"Ana: 99999-0000\"`, ou `\"Ana: sem telefone\"` quando o telefone for nulo **ou** só tiver espaços. Tire os espaços das pontas do número.",
+   dartp(PACIENTE, L("Corrija `contato` sem usar `!`: devolva `\"Ana: 99999-0000\"`, ou `\"Ana: sem telefone\"` quando o telefone for nulo **ou** só tiver espaços. Tire os espaços das pontas do número.",
           "Fix `contato` without using `!`: return `\"Ana: 99999-0000\"`, or `\"Ana: sem telefone\"` when the phone is null **or** only spaces. Trim the spaces at the ends of the number."),
-     PACIENTE + """
-
-// Devolve "Ana: 99999-0000", ou "Ana: sem telefone" quando o telefone
+     """// Devolve "Ana: 99999-0000", ou "Ana: sem telefone" quando o telefone
 // é nulo ou só tem espaços. Tire os espaços das pontas.
 String contato(Paciente p) {
   final numero = p.telefone!;
@@ -101,9 +113,7 @@ String contato(Paciente p) {
       teste(L("Sem telefone (null)", "No phone (null)"), "contato(const Paciente(nome: 'Lurdes'))", "Lurdes: sem telefone"),
       teste(L("Telefone só com espaços", "Phone that is only spaces"), "contato(const Paciente(nome: 'Rui', telefone: '   '))", "Rui: sem telefone"),
       teste(L("Espaços nas pontas", "Spaces at the ends"), "contato(const Paciente(nome: 'Bia', telefone: ' 3333-1111 '))", "Bia: 3333-1111")],
-     PACIENTE + """
-
-String contato(Paciente p) {
+     """String contato(Paciente p) {
   final numero = p.telefone?.trim() ?? '';
   if (numero.isEmpty) return '${p.nome}: sem telefone';
   return '${p.nome}: $numero';
@@ -234,7 +244,7 @@ String plataforma(Map<String, dynamic> json) {
       L("Variáveis locais são promovidas depois do teste.", "Local variables are promoted after the check.")]),
    escolha(L("A API do posto às vezes não manda `especialidade`. O Pipo propõe `final String especialidade;` e, ao ler o JSON, `json['especialidade'] ?? 'geral'`. O que você responde?", "The health centre API sometimes leaves out `especialidade`. Pipo proposes `final String especialidade;` and, when reading the JSON, `json['especialidade'] ?? 'geral'`. What do you reply?"),
      [(L("Só vale se 'geral' for regra combinada; senão, use String? e mostre 'a definir'", "Only if 'geral' is an agreed rule; otherwise use String? and show 'to be defined'"), True, L("Isso: valor padrão inventado vira mentira na tela; o tipo anulável deixa a decisão explícita.", "Yes: an invented default becomes a lie on screen; the nullable type makes the decision explicit.")),
-      (L("Está ótimo: o ?? evita o null e a tela nunca mais precisa pensar no campo faltando", "It's great: ?? avoids null and the screen never has to think about the missing field"), False, L("A pessoa vai para a fila da clínica geral por um campo que faltou no servidor.", "The person queues for general practice because of a field the server left out.")),
+      (L("Está ótimo: o ?? evita o null e a tela deixa de se preocupar com o campo faltando", "It's great: ?? avoids null and the screen stops worrying about the missing field"), False, L("A pessoa vai para a fila da clínica geral por um campo que faltou no servidor.", "The person queues for general practice because of a field the server left out.")),
       (L("Melhor usar json['especialidade'] as String, que lança erro claro se faltar", "Better to use json['especialidade'] as String: a clear error if missing"), False, L("Derruba a tela inteira por um campo opcional.", "It brings down the whole screen over an optional field."))],
      L("Padrão (`??`) é ótimo quando é **regra de negócio**; quando é chute, ele esconde a ausência. Nesses casos, o tipo tem `?` e a interface decide o que mostrar.",
        "A default (`??`) is great when it's a **business rule**; when it's a guess, it hides the absence. In those cases the type has a `?` and the interface decides what to show."),
@@ -281,11 +291,9 @@ M.append(missao("m03b", 3, L("O total do pedido", "The order total"), "lurdes",
      [L("Converta cada preço para centavos antes de multiplicar.", "Convert each price to cents before multiplying."),
       L("255 + 1300 + 420.", "255 + 1300 + 420.")], tolerancia=0, rotulo=L("Total em centavos", "Total in cents"), unidade=L("centavos", "cents"),
      dica_erro=L("Confira se escreveu em centavos (sem vírgula) e se multiplicou cada item pela quantidade.", "Check that you wrote it in cents (no decimal point) and multiplied each item by its quantity.")),
-   dart(L("Este é o código que cobrou o total errado ontem. Corrija `total`: preço × quantidade de cada item, somados. Carrinho vazio vale 0.",
+   dartp(BASE_CARRINHO, L("Este é o código que cobrou o total errado ontem. Corrija `total`: preço × quantidade de cada item, somados. Carrinho vazio vale 0.",
           "This is the code that charged the wrong total yesterday. Fix `total`: price × quantity for each item, added up. An empty basket is worth 0."),
-     BASE_CARRINHO + """
-
-// Total do pedido em centavos.
+     """// Total do pedido em centavos.
 int total(List<ItemCarrinho> itens) {
   return itens.fold(0, (soma, item) => soma + item.produto.precoCentavos);
 }
@@ -294,9 +302,7 @@ int total(List<ItemCarrinho> itens) {
       teste(L("Pedido da Dona Lurdes", "Dona Lurdes's order"), "total([ItemCarrinho(pao, 3), ItemCarrinho(sonho, 2), ItemCarrinho(cafe, 1)])", "1975"),
       teste(L("Um item, quantidade 1", "One item, quantity 1"), "total([ItemCarrinho(cafe, 1)])", "420"),
       teste(L("Dez pães", "Ten rolls"), "total([ItemCarrinho(pao, 10)])", "850")],
-     BASE_CARRINHO + """
-
-int total(List<ItemCarrinho> itens) {
+     """int total(List<ItemCarrinho> itens) {
   return itens
       .map((i) => i.produto.precoCentavos * i.quantidade)
       .fold(0, (soma, subtotal) => soma + subtotal);
@@ -331,18 +337,9 @@ int comDesconto(int totalCentavos, int porcento) {
        "Adding 50 before integer division by 100 is “round half up” in integers: 19750 + 50 = 19800, ~/ 100 = 198. The old code truncated **the amount to pay** (1110.6 became 1110), giving the customer a cent the rule doesn't give. Rounding the discount, once, in one place, is what the till and the server can reproduce. And impossible input (120%) is a programming error: throw, don't invent a value."),
      [L("Calcule o desconto com `~/` e um ajuste para arredondar; depois subtraia.", "Work out the discount with `~/` and an adjustment for rounding; then subtract."),
       L("Valide a porcentagem antes de qualquer conta. Depois calcule o desconto em centavos e arredonde somando meio centavo antes da divisão inteira, uma vez só.", "Validate the percentage before any maths. Then work out the discount in cents and round by adding half a cent before the integer division, once.")]),
-   dart(L("Agora o contrário: **escreva os testes**. `meusTestes` recebe uma versão de `comDesconto` e devolve `true` só se ela passar em todos os seus casos. O jogo vai entregar a versão certa e versões com defeitos típicos (truncar, arredondar no lugar errado, meio centavo para baixo, aceitar 120%). Seus testes precisam aceitar a certa e recusar todas as outras.",
+   dartp("// recusa(f, total, porcento): true se f lança ArgumentError.\n" + RECUSA_FN, L("Agora o contrário: **escreva os testes**. `meusTestes` recebe uma versão de `comDesconto` e devolve `true` só se ela passar em todos os seus casos. O jogo vai entregar a versão certa e versões com defeitos típicos (truncar, arredondar no lugar errado, meio centavo para baixo, aceitar 120%). Seus testes precisam aceitar a certa e recusar todas as outras.",
           "Now the other way round: **write the tests**. `meusTestes` receives a version of `comDesconto` and returns `true` only if it passes all your cases. The game will hand it the correct version and versions with typical faults (truncating, rounding in the wrong place, half a cent rounding down, accepting 120%). Your tests must accept the correct one and reject all the others."),
-     """// Use recusa(f, total, porcento) para conferir se f lança ArgumentError.
-bool recusa(int Function(int, int) f, int total, int porcento) {
-  try {
-    f(total, porcento);
-    return false;
-  } on ArgumentError {
-    return true;
-  }
-}
-
+     """// Use recusa(f, total, porcento) (código fixo) para conferir se f lança ArgumentError.
 bool meusTestes(int Function(int total, int porcento) comDesconto) {
   // Um caso só pega pouca coisa. Pense em quais valores mostram cada defeito.
   return comDesconto(1000, 10) == 900;
@@ -358,16 +355,7 @@ bool meusTestes(int Function(int total, int porcento) comDesconto) {
             "meusTestes((t, p) { if (p < 0 || p > 100) throw ArgumentError('p'); return t - (t * p + 49) ~/ 100; })", "false"),
       teste(L("Recusa quem aceita 120%", "Rejects accepting 120%"),
             "meusTestes((t, p) => t - (t * p + 50) ~/ 100)", "false")],
-     """bool recusa(int Function(int, int) f, int total, int porcento) {
-  try {
-    f(total, porcento);
-    return false;
-  } on ArgumentError {
-    return true;
-  }
-}
-
-bool meusTestes(int Function(int total, int porcento) comDesconto) {
+     """bool meusTestes(int Function(int total, int porcento) comDesconto) {
   return comDesconto(1000, 10) == 900 &&
       comDesconto(1975, 10) == 1777 && // desconto 197,5: meio centavo sobe para 198
       comDesconto(1234, 10) == 1111 && // desconto 123,4: arredonda para 123
@@ -401,15 +389,10 @@ bool meusTestes(int Function(int total, int porcento) comDesconto) {
        "**List** keeps order and repetition. **Set** answers “contains?” quickly and doesn't repeat. **Map** links a key to a value. Picking the right collection already avoids bugs (duplicate allergies) and slowness (finding a price by scanning a list)."),
      [L("Importa a ordem? Pode repetir? Busca por chave?", "Does order matter? Can it repeat? Lookup by key?"),
       L("Os bairros são uma pergunta de “contém?”.", "Neighbourhoods are a “contains?” question.")]),
-   dart(L("Cada toque em “+ Pão” cria uma linha nova, e o recibo sai com quatro linhas de pão. Escreva `agrupar` (junta as linhas do mesmo produto pelo `id`, somando quantidades, na ordem em que cada produto apareceu pela primeira vez, **sem mexer na lista recebida**) e `maisCaro` (devolve o record `(nome, subtotal)` do produto de maior subtotal **depois de agrupar**; carrinho vazio dá `('', 0)`).",
+   dartp(BASE_CARRINHO + "\n\n// Ajuda a ver o resultado nos testes: \"paox4 sonhox1\".\n" + """String mostrar(List<ItemCarrinho> xs) =>
+    xs.map((i) => '${i.produto.id}x${i.quantidade}').join(' ');""", L("Cada toque em “+ Pão” cria uma linha nova, e o recibo sai com quatro linhas de pão. Escreva `agrupar` (junta as linhas do mesmo produto pelo `id`, somando quantidades, na ordem em que cada produto apareceu pela primeira vez, **sem mexer na lista recebida**) e `maisCaro` (devolve o record `(nome, subtotal)` do produto de maior subtotal **depois de agrupar**; carrinho vazio dá `('', 0)`).",
           "Every tap on “+ Roll” creates a new line, and the receipt comes out with four roll lines. Write `agrupar` (merges lines of the same product by `id`, adding up quantities, in the order each product first appeared, **without changing the list it receives**) and `maisCaro` (returns the record `(nome, subtotal)` of the product with the highest subtotal **after grouping**; an empty basket gives `('', 0)`)."),
-     BASE_CARRINHO + """
-
-// Ajuda a ver o resultado nos testes: "paox4 sonhox1".
-String mostrar(List<ItemCarrinho> xs) =>
-    xs.map((i) => '${i.produto.id}x${i.quantidade}').join(' ');
-
-List<ItemCarrinho> agrupar(List<ItemCarrinho> itens) {
+     """List<ItemCarrinho> agrupar(List<ItemCarrinho> itens) {
   return itens;
 }
 
@@ -426,12 +409,7 @@ List<ItemCarrinho> agrupar(List<ItemCarrinho> itens) {
             "maisCaro([ItemCarrinho(pao, 1), ItemCarrinho(sonho, 1), ItemCarrinho(pao, 9)])", "(Pão francês, 850)"),
       teste(L("Sonho vence", "Doughnut wins"), "maisCaro([ItemCarrinho(cafe, 1), ItemCarrinho(sonho, 2)])", "(Sonho, 1300)"),
       teste(L("Carrinho vazio", "Empty basket"), "maisCaro([])", "(, 0)")],
-     BASE_CARRINHO + """
-
-String mostrar(List<ItemCarrinho> xs) =>
-    xs.map((i) => '${i.produto.id}x${i.quantidade}').join(' ');
-
-List<ItemCarrinho> agrupar(List<ItemCarrinho> itens) {
+     """List<ItemCarrinho> agrupar(List<ItemCarrinho> itens) {
   final porId = <String, ItemCarrinho>{};
   for (final i in itens) {
     final atual = porId[i.produto.id];
@@ -451,7 +429,7 @@ List<ItemCarrinho> agrupar(List<ItemCarrinho> itens) {
 """,
      L("Um **Map** pelo `id` é o jeito natural de juntar: cada produto vira uma chave, e o Map do Dart mantém a **ordem de inserção**, então o recibo sai na ordem em que a pessoa pediu. Criar `ItemCarrinho` novos em vez de alterar os recebidos deixa a lista original intacta. Em `maisCaro`, agrupar antes muda a resposta: 9 pães numa linha (765) e 1 em outra somam 850. O **record** `(String, int)` devolve os dois valores sem criar uma classe só para isso, e `melhor.$2` lê o segundo campo.",
        "A **Map** by `id` is the natural way to merge: each product becomes a key, and Dart's Map keeps **insertion order**, so the receipt follows the order the person asked in. Creating new `ItemCarrinho` objects instead of changing the ones received leaves the original list intact. In `maisCaro`, grouping first changes the answer: 9 rolls on one line (765) and 1 on another add up to 850. The **record** `(String, int)` returns both values without a class just for that, and `melhor.$2` reads the second field."),
-     [L("Use um `Map<String, ItemCarrinho>` com o id do produto como chave e devolva `porId.values.toList()`.", "Use a `Map<String, ItemCarrinho>` with the product id as key and return `porId.values.toList()`."),
+     [L("Qual coleção responde rápido “este produto já apareceu?” e ainda lembra a ordem em que cada um chegou?", "Which collection answers “has this product shown up already?” quickly and still remembers the order each one arrived in?"),
       L("Na primeira vez que um id aparece, ele entra no Map; nas outras, some a quantidade nova à que já estava lá. Para o mais caro, compare subtotais da lista já agrupada.", "The first time an id shows up it goes into the Map; after that, add the new quantity to the one already there. For the priciest, compare subtotals of the already grouped list.")]),
    escolha(L("O Pipo trocou o int por double e arredonda na tela com toStringAsFixed(2). A tela mostra R$ 0,30. Qual problema continua, e onde ele aparece?", "Pipo swapped the int for a double and rounds on screen with toStringAsFixed(2). The screen shows R$ 0.30. Which problem remains, and where does it show up?"),
      [(L("Nenhum: arredondar na tela corrige o valor guardado e as contas seguintes", "None: rounding on screen fixes the stored value and every later sum"), False, L("Arredondar na tela não muda o valor guardado.", "Rounding on screen doesn't change the stored value.")),
@@ -608,11 +586,9 @@ M.append(missao("m03c", 3, L("Os favoritos repetidos", "The duplicated favourite
        "The rule goes one way: **if a == b, then a.hashCode == b.hashCode**. A hash using fields that == ignores breaks the rule, and the Set or Map starts getting it wrong silently. Choose the equality criterion (id only, or all fields) and use the same one in both."),
      [L("O Set olha o hash antes do ==.", "The Set looks at the hash before ==."),
       L("Mudou o preço, mudou o hash; o id continua igual.", "The price changed, so the hash changed; the id stayed the same.")]),
-   dart(L("Agora o Desfazer. A tela guarda o carrinho anterior e volta para ele, mas `adicionar` altera o carrinho antigo também. Escreva `copyWith` em `ItemCarrinho` e deixe `Carrinho` **imutável**: `adicionar` devolve um carrinho **novo** e não toca no atual, e a lista `itens` não aceita `add` de fora.",
+   dartp(PRODUTO + "\n\n" + VITRINE, L("Agora o Desfazer. A tela guarda o carrinho anterior e volta para ele, mas `adicionar` altera o carrinho antigo também. Escreva `copyWith` em `ItemCarrinho` e deixe `Carrinho` **imutável**: `adicionar` devolve um carrinho **novo** e não toca no atual, e a lista `itens` não aceita `add` de fora.",
           "Now Undo. The screen keeps the previous basket and goes back to it, but `adicionar` changes the old basket too. Write `copyWith` on `ItemCarrinho` and make `Carrinho` **immutable**: `adicionar` returns a **new** basket and doesn't touch the current one, and the `itens` list doesn't accept `add` from outside."),
-     PRODUTO + "\n\n" + VITRINE + """
-
-class ItemCarrinho {
+     """class ItemCarrinho {
   final Produto produto;
   final int quantidade;
   const ItemCarrinho(this.produto, this.quantidade);
@@ -645,9 +621,7 @@ class Carrinho {
             "(() { final c = Carrinho([]).adicionar(pao); try { c.itens.add(ItemCarrinho(cafe, 1)); return 'mudou'; } on UnsupportedError { return 'protegida'; } })()", "protegida"),
       teste(L("copyWith troca só o pedido", "copyWith changes only what's asked"), "ItemCarrinho(pao, 1).copyWith(quantidade: 5).quantidade", "5"),
       teste(L("copyWith sem argumentos", "copyWith with no arguments"), "ItemCarrinho(sonho, 2).copyWith().produto.nome", "Sonho")],
-     PRODUTO + "\n\n" + VITRINE + """
-
-class ItemCarrinho {
+     """class ItemCarrinho {
   final Produto produto;
   final int quantidade;
   const ItemCarrinho(this.produto, this.quantidade);
@@ -674,7 +648,7 @@ class Carrinho {
 """,
      L("O bug era real e comum: `adicionar` mudava a lista e devolvia `this`, então “antes” e “depois” eram o **mesmo objeto**. Imutável, cada ação cria um carrinho novo (`[...itens, novo]` ou um `for` que troca só a linha certa com `copyWith`), e o anterior continua valendo: desfazer é só voltar para ele. `List.unmodifiable` no construtor impede que alguém de fora faça `itens.add` e fure a regra. É o mesmo princípio que deixa o estado do Flutter previsível no mundo 5.",
        "The bug was real and common: `adicionar` changed the list and returned `this`, so “before” and “after” were the **same object**. Immutable, every action creates a new basket (`[...itens, novo]` or a `for` that swaps only the right line using `copyWith`), and the previous one still stands: undo is just going back to it. `List.unmodifiable` in the constructor stops outside code from calling `itens.add` and breaking the rule. It's the same principle that makes Flutter state predictable in world 5."),
-     [L("Em vez de `itens.add` e `return this`, devolva `Carrinho([...])` com uma lista nova.", "Instead of `itens.add` and `return this`, return `Carrinho([...])` with a new list."),
+     [L("Depois de `final depois = antes.adicionar(pao)`, quantos carrinhos existem na memória? Quantos deveriam existir para o Desfazer funcionar?", "After `final depois = antes.adicionar(pao)`, how many baskets exist in memory? How many should exist for Undo to work?"),
       L("A lista guardada não pode ser a mesma que veio de fora nem aceitar add. Adicionar monta uma lista nova e um carrinho novo; o antigo fica como estava.", "The stored list can't be the one passed in nor accept add. Adding builds a new list and a new basket; the old one stays as it was.")]),
    dart(L("Forma de pagamento e preço na tela. 1) Dê ao enum `FormaPagamento` um `rotulo` e uma `taxa` em centavos: Pix (`'Pix'`, 0), cartão (`'Cartão'`, 250), dinheiro (`'Dinheiro'`, 0). 2) Escreva a extension `Reais` em `int`: `(1975).emReais` dá `'R$ 19,75'`, `(5).emReais` dá `'R$ 0,05'`, `(123450).emReais` dá `'R$ 1.234,50'` e `(-200).emReais` dá `'-R$ 2,00'`. 3) `cobrar` devolve `'Cartão: R$ 22,50'` (total com a taxa).",
           "Payment method and on-screen price. 1) Give the `FormaPagamento` enum a `rotulo` and a `taxa` in cents: Pix (`'Pix'`, 0), card (`'Cartão'`, 250), cash (`'Dinheiro'`, 0). 2) Write the `Reais` extension on `int`: `(1975).emReais` gives `'R$ 19,75'`, `(5).emReais` gives `'R$ 0,05'`, `(123450).emReais` gives `'R$ 1.234,50'` and `(-200).emReais` gives `'-R$ 2,00'`. 3) `cobrar` returns `'Cartão: R$ 22,50'` (total plus the fee)."),
@@ -725,7 +699,7 @@ String cobrar(int totalCentavos, FormaPagamento forma) =>
 """,
      L("**Enum com campos** junta o valor e os dados dele (rótulo, taxa) num lugar só: nada de `switch` espalhado para descobrir a taxa, e um valor novo obriga a preencher os campos. A **extension** dá a todo `int` um `emReais`, e a conta toda é inteira: `~/ 100` dá os reais, `% 100` os centavos com `padLeft`, e os grupos de três dígitos recebem o ponto. Dividir por 100 (`this / 100`) dava `19.75`, com ponto, e `1234.5`, com um dígito só nos centavos. Em produção, o pacote intl (`NumberFormat.currency(locale: 'pt_BR')`) faz isso; aqui você escreveu o que ele faz.",
        "An **enum with fields** keeps the value and its data (label, fee) in one place: no scattered `switch` to find the fee, and a new value forces you to fill in the fields. The **extension** gives every `int` an `emReais`, and the maths is all integer: `~/ 100` gives the reais, `% 100` the cents with `padLeft`, and groups of three digits get the dot. Dividing by 100 (`this / 100`) gave `19.75` with a point and `1234.5` with a single trailing digit. In production, the intl package (`NumberFormat.currency(locale: 'pt_BR')`) does this; here you wrote what it does."),
-     [L("No enum: `pix('Pix', 0), ...;` e depois os campos `final` e um construtor `const`.", "In the enum: `pix('Pix', 0), ...;` then `final` fields and a `const` constructor."),
+     [L("Onde deve morar a taxa do cartão para que um novo meio de pagamento não possa ser criado sem ela?", "Where should the card fee live so that a new payment method can't be created without one?"),
       L("Separe reais e centavos com divisão inteira e resto; os centavos têm sempre 2 dígitos; o ponto de milhar entra de 3 em 3 dígitos contando do fim. Trate o sinal antes de tudo.", "Split reais and cents with integer division and remainder; cents always have 2 digits; the thousands dot goes every 3 digits counting from the end. Handle the sign first.")]),
    escolha(L("O time vai criar um quinto estado de tela, `Atualizando` (mostra os dados antigos e um aviso). Com `sealed class Carga<T>` e switches sem `default`, o que acontece ao compilar?", "The team is adding a fifth screen state, `Atualizando` (shows the old data and a notice). With `sealed class Carga<T>` and switches without `default`, what happens when compiling?"),
      [(L("Cada switch que não trata o estado novo vira erro, apontando o lugar exato", "Each switch missing the new state becomes a compile error at the exact spot"), True, L("Isso: o compilador sabe todos os subtipos e cobra cada um.", "Yes: the compiler knows every subtype and demands each one.")),
@@ -735,11 +709,9 @@ String cobrar(int totalCentavos, FormaPagamento forma) =>
        "**sealed** closes the list of subtypes within the file. A switch over `Carga` must be **exhaustive**, and a new subtype becomes a compile error on every screen that forgot it. A `default` (or `_`) switches that protection off: only use it when the rule really is “anything else”."),
      [L("O compilador conhece todos os subtipos de uma sealed?", "Does the compiler know every subtype of a sealed class?"),
       L("Switch exaustivo sem default.", "An exhaustive switch without default.")]),
-   dart(L("A tela do ônibus mostra um texto para cada estado de `Carga`. Troque os `if` por um **switch exaustivo** (sem `default`): Carregando dá `'Buscando horários…'`; Falhou dá `'Não deu para buscar: <mensagem>'`; Vazio dá `'Nenhum ônibus hoje'`; Pronto dá `'3 saídas · próxima 08:05'`, com a saída **mais cedo** (a API não garante ordem) e `'1 saída'` no singular.",
+   dartp(HORARIO + "\n\n" + CARGA, L("A tela do ônibus mostra um texto para cada estado de `Carga`. Troque os `if` por um **switch exaustivo** (sem `default`): Carregando dá `'Buscando horários…'`; Falhou dá `'Não deu para buscar: <mensagem>'`; Vazio dá `'Nenhum ônibus hoje'`; Pronto dá `'3 saídas · próxima 08:05'`, com a saída **mais cedo** (a API não garante ordem) e `'1 saída'` no singular.",
           "The bus screen shows a text for each `Carga` state. Replace the `if`s with an **exhaustive switch** (no `default`): Carregando gives `'Buscando horários…'`; Falhou gives `'Não deu para buscar: <mensagem>'`; Vazio gives `'Nenhum ônibus hoje'`; Pronto gives `'3 saídas · próxima 08:05'`, with the **earliest** departure (the API doesn't guarantee order) and `'1 saída'` in the singular."),
-     HORARIO + "\n\n" + CARGA + """
-
-String mensagem(Carga<List<Horario>> c) {
+     """String mensagem(Carga<List<Horario>> c) {
   if (c is Carregando) return 'Buscando horários…';
   if (c is Pronto<List<Horario>>) {
     final s = c.dados.first.saida;
@@ -754,9 +726,7 @@ String mensagem(Carga<List<Horario>> c) {
       teste(L("Pronto, fora de ordem", "Ready, out of order"),
             "mensagem(Pronto([Horario('110', h(9, 40)), Horario('110', h(8, 5)), Horario('110', h(12, 0))]))", "3 saídas · próxima 08:05"),
       teste(L("Pronto, uma saída", "Ready, one departure"), "mensagem(Pronto([Horario('110', h(7, 0))]))", "1 saída · próxima 07:00")],
-     HORARIO + "\n\n" + CARGA + """
-
-String doisDigitos(int n) => n.toString().padLeft(2, '0');
+     """String doisDigitos(int n) => n.toString().padLeft(2, '0');
 
 String mensagem(Carga<List<Horario>> c) => switch (c) {
       Carregando() => 'Buscando horários…',
@@ -773,7 +743,7 @@ String resumo(List<Horario> hs) {
 """,
      L("O **switch de expressão** sobre uma sealed tem um caso por subtipo, e os **padrões de objeto** (`Falhou(mensagem: final m)`) já extraem os campos. Se amanhã surgir `Atualizando`, este switch para de compilar, que é exatamente o que se quer. Os testes pegaram três defeitos do código antigo: a primeira saída da lista não é a mais cedo, “8:5” sem `padLeft` e o plural fixo.",
        "A **switch expression** over a sealed class has one case per subtype, and **object patterns** (`Falhou(mensagem: final m)`) pull out the fields. If `Atualizando` shows up tomorrow, this switch stops compiling, which is exactly what you want. The tests caught three faults in the old code: the first departure in the list isn't the earliest, “8:5” without `padLeft`, and the fixed plural."),
-     [L("`switch (c) { Carregando() => ..., Falhou(mensagem: final m) => ..., Vazio() => ..., Pronto(dados: final hs) => ... }`.", "`switch (c) { Carregando() => ..., Falhou(mensagem: final m) => ..., Vazio() => ..., Pronto(dados: final hs) => ... }`."),
+     [L("Se amanhã alguém criar um quinto estado, qual forma de escrever faz o compilador apontar esta tela? E qual delas deixa passar em silêncio?", "If someone adds a fifth state tomorrow, which way of writing makes the compiler point at this screen? And which lets it slip through silently?"),
       L("Um caso por estado da classe selada, sem caso genérico. Para a mais cedo, compare as saídas em vez de confiar na ordem da lista.", "One case per state of the sealed class, no catch-all. For the earliest, compare departures instead of trusting the list order.")],
      exige=[regra_codigo(r"switch\s*\(", "Um `switch` sobre a Carga.", "A `switch` over the Carga.")],
      proibe=[regra_codigo(r"\bdefault\b", "Sem `default`: o switch precisa ser exaustivo.", "No `default`: the switch has to be exhaustive."),
@@ -787,9 +757,7 @@ String resumo(List<Horario> hs) {
        "**final** guarantees `itens` always points to the same list, but the list itself stays mutable. Real immutability needs an unmodifiable list (or a defensive copy) and immutable items."),
      [L("O que exatamente o final protege?", "What exactly does final protect?"),
       L("A variável não muda; o conteúdo da lista, sim.", "The variable doesn't change; the list's contents do.")])],
-  dart(L("Caso novo: o posto quer as consultas por especialidade, e o ponto quer os horários por linha. Em vez de duas funções quase iguais, escreva **uma genérica**: `agruparPor<T>` agrupa uma lista de qualquer tipo por uma chave de texto, mantendo a ordem de chegada das chaves e dentro de cada grupo.",
-         "New case: the health centre wants appointments by speciality, and the bus stop wants departures by line. Instead of two near-identical functions, write **one generic** function: `agruparPor<T>` groups a list of any type by a text key, keeping the arrival order of the keys and within each group."),
-     """class Consulta {
+  dartp("""class Consulta {
   final String id;
   final String especialidade;
   const Consulta(this.id, this.especialidade);
@@ -799,9 +767,9 @@ const consultas = [
   Consulta('c1', 'pediatria'),
   Consulta('c2', 'clínica'),
   Consulta('c3', 'pediatria'),
-];
-
-Map<String, List<T>> agruparPor<T>(List<T> itens, String Function(T) chave) {
+];""", L("Caso novo: o posto quer as consultas por especialidade, e o ponto quer os horários por linha. Em vez de duas funções quase iguais, escreva **uma genérica**: `agruparPor<T>` agrupa uma lista de qualquer tipo por uma chave de texto, mantendo a ordem de chegada das chaves e dentro de cada grupo.",
+         "New case: the health centre wants appointments by speciality, and the bus stop wants departures by line. Instead of two near-identical functions, write **one generic** function: `agruparPor<T>` groups a list of any type by a text key, keeping the arrival order of the keys and within each group."),
+     """Map<String, List<T>> agruparPor<T>(List<T> itens, String Function(T) chave) {
   return {};
 }
 """,
@@ -811,19 +779,7 @@ Map<String, List<T>> agruparPor<T>(List<T> itens, String Function(T) chave) {
             "agruparPor(consultas, (Consulta c) => c.especialidade)['pediatria']!.map((c) => c.id).toList()", "[c1, c3]"),
       teste(L("Ordem das chaves", "Order of the keys"), "agruparPor(consultas, (Consulta c) => c.especialidade).keys.toList()", "[pediatria, clínica]"),
       teste(L("Lista vazia", "Empty list"), "agruparPor(<int>[], (int n) => '$n')", "{}")],
-     """class Consulta {
-  final String id;
-  final String especialidade;
-  const Consulta(this.id, this.especialidade);
-}
-
-const consultas = [
-  Consulta('c1', 'pediatria'),
-  Consulta('c2', 'clínica'),
-  Consulta('c3', 'pediatria'),
-];
-
-Map<String, List<T>> agruparPor<T>(List<T> itens, String Function(T) chave) {
+     """Map<String, List<T>> agruparPor<T>(List<T> itens, String Function(T) chave) {
   final grupos = <String, List<T>>{};
   for (final item in itens) {
     grupos.putIfAbsent(chave(item), () => <T>[]).add(item);
@@ -833,13 +789,13 @@ Map<String, List<T>> agruparPor<T>(List<T> itens, String Function(T) chave) {
 """,
      L("`T` é o tipo dos itens: a mesma função serve para `String` por inicial, `int` por paridade e `Consulta` por especialidade, e o compilador confere cada uso (o resultado de consultas é `Map<String, List<Consulta>>`, não `Map<dynamic, dynamic>`; a função de chave precisa receber exatamente um `T`). No app de verdade, um segundo parâmetro de tipo (`agruparPor<T, K>`) deixaria a chave ser qualquer tipo também. `putIfAbsent` cria o grupo na primeira vez e devolve o existente nas outras. Foi o mesmo raciocínio do `agrupar` do carrinho, agora escrito uma vez para qualquer tipo, como `Carga<T>`.",
        "`T` is the item type: the same function works for `String` by initial, `int` by parity and `Consulta` by speciality, and the compiler checks each use (the appointments result is `Map<String, List<Consulta>>`, not `Map<dynamic, dynamic>`; the key function must take exactly a `T`). In the real app, a second type parameter (`agruparPor<T, K>`) would let the key be any type too. `putIfAbsent` creates the group the first time and returns the existing one after that. It's the same reasoning as the basket's `agrupar`, now written once for any type, like `Carga<T>`."),
-     [L("Crie um `<String, List<T>>{}` e, para cada item, ache ou crie o grupo da chave dele.", "Create a `<String, List<T>>{}` and, for each item, find or create its key's group."),
+     [L("O que muda de uma lista para outra é só o tipo dos itens. Como dizer isso ao compilador sem cair em `dynamic`?", "The only thing that changes from one list to another is the item type. How do you tell the compiler that without falling back on `dynamic`?"),
       L("Um Map da chave para a lista do grupo: crie a lista na primeira vez que a chave aparece e depois só acrescente.", "A Map from the key to the group's list: create the list the first time the key shows up, then just append.")]),
   L("Modele para o compilador trabalhar por você: **== e hashCode juntos**, objetos imutáveis com `copyWith`, enum com campos, extension para formatar, generics para escrever uma vez, e **sealed** para nenhum estado ser esquecido.",
     "Model so the compiler works for you: **== and hashCode together**, immutable objects with `copyWith`, enums with fields, extensions to format, generics to write once, and **sealed** so no state is forgotten."),
   [escolha(L("A farmácia guarda o estoque num `Map<Produto, int>`, e o == do Produto usa id, nome e preço. Depois que a API muda o preço da dipirona, `estoque[dipirona]` volta null. Por quê, e qual correção?", "The pharmacy keeps stock in a `Map<Produto, int>`, and Produto's == uses id, name and price. After the API changes the price of dipyrone, `estoque[dipirona]` returns null. Why, and what's the fix?"),
      [(L("Mudou o preço, mudou a chave; use o id (String) como chave do estoque", "New price, new hash, lost key; use the id (a String) as the stock key"), True, L("Isso: estoque é sobre o produto, não sobre o preço do dia.", "Yes: stock is about the product, not today's price.")),
-      (L("Map só aceita String e int como chave; objetos sempre voltam null", "Map only accepts String and int keys; object keys always come back null"), False, L("Map aceita qualquer objeto com == e hashCode coerentes.", "Map accepts any object with consistent == and hashCode.")),
+      (L("Map só aceita String e int como chave; chaves de objeto voltam null", "Map only accepts String and int keys; object keys come back null"), False, L("Map aceita qualquer objeto com == e hashCode coerentes.", "Map accepts any object with consistent == and hashCode.")),
       (L("Map compara chaves por identidade; é preciso guardar a mesma instância", "Map compares keys by identity; you have to keep the same instance"), False, L("Com == e hashCode próprios, o Map usa os dois; o problema é que eles mudaram com o preço.", "With custom == and hashCode, Map uses both; the problem is they changed with the price."))],
      L("Igualdade por valor é ótima para comparar dados; para identificar uma coisa ao longo do tempo, use a **identidade estável** (o id).", "Value equality is great for comparing data; to identify a thing over time, use its **stable identity** (the id)."),
      [L("O Produto novo é igual ao antigo pelo ==?", "Is the new Produto equal to the old one by ==?"), L("O que não muda quando o preço muda?", "What doesn't change when the price changes?")]),
@@ -1011,11 +967,7 @@ M.append(missao("m03d", 3, L("O 110 que some da tela", "The 110 that vanishes fr
      [L("O código síncrono termina antes de qualquer callback.", "Synchronous code finishes before any callback."),
       L("Microtarefas (C e D) antes de eventos (B).", "Microtasks (C and D) before events (B).")],
      contexto=codigo("final log = <String>[];\nlog.add('A');\nFuture(() => log.add('B'));\nscheduleMicrotask(() => log.add('C'));\nFuture.value(1).then((_) => log.add('D'));\nlog.add('E');")),
-   dart(L("Escreva `proximaSaida`: busque os horários da linha na API e devolva a próxima saída **a partir de agora** (a que sai exatamente agora ainda vale: a pessoa está no ponto), como `'08:35'`, ou `'sem saídas'`. A API não garante ordem e demora um pouco para responder.",
-          "Write `proximaSaida`: fetch the line's departures from the API and return the next departure **from now on** (one leaving exactly now still counts: the person is at the stop), as `'08:35'`, or `'sem saídas'`. The API doesn't guarantee order and takes a moment to respond."),
-     HORARIO + "\n\n" + API + """
-
-class ApiFalsa implements ApiKora {
+   dartp(HORARIO + "\n\n" + API + "\n\n" + """class ApiFalsa implements ApiKora {
   @override
   Future<List<Horario>> horarios(String linha) async {
     await Future.delayed(const Duration(milliseconds: 30));
@@ -1025,9 +977,9 @@ class ApiFalsa implements ApiKora {
     ];
     return todos.where((x) => x.linha == linha).toList();
   }
-}
-
-Future<String> proximaSaida(ApiKora api, String linha, DateTime agora) async {
+}""", L("Escreva `proximaSaida`: busque os horários da linha na API e devolva a próxima saída **a partir de agora** (a que sai exatamente agora ainda vale: a pessoa está no ponto), como `'08:35'`, ou `'sem saídas'`. A API não garante ordem e demora um pouco para responder.",
+          "Write `proximaSaida`: fetch the line's departures from the API and return the next departure **from now on** (one leaving exactly now still counts: the person is at the stop), as `'08:35'`, or `'sem saídas'`. The API doesn't guarantee order and takes a moment to respond."),
+     """Future<String> proximaSaida(ApiKora api, String linha, DateTime agora) async {
   final hs = api.horarios(linha);
   return '$hs';
 }
@@ -1037,21 +989,7 @@ Future<String> proximaSaida(ApiKora api, String linha, DateTime agora) async {
       teste(L("Um minuto depois, já foi", "One minute later, it's gone"), "await proximaSaida(ApiFalsa(), '110', h(8, 6))", "08:35"),
       teste(L("Depois da última", "After the last one"), "await proximaSaida(ApiFalsa(), '110', h(9, 30))", "sem saídas"),
       teste(L("Linha sem horários", "Line with no departures"), "await proximaSaida(ApiFalsa(), '330', h(6, 0))", "sem saídas")],
-     HORARIO + "\n\n" + API + """
-
-class ApiFalsa implements ApiKora {
-  @override
-  Future<List<Horario>> horarios(String linha) async {
-    await Future.delayed(const Duration(milliseconds: 30));
-    final todos = [
-      Horario('110', h(8, 35)), Horario('220', h(8, 10)), Horario('110', h(8, 5)),
-      Horario('110', h(7, 50)), Horario('110', h(9, 0)),
-    ];
-    return todos.where((x) => x.linha == linha).toList();
-  }
-}
-
-String doisDigitos(int n) => n.toString().padLeft(2, '0');
+     """String doisDigitos(int n) => n.toString().padLeft(2, '0');
 
 Future<String> proximaSaida(ApiKora api, String linha, DateTime agora) async {
   final hs = await api.horarios(linha);
@@ -1072,6 +1010,38 @@ Future<String> proximaSaida(ApiKora api, String linha, DateTime agora) async {
      [L("As três começam ao mesmo tempo.", "All three start at the same time."),
       L("O tempo total é o da mais demorada.", "The total time is that of the slowest.")], tolerancia=0, rotulo=L("Tempo com Future.wait", "Time with Future.wait"), unidade=L("ms", "ms"),
      dica_erro=L("Não some os tempos: com Future.wait as buscas correm juntas.", "Don't add the times up: with Future.wait the fetches run together.")),
+   dart(L("A tela de horários lê a tabela do mês inteiro, e a rolagem engasga. O Pipo quer jogar **tudo** em `Isolate.run`. Antes, ele mediu no aparelho mais fraco da faixa e anotou: copiar a entrada para outro isolate custa cerca de **1 ms a cada 1.000.000 de bytes**. Escreva `orcamentoMs` (tempo de um quadro: 1000 / fps) e `onde`, que decide onde cada tarefa roda: `'principal'` se ela cabe em **metade** do quadro (sobra tempo para o próprio Flutter desenhar); senão, `'pedacos'` na **web** (lá não há isolate de verdade: `compute` roda na mesma thread) ou quando copiar a entrada custa **tanto quanto ou mais** que a tarefa; nos outros casos, `'isolate'`.",
+          "The departures screen reads the whole month's timetable, and scrolling stutters. Pipo wants to throw **everything** into `Isolate.run`. First he measured on the weakest phone in the range and noted: copying the input to another isolate costs about **1 ms per 1,000,000 bytes**. Write `orcamentoMs` (one frame's time: 1000 / fps) and `onde`, which decides where each task runs: `'principal'` if it fits in **half** a frame (leaving time for Flutter itself to draw); otherwise `'pedacos'` on the **web** (there are no real isolates there: `compute` runs on the same thread) or when copying the input costs **as much as or more** than the task; in every other case, `'isolate'`."),
+     """// Hoje: tudo que passa de 16 ms vai para isolate, em qualquer aparelho e plataforma.
+double orcamentoMs(int fps) => 16;
+
+String onde({required double ms, required int bytesEntrada, required int fps, required bool web}) {
+  return ms > 16 ? 'isolate' : 'principal';
+}
+""",
+     [teste(L("Quadro a 60 Hz", "Frame at 60 Hz"), "orcamentoMs(60).toStringAsFixed(1)", "16.7"),
+      teste(L("Quadro a 120 Hz", "Frame at 120 Hz"), "orcamentoMs(120).toStringAsFixed(1)", "8.3"),
+      teste(L("3 ms a 60 Hz cabe", "3 ms at 60 Hz fits"), "onde(ms: 3, bytesEntrada: 50000, fps: 60, web: false)", "principal"),
+      teste(L("6 ms a 60 Hz ainda cabe", "6 ms at 60 Hz still fits"), "onde(ms: 6, bytesEntrada: 200000, fps: 60, web: false)", "principal"),
+      teste(L("6 ms a 120 Hz não cabe", "6 ms at 120 Hz doesn't fit"), "onde(ms: 6, bytesEntrada: 200000, fps: 120, web: false)", "isolate"),
+      teste(L("Na web não há isolate", "No isolates on the web"), "onde(ms: 40, bytesEntrada: 100000, fps: 60, web: true)", "pedacos"),
+      teste(L("Copiar custa mais que fazer", "Copying costs more than doing"), "onde(ms: 20, bytesEntrada: 30000000, fps: 60, web: false)", "pedacos"),
+      teste(L("Tabela grande e lenta", "Big, slow table"), "onde(ms: 120, bytesEntrada: 2000000, fps: 60, web: false)", "isolate"),
+      teste(L("Empate na cópia", "Copy cost ties"), "onde(ms: 5, bytesEntrada: 5000000, fps: 120, web: false)", "pedacos")],
+     """double orcamentoMs(int fps) => 1000 / fps;
+
+String onde({required double ms, required int bytesEntrada, required int fps, required bool web}) {
+  if (ms <= orcamentoMs(fps) / 2) return 'principal';
+  if (web) return 'pedacos';
+  final copiaMs = bytesEntrada / 1000000;
+  if (copiaMs >= ms) return 'pedacos';
+  return 'isolate';
+}
+""",
+     L("O Dart da tela roda numa thread só: tarefa que passa do quadro (16,7 ms a 60 Hz, **8,3 ms a 120 Hz**) faz a rolagem engasgar, e o Flutter ainda precisa de parte desse tempo para desenhar. `Isolate.run` resolve trabalho pesado de CPU, mas **não é de graça**: a entrada é **copiada** para o outro isolate (o resultado volta sem cópia, porque o `Isolate.run` usa `Isolate.exit`), e na **web** não existem isolates de verdade: `compute` roda na mesma thread. Por isso a decisão vem de **medição** no aparelho mais fraco, em modo profile: às vezes o certo é dividir em pedaços (processar 200 linhas por quadro) ou mandar o servidor entregar a tabela já pronta.",
+       "The screen's Dart runs on a single thread: a task longer than a frame (16.7 ms at 60 Hz, **8.3 ms at 120 Hz**) makes scrolling stutter, and Flutter still needs part of that time to draw. `Isolate.run` solves heavy CPU work, but **it isn't free**: the input is **copied** to the other isolate (the result comes back without a copy, because `Isolate.run` uses `Isolate.exit`), and on the **web** there are no real isolates: `compute` runs on the same thread. That's why the decision comes from **measuring** on the weakest device, in profile mode: sometimes the right move is to split the work into chunks (200 rows per frame) or have the server deliver the table ready-made."),
+     [L("O mesmo trabalho de 6 ms é rápido ou lento? Depende de quê?", "Is the same 6 ms of work fast or slow? What does it depend on?"),
+      L("Mandar para outro isolate tem um preço antes de começar, e numa das plataformas nem existe outro isolate.", "Sending to another isolate has a price before it even starts, and on one of the platforms there is no other isolate at all.")]),
    linha(L("O Pipo jura que tratou o erro, mas quando a API cai a tela quebra com exceção não tratada. Qual linha deixa o erro escapar do try?", "Pipo swears he handled the error, but when the API goes down the screen breaks with an unhandled exception. Which line lets the error escape the try?"),
      "Future<List<Horario>> buscar(ApiKora api, String linha) async {\n  try {\n    return api.horarios(linha);\n  } on TimeoutException {\n    return [];\n  } catch (e) {\n    registrarErro(e);\n    return [];\n  }\n}",
      3,
@@ -1081,11 +1051,9 @@ Future<String> proximaSaida(ApiKora api, String linha, DateTime agora) async {
       L("Pense no que o try consegue capturar: só o que dá errado antes de a função sair dele.", "Think about what the try can catch: only what goes wrong before the function leaves it.")],
      porques={6: L("O catch está certo; o problema é o erro nunca chegar até ele.", "The catch is fine; the problem is the error never reaching it."),
               4: L("Tratar TimeoutException à parte está certo.", "Handling TimeoutException separately is fine.")}),
-   dart(L("Escreva `carregar`: busque os horários e devolva o estado certo para a tela. Demorou mais que `limite` dá `Falhou('A rede está lenta. Tente de novo.')`; `ApiException` dá `Falhou('Serviço fora do ar (503)')` com o status; lista vazia dá `Vazio()`; senão `Pronto` com os horários **em ordem de saída**. Qualquer outro erro é bug: deixe subir.",
+   dartp("import 'dart:async';\n\n" + HORARIO + "\n\n" + CARGA + "\n\n" + API + "\n\n" + API_TESTE, L("Escreva `carregar`: busque os horários e devolva o estado certo para a tela. Demorou mais que `limite` dá `Falhou('A rede está lenta. Tente de novo.')`; `ApiException` dá `Falhou('Serviço fora do ar (503)')` com o status; lista vazia dá `Vazio()`; senão `Pronto` com os horários **em ordem de saída**. Qualquer outro erro é bug: deixe subir.",
           "Write `carregar`: fetch the departures and return the right state for the screen. Taking longer than `limite` gives `Falhou('A rede está lenta. Tente de novo.')`; `ApiException` gives `Falhou('Serviço fora do ar (503)')` with the status; an empty list gives `Vazio()`; otherwise `Pronto` with the departures **in departure order**. Any other error is a bug: let it propagate."),
-     "import 'dart:async';\n\n" + HORARIO + "\n\n" + CARGA + "\n\n" + API + "\n\n" + API_TESTE + """
-
-Future<Carga<List<Horario>>> carregar(ApiKora api, String linha,
+     """Future<Carga<List<Horario>>> carregar(ApiKora api, String linha,
     {Duration limite = const Duration(milliseconds: 300)}) async {
   final hs = await api.horarios(linha);
   return Pronto(hs);
@@ -1097,9 +1065,7 @@ Future<Carga<List<Horario>>> carregar(ApiKora api, String linha,
       teste(L("Rede lenta", "Slow network"), "descrever(await carregar(ApiTeste(600, [Horario('110', h(7, 0))]), '110'))", "falhou: A rede está lenta. Tente de novo."),
       teste(L("Limite maior, mesma rede", "Longer limit, same network"), "descrever(await carregar(ApiTeste(600, [Horario('110', h(7, 0))]), '110', limite: const Duration(milliseconds: 1200)))", "pronto: 7"),
       teste(L("Bug não é engolido", "A bug isn't swallowed"), "await qualErro(carregar(ApiComBug(), '110'))", "StateError subiu")],
-     "import 'dart:async';\n\n" + HORARIO + "\n\n" + CARGA + "\n\n" + API + "\n\n" + API_TESTE + """
-
-Future<Carga<List<Horario>>> carregar(ApiKora api, String linha,
+     """Future<Carga<List<Horario>>> carregar(ApiKora api, String linha,
     {Duration limite = const Duration(milliseconds: 300)}) async {
   try {
     final hs = await api.horarios(linha).timeout(limite);
@@ -1115,7 +1081,7 @@ Future<Carga<List<Horario>>> carregar(ApiKora api, String linha,
 """,
      L("Os três sintomas do 110 estão aqui. **Girando para sempre**: sem `.timeout`, uma rede que nunca responde deixa a tela em Carregando eternamente. **“Nenhum ônibus” com o ônibus na esquina**: quem faz `catch (e) { return Vazio(); }` confunde erro com lista vazia; aqui cada caso tem seu estado. E o `on ... catch` só pega o que você sabe tratar: um `StateError` é bug do código e precisa aparecer no relatório de erros, não virar uma mensagem simpática. O `await` está **dentro** do `try`, por isso os erros caem nele.",
        "The 110's three symptoms are here. **Spinning forever**: without `.timeout`, a network that never answers leaves the screen in Carregando for ever. **“No buses” with the bus on the corner**: anyone who writes `catch (e) { return Vazio(); }` confuses an error with an empty list; here each case has its own state. And `on ... catch` only catches what you know how to handle: a `StateError` is a code bug and must show up in the crash report, not turn into a friendly message. The `await` is **inside** the `try`, which is why the errors land there."),
-     [L("Envolva o await num `try` com `.timeout(limite)` e trate `TimeoutException` e `ApiException` com `on`.", "Wrap the await in a `try` with `.timeout(limite)` and handle `TimeoutException` and `ApiException` with `on`."),
+     [L("Quais são os três sintomas do 110, e qual situação da rede causa cada um?", "What are the 110's three symptoms, and which network situation causes each one?"),
       L("São três saídas diferentes: tempo esgotado, erro conhecido da API e lista vazia. Erro que você não conhece não deve ser capturado.", "There are three different outcomes: time ran out, a known API error and an empty list. An error you don't know shouldn't be caught.")]),
    dart(L("O GPS do 110 manda, de tempos em tempos, quantos minutos faltam. Escreva `avisos` com `async*` e `await for`: 2 ou mais dá `'Chega em N min'`, 1 dá `'Falta 1 minuto'`, 0 dá `'Chegando agora'` e **encerra** a stream. Valores negativos (falha do GPS) são ignorados, e um valor igual ao último aviso não se repete.",
           "The 110's GPS sends, every so often, how many minutes are left. Write `avisos` with `async*` and `await for`: 2 or more gives `'Chega em N min'`, 1 gives `'Falta 1 minuto'`, 0 gives `'Chegando agora'` and **ends** the stream. Negative values (GPS glitches) are ignored, and a value equal to the last notice isn't repeated."),
@@ -1155,9 +1121,9 @@ Future<Carga<List<Horario>>> carregar(ApiKora api, String linha,
        "It's a **race condition**: two fetches in flight, and whichever finishes last wins, not whichever was requested last. A fast network hides the bug because responses arrive in request order. The fix is to tag each fetch and only apply the most recent one's response."),
      [L("Qual resposta chega por último numa rede lenta e irregular?", "Which response arrives last on a slow, irregular network?"),
       L("Ordem de chegada não é ordem de pedido.", "Arrival order isn't request order.")]),
-   dart(L("**Desafio do ato.** Escreva o `PainelOnibus` que junta tudo: modelos, `Carga` e async. `trocarLinha` põe `Carregando` **na hora**, depois `Pronto`, `Vazio()` (lista vazia) ou `Falhou('Sem conexão')` (erro), e **só a última troca** pode mexer no estado: resposta atrasada de uma troca antiga é descartada. `historico` guarda o nome de cada estado assumido.",
+   dartp(HORARIO + "\n\n" + CARGA + "\n\n" + API + "\n\n" + API_LINHAS, L("**Desafio do ato.** Escreva o `PainelOnibus` que junta tudo: modelos, `Carga` e async. `trocarLinha` põe `Carregando` **na hora**, depois `Pronto`, `Vazio()` (lista vazia) ou `Falhou('Sem conexão')` (erro), e **só a última troca** pode mexer no estado: resposta atrasada de uma troca antiga é descartada. `historico` guarda o nome de cada estado assumido.",
           "**Act challenge.** Write the `PainelOnibus` that brings it all together: models, `Carga` and async. `trocarLinha` sets `Carregando` **immediately**, then `Pronto`, `Vazio()` (empty list) or `Falhou('Sem conexão')` (error), and **only the latest switch** may change the state: a late response from an older switch is discarded. `historico` keeps the name of each state taken on."),
-     HORARIO + "\n\n" + CARGA + "\n\n" + API + "\n\n" + API_LINHAS + "\n" + PAINEL_INICIAL,
+     PAINEL_INICIAL.lstrip("\n"),
      [teste(L("Caminho feliz", "Happy path"), "await (() async { final p = PainelOnibus(ApiLinhas({})); await p.trocarLinha('110'); return p.historico; })()", "[Carregando, Pronto]"),
       teste(L("Carregando na hora", "Carregando immediately"), "(() { final p = PainelOnibus(ApiLinhas({})); p.trocarLinha('110'); return nome(p.estado); })()", "Carregando"),
       teste(L("Lista vazia", "Empty list"), "await (() async { final p = PainelOnibus(ApiLinhas({})); await p.trocarLinha('999'); return p.historico; })()", "[Carregando, Vazio]"),
@@ -1168,10 +1134,10 @@ Future<Carga<List<Horario>>> carregar(ApiKora api, String linha,
       teste(L("Corrida: erro antigo não apaga o novo", "Race: an old error doesn't wipe the new one"),
             "await (() async { final p = PainelOnibus(ApiLinhas({'falha': 250, '110': 20})); final a = p.trocarLinha('falha'); final b = p.trocarLinha('110'); await Future.wait([a, b]); return '${p.historico} ${detalhe(p.estado)}'; })()",
             "[Carregando, Carregando, Pronto] 110")],
-     HORARIO + "\n\n" + CARGA + "\n\n" + API + "\n\n" + API_LINHAS + "\n" + PAINEL_SOLUCAO,
+     PAINEL_SOLUCAO.lstrip("\n"),
      L("Cada peça do ato aparece aqui. `_mudar(Carregando())` **antes** do `await` faz a tela reagir no mesmo quadro do toque. O `try/catch` dentro de `_buscar` envolve o `await`, então o erro cai nele e vira `Falhou`, nunca um app quebrado. E o contador `_versao` resolve a corrida: cada troca guarda o número dela e, quando a resposta chega, só aplica se ainda for a mais recente. Sem isso, o 110 lento chegaria por último e venceria. É o mesmo padrão que, no mundo 5, aparece como “cancelar a busca anterior” e, no mundo 9, como idempotência e retry.",
        "Every piece of the act shows up here. `_mudar(Carregando())` **before** the `await` makes the screen react in the same frame as the tap. The `try/catch` inside `_buscar` wraps the `await`, so the error lands there and becomes `Falhou`, never a crashed app. And the `_versao` counter solves the race: each switch keeps its own number and, when the response arrives, only applies it if it's still the latest. Without it, the slow 110 would arrive last and win. It's the same pattern that shows up in world 5 as “cancel the previous fetch” and in world 9 as idempotency and retry."),
-     [L("Mude para Carregando antes do await; guarde um número da troca (`final minha = ++_versao;`) e compare quando a resposta chegar.", "Switch to Carregando before the await; keep a number for the switch (`final minha = ++_versao;`) and compare when the response arrives."),
+     [L("Duas trocas estão em voo e a mais antiga responde por último. O que a resposta precisa saber sobre si mesma para decidir se ainda vale?", "Two switches are in flight and the older one answers last. What does the response need to know about itself to decide whether it still counts?"),
       L("Dê um número a cada troca. Quando a resposta chegar, compare com o número da troca mais recente antes de mexer no estado.", "Give each switch a number. When the response arrives, compare it with the latest switch's number before touching the state.")])],
   escolha(L("Caso novo, no posto de saúde: a lista de consultas atualiza ao puxar a tela para baixo. Com rede ruim, quem puxa duas vezes seguidas vê a lista piscar e terminar na versão **antiga**. Qual correção e qual raciocínio estão certos?", "New case, at the health centre: the appointment list refreshes when you pull the screen down. On a bad network, anyone who pulls twice in a row sees the list flicker and end on the **old** version. Which fix and which reasoning are right?"),
      [(L("Numerar cada busca e aplicar só a mais recente, pois as respostas terminam fora de ordem", "Number each fetch and only apply the latest, because responses can finish in any order"), True, L("Isso: a segunda busca pode responder antes da primeira, e a primeira, atrasada, sobrescreve.", "Yes: the second fetch can respond before the first, and the late first one overwrites it.")),
@@ -1184,7 +1150,7 @@ Future<Carga<List<Horario>>> carregar(ApiKora api, String linha,
   L("Async no Dart: **await dentro do try**, `.timeout` para não esperar para sempre, `Future.wait` para buscas independentes, Streams com `async*`/`await for`, um estado de `Carga` para cada situação, e **só a resposta mais recente** muda a tela.",
     "Async in Dart: **await inside the try**, `.timeout` so you never wait for ever, `Future.wait` for independent fetches, Streams with `async*`/`await for`, a `Carga` state for each situation, and **only the latest response** changes the screen."),
   [escolha(L("Ao abrir, a tela do posto faz `final perfil = await buscarPerfil(); final consultas = await buscarConsultas();`. Uma busca não depende da outra, e a tela demora a soma das duas. O que fazer?", "On opening, the health centre screen does `final perfil = await buscarPerfil(); final consultas = await buscarConsultas();`. Neither fetch depends on the other, and the screen takes the sum of both. What should be done?"),
-     [(L("Encadear com then, que dispara as duas buscas juntas sem precisar de mais nada", "Chain them with then, which fires both fetches together with nothing else needed"), False, L("then encadeado continua esperando a primeira para começar a segunda.", "Chained then still waits for the first before starting the second.")),
+     [(L("Encadear com then, que dispara as duas buscas juntas numa linha só, sem Future.wait", "Chain them with then, which fires both fetches together in one line, no Future.wait"), False, L("then encadeado continua esperando a primeira para começar a segunda.", "Chained then still waits for the first before starting the second.")),
       (L("Pôr as duas num async*, que no Dart roda cada yield numa thread separada", "Put both in an async*, which in Dart runs each yield on a separate thread"), False, L("async* produz uma Stream na mesma thread; não paraleliza nada.", "async* produces a Stream on the same thread; it parallelises nothing.")),
       (L("Iniciar as duas e esperar com Future.wait: o tempo total vira o da mais lenta", "Start both and wait with Future.wait: the time becomes that of the slower one"), True, L("Isso: as duas correm juntas.", "Yes: both run together."))],
      L("Buscas independentes: `Future.wait`. Dependentes: await em sequência.", "Independent fetches: `Future.wait`. Dependent ones: await in sequence."),
@@ -1195,6 +1161,26 @@ Future<Carga<List<Horario>>> carregar(ApiKora api, String linha,
       (L("Os dois rodam juntos, cada um num isolate, e a ordem muda a cada execução", "Both run together, each in an isolate, and the order changes on every run"), False, L("Nenhum dos dois cria isolate; a ordem é determinística.", "Neither creates an isolate; the order is deterministic."))],
      L("Microtarefas primeiro, depois um evento por vez.", "Microtasks first, then one event at a time."),
      [L("Lembre do log A, E, C, D, B.", "Remember the log A, E, C, D, B."), L("Microtarefa antes de evento.", "Microtask before event.")]),
+   linha(L("No aparelho, a importação da tabela quebra com **Illegal argument in isolate message: object is unsendable**. Qual linha manda para o isolate algo que não pode ir?", "On the device, importing the table crashes with **Illegal argument in isolate message: object is unsendable**. Which line sends the isolate something that can't go?"),
+     """class TelaHorarios {
+  final avisos = StreamController<String>();
+  String csv = '';
+
+  Future<List<Horario>> importar() async {
+    final texto = csv;
+    final manha = await Isolate.run(() => lerHorarios(texto, ate: 12));
+    final tarde = await Isolate.run(() => lerHorarios(csv, desde: 12));
+    avisos.add('${manha.length + tarde.length} saídas');
+    return [...manha, ...tarde];
+  }
+}""", 8,
+     L("Na linha 8, `csv` é `this.csv`: o fecho captura **o objeto inteiro** (`this`), e com ele o `StreamController`, que não pode ser copiado para outro isolate. A linha 7 faz do jeito certo: copia o texto para uma variável local antes, e o fecho leva só a String. Regra prática: o que entra no `Isolate.run` são dados simples (texto, números, listas e mapas deles), nunca a tela ou o State.",
+       "On line 8, `csv` is `this.csv`: the closure captures **the whole object** (`this`), and with it the `StreamController`, which can't be copied to another isolate. Line 7 does it right: it copies the text into a local variable first, and the closure carries only the String. Rule of thumb: what goes into `Isolate.run` is plain data (strings, numbers, lists and maps of them), never the screen or the State."),
+     [L("As linhas 7 e 8 fazem quase o mesmo. O que cada fecho leva junto?", "Lines 7 and 8 do almost the same thing. What does each closure carry along?"),
+      L("Usar um campo dentro de um fecho é usar `this`.", "Using a field inside a closure means using `this`.")],
+     porques={7: L("Aqui o fecho captura só `texto`, uma String local: isso pode ir para o isolate.", "Here the closure captures only `texto`, a local String: that can go to the isolate."),
+              2: L("Ter um StreamController no objeto não é problema enquanto ele fica na thread principal.", "Having a StreamController in the object is fine as long as it stays on the main thread."),
+              9: L("O `add` roda na thread principal, depois de os dois isolates terminarem.", "The `add` runs on the main thread, after both isolates have finished.")}),
    dart(L("A tela de avisos deve mostrar `'Sem avisos agora'` quando a API falha, mas o Pipo vê exceção não tratada no ponto do 110. Corrija `avisoDoDia` sem tirar o `try`.",
           "The notices screen should show `'Sem avisos agora'` when the API fails, but Pipo sees an unhandled exception at the 110's stop. Fix `avisoDoDia` without removing the `try`."),
      """Future<String> avisoDoDia(Future<String> Function() buscar) async {

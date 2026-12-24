@@ -408,8 +408,7 @@ Future<Object?> _koalaTelaComToques(Widget raiz, List<String> toques) async {
       for (final x in _alvos) { if (x.tipo == 'toque' && (x.mapa['tooltip'] == r || _rotuloDe(x.mapa) == r)) { a = x; break; } }
       if (a == null) throw TestFailure('Não achei nada tocável com o rótulo "$r"');
       final acao = a.acao;
-      if (acao == null) throw TestFailure('"$r" está desativado');
-      acao();
+      if (acao != null) acao(); // botão desativado: o toque não faz nada, como no Flutter
     }
     await t.pump();
   }

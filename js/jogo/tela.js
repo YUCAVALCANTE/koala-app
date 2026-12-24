@@ -140,7 +140,7 @@ export function medir(tela) {
 }
 
 // ---------- conferências da tela ----------
-function* nos(n) { if (!n || typeof n !== 'object') return; if (n.w) yield n; for (const v of Object.values(n)) { if (Array.isArray(v)) for (const x of v) yield* nos(x); else if (v && typeof v === 'object') yield* nos(v); } }
+function* nos(n) { if (!n || typeof n !== 'object') return; if (n.w === 'Aba' && n.visivel === false) return; if (n.w) yield n; for (const v of Object.values(n)) { if (Array.isArray(v)) for (const x of v) yield* nos(x); else if (v && typeof v === 'object') yield* nos(v); } }
 const casa = (n, f) => Object.entries(f).every(([k, v]) => n[k] === v);
 function textos(arv) { return [...nos(arv)].filter(n => n.w === 'Text').map(n => n.data); }
 function botoesSemRotulo(arv, dentroRotulo = false) {

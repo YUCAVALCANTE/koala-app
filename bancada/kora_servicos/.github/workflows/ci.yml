@@ -1,6 +1,7 @@
 # CI de exemplo para o app de Kora (copie para o .github/workflows do SEU repositório).
 # Em todo PR: formatação, análise e testes. O AAB assinado só sai quando você cria uma tag v1.2.3,
-# usando o keystore guardado nos segredos do repositório (nunca no código).
+# usando o keystore guardado nos segredos do repositório (nunca no código) e o flavor de produção.
+# Os símbolos (build/simbolos) vão junto: sem eles, o Crashlytics mostra a pilha ofuscada.
 name: CI
 
 on:
@@ -60,6 +61,7 @@ jobs:
       - name: AAB de release, ofuscado, com símbolos separados
         run: |
           flutter build appbundle --release \
+            --dart-define-from-file=config/prod.json \
             --build-number=${{ github.run_number }} \
             --obfuscate --split-debug-info=build/simbolos
       - uses: actions/upload-artifact@v4

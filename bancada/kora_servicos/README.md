@@ -20,7 +20,9 @@ flutter run              # escolhe o emulador ou o celular conectado
 
 Com o app aberto: `r` no terminal faz hot reload (mantém o estado), `R` faz hot restart (volta ao começo). Para medir desempenho, use `flutter run --profile` e abra o DevTools.
 
-O app usa a `ApiKoraDemo` (em `lib/dados/api_kora.dart`), que responde com dados da vila depois de um atraso, como uma rede lenta. Para ligar num servidor de verdade, escreva uma classe que implemente `ApiKora` com o pacote `http` e troque em `lib/main.dart`.
+Sem flavor, o app usa a `ApiKoraDemo` (em `lib/dados/api_kora.dart`), que responde com dados da vila depois de um atraso, como uma rede lenta. Com `flutter run --dart-define-from-file=config/dev.json`, ele usa a `ApiKoraHttp` (`lib/dados/api_kora_http.dart`, com o pacote `http`) no endereço do arquivo.
+
+**Trilha passo a passo:** o arquivo [`../TRILHA.md`](../TRILHA.md) leva você pelos pacotes reais (http, go_router, shared_preferences, gen-l10n), na ordem dos mundos do jogo, cada passo com o teste que prova.
 
 ## 3. Conferir antes de cada mudança
 
@@ -64,7 +66,7 @@ No jogo, o código roda num Dart reduzido dentro do navegador. Aqui é o Flutter
 3. Suba o número do build em `pubspec.yaml` (`version: 1.0.0+2`) e gere:
 
    ```bash
-   flutter build appbundle --release --obfuscate --split-debug-info=build/simbolos
+   flutter build appbundle --release --dart-define-from-file=config/prod.json --obfuscate --split-debug-info=build/simbolos
    ```
 
    O arquivo sai em `build/app/outputs/bundle/release/app-release.aab`. Guarde a pasta `build/simbolos`: sem ela os relatórios de falha ficam ilegíveis.
