@@ -18,6 +18,13 @@ const MOTIVOS = {
   rede: () => L('Não deu para emitir agora. Tente de novo em instantes.', 'Could not issue it right now. Try again in a moment.'),
 };
 
+// o certificado ainda fechado: o mesmo retalho, desbotado e alinhavado, para a pessoa ver o que vai ganhar
+const certificadoTravado = () => h('div', { class: 'cert-travado', 'aria-hidden': 'true' },
+  h('img', { src: 'img/bichos/koala.webp', alt: '', width: 160, height: 160 }),
+  h('div', {}, h('p', { class: 'cert-t-sobre' }, 'Code Fauna · Koala.app'), h('p', { class: 'cert-t-tit' }, L('Certificado de conclusão', 'Certificate of completion')),
+    h('p', { class: 'cert-t-sub' }, L('Desenvolvimento de apps com Flutter e Dart', 'App development with Flutter and Dart'))),
+  h('span', { class: 'cert-t-cadeado' }));
+
 export function telaCertificado(C, raiz) {
   const st = E.estado();
   const total = C.ordem.length;
@@ -28,17 +35,21 @@ export function telaCertificado(C, raiz) {
   const projetoFalta = C.projeto && !st.missoes[C.projeto.id]?.concluida;
   if (feitas === total && projetoFalta) {
     limpar(raiz).append(h('article', { class: 'pagina-cert envelope' }, voltar,
+      h('div', { class: 'cert-espera', 'aria-hidden': 'true' }, h('img', { src: 'img/mundos/projeto.webp', alt: '', width: 140, height: 140 }), h('img', { src: 'img/bichos/koala.webp', alt: '', width: 150, height: 150 })),
       h('p', { class: 'sobre' }, 'Koala.app'), h('h1', { tabindex: '-1' }, titulo),
-      h('p', { class: 'lead' }, L(`Você concluiu as ${total} missões. Falta o projeto final, aprovado com ${C.projeto.minimo} de 100 pontos.`, `You've completed all ${total} missions. The final project is left, passed with ${C.projeto.minimo} out of 100 points.`)),
+      h('p', { class: 'lead' }, L(`Você concluiu as ${total} missões. Falta o projeto final: para passar, faça ${C.projeto.minimo} de 100 pontos.`, `You've completed all ${total} missions. The final project is left: to pass, score ${C.projeto.minimo} out of 100 points.`)),
+      certificadoTravado(),
       h('div', { class: 'acoes esq' }, h('a', { class: 'btn ouro', href: '#/projeto' }, L('Fazer o projeto final', 'Do the final project')))));
     return;
   }
   if (feitas < total) {
     limpar(raiz).append(h('article', { class: 'pagina-cert envelope' }, voltar,
+      h('div', { class: 'cert-espera', 'aria-hidden': 'true' }, h('img', { src: 'img/mundos/projeto.webp', alt: '', width: 140, height: 140 }), h('img', { src: 'img/bichos/koala.webp', alt: '', width: 150, height: 150 })),
       h('p', { class: 'sobre' }, 'Koala.app'), h('h1', { tabindex: '-1' }, titulo),
       h('p', { class: 'lead' }, L(`Você concluiu ${feitas} de ${total} missões. O certificado sai quando as ${total} estiverem concluídas${C.projeto ? ' e o projeto final for aprovado' : ''}.`, `You have completed ${feitas} of ${total} missions. The certificate is available once all ${total} are complete${C.projeto ? ' and the final project is passed' : ''}.`)),
       h('p', { class: 'small' }, L('Com a conta Code Fauna, ele vem com um código e um QR code que qualquer pessoa pode conferir.', 'With a Code Fauna account, it comes with a code and a QR code anyone can verify.')),
-      h('div', { class: 'acoes esq' }, h('a', { class: 'btn ouro', href: '#/' }, L('Seguir a jornada', 'Continue the journey')))));
+      h('div', { class: 'acoes esq' }, h('a', { class: 'btn ouro', href: '#/' }, L('Seguir a jornada', 'Continue the journey'))),
+      certificadoTravado()));
     return;
   }
 
@@ -102,7 +113,7 @@ export function telaCertificado(C, raiz) {
 
   const conquistas = calcularConquistas(C, st).filter(c => c.ganha);
   const certificado = h('section', { class: 'certificado', 'aria-labelledby': 'cert-h' },
-    h('img', { class: 'cert-ave', src: 'img/bichos/koala.svg', alt: '', width: 140, height: 140 }),
+    h('img', { class: 'cert-ave', src: 'img/bichos/koala.webp', alt: '', width: 140, height: 140 }),
     h('p', { class: 'cert-marca' }, 'Code Fauna · Koala.app'),
     h('h2', { id: 'cert-h' }, L('Certificado de conclusão', 'Certificate of completion')),
     h('p', { class: 'cert-texto' }, L('Certificamos que', 'This certifies that'), ' ', nomeTxt, ' ',

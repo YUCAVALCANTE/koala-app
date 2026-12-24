@@ -48,12 +48,12 @@ export function rico(o, tag = 'p', attrs = {}) {
 
 const QUEM = { koala: 'quemKoala', pipo: 'quemPipo', lurdes: 'quemLurdes' };
 export const nomeQuem = q => t(QUEM[q] || 'quemKoala');
-export const retrato = (quem, classe = '') => h('img', { class: `retrato ${classe}`, src: `img/bichos/${QUEM[quem] ? quem : 'koala'}.svg`, alt: '', width: 72, height: 72 });
+export const retrato = (quem, classe = '') => h('img', { class: `retrato ${classe}`, src: `img/bichos/${QUEM[quem] ? quem : 'koala'}.webp`, alt: '', width: 72, height: 72 });
 
 // Fala de um personagem: o bicho de feltro ao lado de um balão costurado
 export function fala(quem, ...conteudo) {
   const q = QUEM[quem] ? quem : 'koala';
-  return h('div', { class: `fala fala-${q}` }, h('img', { class: 'fala-corpo', src: `img/bichos/${q}.svg`, alt: '', width: 120, height: 120 }), h('div', { class: 'fala-lamina' }, h('p', { class: 'fala-quem' }, nomeQuem(q)), ...conteudo));
+  return h('div', { class: `fala fala-${q}` }, h('img', { class: 'fala-corpo', src: `img/bichos/${q}.webp`, alt: '', width: 120, height: 120 }), h('div', { class: 'fala-lamina' }, h('p', { class: 'fala-quem' }, nomeQuem(q)), ...conteudo));
 }
 
 export const numeroBR = n => String(n).replace('.', L(',', '.'));

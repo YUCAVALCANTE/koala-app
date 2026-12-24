@@ -41,7 +41,7 @@ export async function responder(p, ex, certo = true) {
     const cfg = { ...ex.inicial, ...ex.solucao };
     for (const [i, k] of ex.controles.entries()) {
       const vals = OFICINAS[ex.oficina].controles[k];
-      await corpo.locator('.lab-campo select').nth(i).selectOption(String(vals.findIndex(v => String(v) === String(cfg[k]))));
+      await corpo.locator('.lab-campo').nth(i).locator('.gaveta-op').nth(vals.findIndex(v => String(v) === String(cfg[k]))).click();
     }
     await corpo.locator('.of-palpite input').first().check();
     await corpo.locator('.of-prever button').click();

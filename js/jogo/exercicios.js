@@ -199,17 +199,24 @@ function linhaColorida(txt) {
   const comPalavras = (t) => { let p = 0, k; PALAVRAS.lastIndex = 0; while ((k = PALAVRAS.exec(t))) { if (k.index > p) frag.append(t.slice(p, k.index)); frag.append(h('span', { class: 'cd-k' }, k[0])); p = k.index + k[0].length; } if (p < t.length) frag.append(t.slice(p)); };
   while ((m = re.exec(txt))) {
     if (m.index > pos) comPalavras(txt.slice(pos, m.index));
-    frag.append(h('span', { class: m[1] ? 'cd-c' : m[2] ? 'cd-s' : m[3] ? 'cd-a' : 'cd-n' }, m[0]));
+    frag.append(h('span', { class: m[1] ? 'cd-c' : m[2] ? 'cd-s' : m[3] ? 'cd-a' : 'cd-num' }, m[0]));
     pos = m.index + m[0].length;
   }
   if (pos < txt.length) comPalavras(txt.slice(pos));
   return frag;
 }
+// quando a linha quebra (celular), a continuação fica recuada além do nível da própria linha
+function recuo(el, linha) {
+  const n = (/^ */.exec(linha || '') || [''])[0].length;
+  el.style.setProperty('--recuo', `${n + 2}ch`);
+  return el;
+}
+
 export function blocoCodigo(texto, titulo, marcar) {
   const ls = String(texto).split('\n');
   return h('figure', { class: 'codigo' }, titulo ? h('figcaption', {}, tx(titulo)) : null,
     h('div', { class: 'cd-rolagem', tabindex: '0', role: 'region', 'aria-label': tx(titulo) || L('Código', 'Code') },
-      h('pre', {}, h('code', {}, ls.map((l, i) => { const li = h('span', { class: 'cd-l' }, h('span', { class: 'cd-n', 'aria-hidden': 'true' }, String(i + 1)), h('span', { class: 'cd-t' }, linhaColorida(l || ' '))); if (marcar) marcar(li, i); return li; })))));
+      h('pre', {}, h('code', {}, ls.map((l, i) => { const li = h('span', { class: 'cd-l' }, h('span', { class: 'cd-n', 'aria-hidden': 'true' }, String(i + 1)), recuo(h('span', { class: 'cd-t' }, linhaColorida(l || ' ')), l)); if (marcar) marcar(li, i); return li; })))));
 }
 
 // ---------- apontar a linha ----------
@@ -222,7 +229,7 @@ function lerLinha(ex) {
       const id = novoId('lin');
       const r = h('input', { type: 'radio', name: nome, id, value: String(i + 1), class: 'visualmente-oculto' });
       inputs.push(r);
-      return h('label', { class: 'cd-l cd-alvo', for: id }, r, h('span', { class: 'cd-n' }, String(i + 1)), h('span', { class: 'cd-t' }, linhaColorida(l || ' ')), h('span', { class: 'visualmente-oculto' }, L(`, linha ${i + 1}`, `, line ${i + 1}`)));
+      return h('label', { class: 'cd-l cd-alvo', for: id }, r, h('span', { class: 'cd-n' }, String(i + 1)), recuo(h('span', { class: 'cd-t' }, linhaColorida(l || ' ')), l), h('span', { class: 'visualmente-oculto' }, L(`, linha ${i + 1}`, `, line ${i + 1}`)));
     }))));
   return {
     el: h('div', {}, h('p', { class: 'instrucao' }, L('Toque na linha (ou use as setas do teclado).', 'Tap the line (or use the arrow keys).')), h('div', { class: 'codigo' }, h('div', { class: 'cd-rolagem' }, lista))),
@@ -326,7 +333,7 @@ function escreverDart(ex) {
 // código fixo do exercício (dublês, versões com defeito, apoio): a pessoa lê, mas não edita
 function fixo(ex) {
   if (!ex.preludio) return null;
-  const d = h('details', { class: 'ed-fixo' }, h('summary', {}, L('Código que já vem pronto (não muda)', 'Code that comes ready (does not change)')), blocoCodigo(ex.preludio, L('Código fixo', 'Fixed code')));
+  const d = h('details', { class: 'ed-fixo' }, h('summary', {}, L('Código que já vem pronto (não muda) · ver', 'Code that comes ready (does not change) · show')), blocoCodigo(ex.preludio, L('Código fixo', 'Fixed code')));
   return d;
 }
 
@@ -400,22 +407,26 @@ function montarTelaEx(ex) {
 }
 
 // ---------- oficina (laboratório de app simulado) ----------
-// A pessoa mexe nos ajustes e vê o código; antes de ver a prévia, marca o que acha que vai falhar (previsão).
+// A pessoa mexe nos ajustes e vê o código; antes de ver a prévia, marca o que acha que vai passar (previsão).
 function oficina(ex) {
   const def = OFICINAS[ex.oficina];
   const cfg = { ...def.padrao, ...ex.inicial };
   let resultado = null, testado = null, travado = false;
   const chave = () => JSON.stringify(cfg);
   const campos = ex.controles.map(k => {
-    const id = novoId('of');
+    // cada ajuste é um grupo de botões de feltro (rádio), não um menu do sistema
+    const nomeG = novoId('of');
+    const radios = def.controles[k].map((v, i) => h('input', { type: 'radio', class: 'visualmente-oculto', name: nomeG, value: String(i), checked: String(v) === String(cfg[k]), onchange: () => { cfg[k] = def.controles[k][i]; mudou(); } }));
     const [nome, vals] = ROTULOS[k];
-    const sel = h('select', { id, onchange: () => { const v = def.controles[k][+sel.value]; cfg[k] = v; mudou(); } },
-      def.controles[k].map((v, i) => h('option', { value: String(i), selected: String(v) === String(cfg[k]) }, tx(vals[String(v)] ?? String(v)))));
-    return { k, inp: sel, el: h('div', { class: 'lab-campo' }, h('label', { for: id }, tx(nome)), sel) };
+    const grupo = h('fieldset', { class: 'lab-campo' }, h('legend', {}, tx(nome)),
+      h('div', { class: 'gavetas-op' }, def.controles[k].map((v, i) => h('label', { class: 'gaveta-op' }, radios[i], h('span', {}, tx(vals[String(v)] ?? String(v)))))));
+    return { k, inp: { focus: () => (radios.find(r => r.checked) || radios[0]).focus(), set disabled(b) { radios.forEach(r => { r.disabled = b; }); } }, el: grupo };
   });
   const codigo = h('div', { class: 'of-codigo' });
-  const previa = h('div', { class: 'of-previa' });
-  const relatorio = h('ul', { class: 'of-relatorio', 'aria-live': 'polite' });
+  const previa = h('div', { class: 'of-previa', 'data-vazia': L('A prévia em cada largura aparece depois do teste.', 'The preview at each width appears after the test.') });
+  const relatorio = h('ul', { class: 'of-relatorio', 'aria-live': 'polite' },
+    ex.meta.map(n => h('li', { class: 'pendente' }, h('span', { class: 'ed-marca', 'aria-hidden': 'true' }, '○'),
+      h('span', { class: 'visualmente-oculto' }, L('ainda não testado: ', 'not tested yet: ')), h('span', {}, tx(CHECAGENS_ROTULO(ex.oficina, n))))));
   const placar = h('p', { class: 'of-placar', 'aria-live': 'polite' });
   const nomeP = novoId('pv');
   const palpites = ex.meta.map(n => {
@@ -438,8 +449,8 @@ function oficina(ex) {
     let acertos = 0;
     limpar(relatorio, ...ex.meta.map(n => {
       const c = resultado.checagens[n];
-      const previu = palpites.find(p => p.n === n).cx.checked; // marcado = "vai falhar"
-      const acertou = previu === !c.ok; if (acertou) acertos++;
+      const previu = palpites.find(p => p.n === n).cx.checked; // marcado = "vai passar"
+      const acertou = previu === c.ok; if (acertou) acertos++;
       return h('li', { class: c.ok ? 'passou' : 'falhou' }, h('span', { class: 'ed-marca', 'aria-hidden': 'true' }, c.ok ? '✓' : '✗'),
         h('span', { class: 'visualmente-oculto' }, c.ok ? L('ok: ', 'ok: ') : L('falta: ', 'missing: ')), h('span', {}, tx(c)),
         h('small', { class: acertou ? 'of-previu' : 'of-errou' }, acertou ? L(' · você previu certo', ' · you predicted it') : L(' · você não previu', ' · you did not predict it')));
@@ -453,7 +464,7 @@ function oficina(ex) {
     h('div', { class: 'of-grade' },
       h('div', { class: 'lab-ajustes' }, h('fieldset', {}, h('legend', {}, L('Ajustes que você pode mexer', 'Settings you can change')), campos.map(c => c.el)), codigo),
       h('div', { class: 'of-lado' },
-        h('fieldset', { class: 'of-prever' }, h('legend', {}, L('Antes de testar: marque o que você acha que vai FALHAR', 'Before testing: tick what you think will FAIL')), palpites.map(p => p.el), bTestar),
+        h('fieldset', { class: 'of-prever' }, h('legend', {}, L('Sua previsão: o que vai passar?', 'Your prediction: what will pass?')), palpites.map(p => p.el), bTestar),
         placar, previa, h('p', { class: 'nota-tit' }, L('O que precisa passar', 'What has to pass')), relatorio)));
   queueMicrotask(mudou);
   return {

@@ -83,11 +83,8 @@ function telaInicio() {
   const prox = proximaMissao(C);
   const nv = E.nivel();
   const novo = !Object.keys(st.missoes).length;
-  const vivo = koalaVivo({ classe: 'na-cena' });
-  setTimeout(() => vivo.reagir('feliz'), 900);
   const cena = h('figure', { class: 'cena' }, h('div', { class: 'cena-in' },
-    h('img', { class: 'cena-fundo', src: 'img/cena-kora.svg', width: 1440, height: 860, alt: L('A vila de Kora no alto de um eucalipto: a padaria da Dona Lurdes, a farmácia, o ponto do ônibus 110 e o posto de saúde, cada casa com a forma de um ícone de app; a Koala, uma coala cinza, observa de um galho; o Pipo, um petauro-do-açúcar, plana entre as casas.', 'The village of Kora high up in a eucalyptus tree: Dona Lurdes\'s bakery, the pharmacy, the bus 110 stop and the health post, each house shaped like an app icon; Koala, a grey koala, watches from a branch; Pipo, a sugar glider, glides between the houses.') }),
-    vivo.el));
+    h('img', { class: 'cena-fundo', src: 'img/cena-kora.webp', width: 1440, height: 900, alt: L('A vila de Kora em feltro costurado: a coala Koala num galho de eucalipto, o petauro Pipo planando até a padaria, a Dona Lurdes (uma vombate de touca e avental) sentada na frente da vitrine com um pão, a farmácia, o posto de saúde, a faixa de pedestres e o ônibus 110 na rua.', 'The village of Kora in stitched felt: Koala the koala on a eucalyptus branch, Pipo the sugar glider gliding to the bakery, Dona Lurdes (a wombat in a chef hat and apron) sitting by the shop window with a loaf, the pharmacy, the health post, the crosswalk and bus 110 on the street.') })));
   const proxDef = prox && C.missoes[prox];
   const entrada = h('section', { class: 'entrada placa-feltro', 'aria-labelledby': 'titulo' },
     h('p', { class: 'kicker' }, L('Apps com Flutter e Dart, do zero à loja', 'Apps with Flutter and Dart, from zero to the store')),
@@ -136,13 +133,13 @@ function mapaKora() {
       h('h3', { id: `ato-${ai + 1}`, class: 'placa-ato' }, h('span', {}, t('ato', { n: ai + 1 })), ' ', tx(a.nome)),
       h('ul', { class: 'casas' }, C.mundos.filter(m => m.ato === ai + 1).map(casaMundo),
         ai === C.atos.length - 1 && C.projeto ? h('li', { class: `casa-mundo mapa-projeto${tudo ? '' : ' travado'}${projetoFeito ? ' completo' : ''}` },
-          tudo ? h('a', { href: '#/projeto' }, conteudoCasa('★', L('Projeto final', 'Final project'), tx(C.projeto.titulo), 'pacote', null, null, false))
-            : h('span', { class: 'casa-in', 'aria-disabled': 'true' }, conteudoCasa('★', L('Projeto final', 'Final project'), tx(C.projeto.titulo), 'cadeado', null, L('Abre quando todas as missões estiverem concluídas', 'Opens when every mission is complete'), false))) : null)))));
+          tudo ? h('a', { href: '#/projeto' }, conteudoCasa('★', L('Projeto final', 'Final project'), tx(C.projeto.titulo), 'projeto', null, null, false))
+            : h('span', { class: 'casa-in', 'aria-disabled': 'true' }, conteudoCasa('★', L('Projeto final', 'Final project'), tx(C.projeto.titulo), 'projeto', null, L('Abre quando todas as missões estiverem concluídas', 'Opens when every mission is complete'), false))) : null)))));
 }
 
 function conteudoCasa(num, nome, tema, ic, pontos, oculto, ingles = true) {
   return [
-    h('span', { class: 'casa-tile', 'aria-hidden': 'true' }, icone(ic), h('span', { class: 'casa-num' }, typeof num === 'number' ? String(num).padStart(2, '0') : num)),
+    h('span', { class: 'casa-tile', 'aria-hidden': 'true' }, h('img', { src: `img/mundos/${ic}.webp`, alt: '', width: 72, height: 72, loading: 'lazy', decoding: 'async' }), h('span', { class: 'casa-num' }, typeof num === 'number' ? String(num).padStart(2, '0') : num)),
     h('span', { class: 'casa-tx' }, h('span', { class: 'casa-nome', lang: ingles ? 'en' : null }, nome), h('span', { class: 'casa-tema' }, tema),
       pontos ? h('span', { class: 'casa-pontos', 'aria-hidden': 'true' }, pontos) : null),
     oculto ? h('span', { class: 'visualmente-oculto' }, `. ${oculto}`) : null];
@@ -152,7 +149,7 @@ function casaMundo(m) {
   const lib = mundoLiberado(C, m);
   const f = feitasNoMundo(m), n = m.missoes.length;
   const pontos = m.missoes.map(id => h('i', { class: situacao(C, id) === 'concluida' ? 'cheia' : '' }));
-  const conteudo = conteudoCasa(m.numero, m.nome, tx(m.tema), lib ? m.icone : 'cadeado', pontos, lib ? t('missoesDe', { a: f, b: n }) : t('travado', { n: m.numero - 1 }));
+  const conteudo = conteudoCasa(m.numero, m.nome, tx(m.tema), `mundo-${String(m.numero).padStart(2, '0')}`, pontos, lib ? t('missoesDe', { a: f, b: n }) : t('travado', { n: m.numero - 1 }));
   return h('li', { class: `casa-mundo mundo-${m.numero}${lib ? '' : ' travado'}${f === n ? ' completo' : f ? ' meio' : ''}`, 'data-mundo': m.numero },
     lib ? h('a', { href: `#/mundo/${m.numero}` }, conteudo) : h('span', { class: 'casa-in', 'aria-disabled': 'true' }, conteudo));
 }
@@ -169,7 +166,7 @@ function telaMundo(n) {
     h('a', { class: 'voltar', href: '#/' }, '‹ ', t('voltarEstante')),
     h('div', { class: `mundo-aberto ato-${m.ato} mundo-${m.numero}` },
       h('section', { class: 'mundo-cab' },
-        h('span', { class: 'mundo-tile', 'aria-hidden': 'true' }, icone(m.icone)),
+        h('img', { class: 'mundo-tile', src: `img/mundos/mundo-${String(m.numero).padStart(2, '0')}.webp`, alt: '', width: 150, height: 150 }),
         h('div', { class: 'mundo-tit' },
           h('p', { class: 'kicker' }, `${t('ato', { n: m.ato })} · ${tx(ato.nome)} · ${t('mundo', { n: m.numero })}`),
           h('h1', { tabindex: '-1' }, h('span', { lang: 'en' }, m.nome), h('small', {}, tx(m.tema))),
@@ -205,7 +202,7 @@ function telaDiario() {
       feitas.length ? h('div', { class: 'placas' }, C.mundos.filter(m => m.missoes.some(id => feitas.includes(id))).map(m => h('section', { class: `placa placa-feltro ato-${m.ato}` },
         h('h2', {}, h('span', { class: 'placa-n' }, String(m.numero).padStart(2, '0')), ' ', h('span', { lang: 'en' }, m.nome), h('small', {}, tx(m.tema))),
         h('ul', {}, m.missoes.filter(id => feitas.includes(id)).map(id => h('li', {}, h('b', {}, tx(C.missoes[id].titulo)), rico(C.missoes[id].regra, 'span')))))))
-        : h('div', { class: 'vazio placa-feltro' }, h('img', { src: 'img/bichos/koala.svg', alt: '', width: 72, height: 72 }),
+        : h('div', { class: 'vazio placa-feltro' }, h('img', { src: 'img/bichos/koala.webp', alt: '', width: 72, height: 72 }),
           h('p', {}, L('O diário ainda está vazio. Cada missão concluída deixa aqui a sua regra.', 'The journal is still empty. Each mission you complete leaves its rule here.')))),
     chaoComKoala(feitas.length ? 'feliz' : 'pensa'),
     rodape()));

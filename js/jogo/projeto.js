@@ -32,7 +32,11 @@ export function telaProjeto(C, raiz) {
   function abertura() {
     F.progresso(0);
     const r = reg();
-    limpar(F.corpo).append(h('p', { class: 'kicker' }, t('projeto')), h('h1', { tabindex: '-1' }, tx(P.titulo)),
+    limpar(F.corpo).append(h('div', { class: 'pj-capa', 'aria-hidden': 'true' },
+        h('img', { class: 'pj-med', src: 'img/mundos/projeto.webp', alt: '', width: 150, height: 150 }),
+        h('img', { class: 'pj-bicho', src: 'img/bichos/lurdes.webp', alt: '', width: 130, height: 130 }),
+        h('img', { class: 'pj-bicho pj-pipo', src: 'img/bichos/pipo.webp', alt: '', width: 110, height: 110 })),
+      h('p', { class: 'kicker' }, t('projeto')), h('h1', { tabindex: '-1' }, tx(P.titulo)),
       fala('koala', rico(P.cenario)), h('section', { class: 'ideia' }, h('h2', {}, L('Como funciona', 'How it works')), rico(P.como),
         h('p', {}, L(`Para aprovar: ${P.minimo} pontos no total e pelo menos ${P.minimoCodigo} dos ${totalCod} pontos de código.`, `To pass: ${P.minimo} points in total and at least ${P.minimoCodigo} of the ${totalCod} code points.`))),
       h('ol', { class: 'pj-tarefas' }, P.tarefas.map((tf, k) => h('li', { class: r.tarefas[k] ? 'feita' : '' },

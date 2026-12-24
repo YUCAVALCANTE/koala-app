@@ -32,7 +32,7 @@ export function telaMissao(C, raiz, id) {
   // ao lado: quem apresenta o caso (Pipo ou Dona Lurdes); nas perguntas, as palavras do caso em etiquetas costuradas
   const quem = mi.quem === 'lurdes' ? 'lurdes' : 'pipo';
   const figura = h('div', { class: `figura figura-${quem}`, 'aria-hidden': 'true' },
-    h('img', { src: `img/bichos/${quem}.svg`, alt: '', width: 160, height: 160 }));
+    h('img', { src: `img/bichos/${quem}.webp`, alt: '', width: 160, height: 160 }));
   const etiquetas = h('div', { class: 'etiquetas', role: 'region', tabindex: '0', 'aria-label': L('Palavras do caso', 'Words in this case') });
   const notaTermos = mostrar => {
     limpar(etiquetas);
@@ -117,7 +117,7 @@ export function telaMissao(C, raiz, id) {
       ex.apoio ? rico(ex.apoio, 'p', { class: 'apoio' }) : null,
       (ex.contexto || []).map(contexto),
       x.el, certezaEl, retorno);
-    dizer(ex.fala || (transf ? L('Caso novo. Mesma ideia, outro lugar.', 'New case. Same idea, different place.') : ex.tipo === 'lab' ? L('Mexa nos ajustes, preveja o que vai falhar e teste. Dá para testar quantas vezes quiser.', 'Change the settings, predict what will fail and test. You can test as many times as you like.') : L('Escolha com calma; dá para tentar de novo.', 'Take your time; you can try again.')));
+    dizer(ex.fala || (transf ? L('Caso novo. Mesma ideia, outro lugar.', 'New case. Same idea, different place.') : ex.tipo === 'lab' ? L('Mexa nos ajustes, preveja o que vai passar e teste. Dá para testar quantas vezes quiser.', 'Change the settings, predict what will pass and test. You can test as many times as you like.') : L('Escolha com calma; dá para tentar de novo.', 'Take your time; you can try again.')));
 
     const bDica = botao(t('pedirDica'), 'couro', () => {
       if (pista < npistas) {

@@ -125,7 +125,7 @@ main:focus { outline: none; }
 .atalho { display: flex; align-items: center; gap: 12px; height: 100%; min-height: 64px; padding: 12px 14px; border-radius: 16px; text-decoration: none; color: var(--texto);
   background: var(--koala-papel); border: 1.5px solid var(--koala-borda); box-shadow: 0 2px 0 var(--koala-borda); }
 .atalho:hover { border-color: var(--primaria); color: var(--texto); }
-.atalho-ic { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; border: 1.5px dashed rgba(255, 255, 255, .75); color: var(--primaria); }
+.atalho-ic { flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; border: 1.6px dashed rgba(34, 53, 94, .45); box-shadow: 1px 2px 0 rgba(42, 36, 32, .18); color: var(--primaria); }
 .atalho-ic .ico { width: 24px; height: 24px; }
 .cor-salvia .atalho-ic { background: #cfdfcb; } .cor-creme .atalho-ic { background: var(--koala-feltro); } .cor-coral .atalho-ic { background: #f6cbbf; } .cor-azul .atalho-ic { background: #d3dcef; }
 .atalho-tx { min-width: 0; }
@@ -357,6 +357,7 @@ body.em-foco .topo { display: none; }
 .codigo pre { margin: 0; padding: 10px 0; }
 .codigo code, .cd-escolha { display: block; font: 400 .9rem/1.6 var(--mono); color: #f3ede1; background: none; padding: 0; }
 .cd-l { display: flex; min-width: max-content; padding-right: 16px; }
+.cd-num { color: #f6c27a; }
 .cd-n { flex: none; width: 3.2em; padding-right: 12px; text-align: right; color: #a9b3cc; user-select: none; }
 .cd-t { white-space: pre; }
 .cd-k { color: #ffb59f; font-weight: 600; }
@@ -562,6 +563,190 @@ dialog hr { border: 0; height: 12px; }
 
 .pagina { padding: 28px 32px; }
 
+/* ---------- arte de feltro (a mesma técnica da cena e dos bichos) ----------
+   Fundo: feltro creme; painéis: feltro claro com pesponto; topo: feltro azul-marinho com costura creme.
+   As texturas são ladrilhos de 256 px em WebP sem perdas (ferramentas/arte/texturas.py). */
+body, html { background: #f3ebdc url(../img/feltro-creme.webp) repeat; background-size: 256px; }
+.placa-feltro, .foco-corpo, .pagina, .cartao, .placa, .mundo-sabe, .cap, .vazio, .atalho, .casa-mundo a, .casa-in, .ficha, .item-cl, .ord-item, .etiqueta, .termo, .balao, .fala-lamina, .piso-dentro, .tab-rolagem, .ficha-cat, .recibo {
+  background-color: #fcf7ee; background-image: url(../img/feltro-papel.webp); background-size: 256px; }
+.placa-feltro, .foco-corpo, .pagina, .cartao, .placa, .mundo-sabe, .cap { border-color: #d3c3a6; box-shadow: 1px 3px 0 #cdbc9d, 3px 8px 14px rgba(42, 36, 32, .12); }
+.placa-feltro::after, .foco-corpo::after, .pagina::after, .cartao::after, .placa::after, .mundo-sabe::after { inset: 8px; border: 2px dashed rgba(42, 36, 32, .38); }
+.cap::after, .atalho::after, .casa-mundo a::after, .ficha::after, .ord-item::after, .fala-lamina::after {
+  content: ""; position: absolute; inset: 5px; border: 1.6px dashed rgba(42, 36, 32, .3); border-radius: 12px; pointer-events: none; }
+.cap, .atalho, .casa-mundo a, .ficha, .ord-item, .fala-lamina { position: relative; }
+.casa-mundo.travado .casa-in { background: rgba(252, 247, 238, .5); background-image: none; }
+
+/* topo de feltro azul-marinho */
+.topo, .foco-topo { background: #22355e url(../img/feltro-marinho.webp) repeat; background-size: 256px; border-bottom: 0; position: relative; box-shadow: 0 3px 0 #15223f, 0 6px 12px rgba(21, 34, 63, .2); }
+.topo::after, .foco-topo::after { content: ""; position: absolute; left: 0; right: 0; bottom: 6px; border-bottom: 2px dashed rgba(246, 239, 226, .55); pointer-events: none; }
+.topo .marca, .foco-topo .marca, .voltar-cf, .voltar-cf:hover { color: #f6efe2; }
+.topo .marca b, .foco-topo .marca b { color: #f2a28f; }
+.topo .botao-icone, .foco-fechar { background: #3a5288; color: #f6efe2; border: 1.5px dashed rgba(246, 239, 226, .6); }
+.topo .botao-icone:hover, .foco-fechar:hover { border-style: solid; border-color: #f6efe2; }
+.topo :focus-visible, .foco-topo :focus-visible { outline-color: #f6efe2; box-shadow: 0 0 0 6px #22355e; }
+.foco-barra { background: #3a5288; border: 1.5px dashed rgba(246, 239, 226, .55); height: 16px; }
+.foco-barra i { background: #e0674e; border-right: 2px dashed #f6efe2; }
+
+/* botões: feltro com pesponto por dentro */
+.btn { position: relative; box-shadow: 1px 3px 0 #15223f, 2px 6px 10px rgba(21, 34, 63, .18); background-image: url(../img/feltro-marinho.webp); background-size: 256px; }
+.btn::after { content: ""; position: absolute; inset: 4px; border: 1.6px dashed rgba(246, 239, 226, .6); border-radius: 999px; pointer-events: none; }
+.btn.ouro { background: #a8391f; box-shadow: 1px 3px 0 #6f2412, 2px 6px 10px rgba(111, 36, 18, .2); }
+.btn.ouro::after { border-color: rgba(246, 239, 226, .65); }
+.btn.couro { background: #fcf7ee url(../img/feltro-papel.webp); background-size: 256px; box-shadow: 1px 3px 0 #cdbc9d; }
+.btn.couro::after { border-color: rgba(34, 53, 94, .45); }
+
+/* opções e marcadores */
+.ficha .l, .cap-botao { background: #fcf7ee; border: 1.6px dashed rgba(34, 53, 94, .55); box-shadow: inset 0 0 0 3px #fcf7ee, inset 0 0 0 5px rgba(34, 53, 94, .12); }
+.ficha:has(input:checked) { background-color: #d3e2f0; background-blend-mode: multiply; border: 2px solid var(--primaria); }
+.ficha:has(input:checked)::after { border-color: rgba(34, 53, 94, .6); }
+.ficha:has(input:checked) .l { background: var(--primaria); color: #f6efe2; border: 1.6px dashed rgba(246, 239, 226, .7); box-shadow: none; }
+.cap.concluida .cap-botao { background: #cfdfcb; border: 1.6px dashed var(--koala-salvia-tx); }
+:not(pre) > code { background: #d3e2f0; border: 1px solid #b9cbe0; }
+
+/* a cena da vila */
+.cena-in { aspect-ratio: 1440 / 900; border: 0; border-radius: 26px; box-shadow: 0 0 0 8px #22355e, 0 0 0 10px #15223f, 4px 14px 24px rgba(21, 34, 63, .22); background: #9cc0d6; }
+.cena-in::after { content: ""; position: absolute; inset: 10px; border: 2.4px dashed rgba(246, 239, 226, .75); border-radius: 18px; pointer-events: none; }
+.cena-fundo { object-position: 50% 50%; }
+.casa-faixa { margin: 30px 0 0; }
+
+/* o mapa: cada mundo é um medalhão costurado */
+.mapa-ato { background: #efe4d0 url(../img/feltro-papel.webp); background-size: 256px; border: 0; box-shadow: 1px 3px 0 #cdbc9d, 3px 8px 14px rgba(42, 36, 32, .1); position: relative; }
+.mapa-ato::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 64px; border-radius: 24px 24px 0 0; background: var(--ato); }
+.mapa-ato::after { content: ""; position: absolute; inset: 7px; border: 2px dashed rgba(42, 36, 32, .3); border-radius: 18px; pointer-events: none; }
+.mapa-ato > * { position: relative; }
+.ato-1 { --ato: #b9cde3; } .ato-2 { --ato: #c3d8c2; } .ato-3 { --ato: #f2d3a5; } .ato-4 { --ato: #f3b8a8; }
+.casa-tile { width: 72px; height: 72px; border: 0; background: none; border-radius: 50%; }
+.casa-tile img { width: 72px; height: 72px; display: block; filter: drop-shadow(1px 2px 1px rgba(21, 34, 63, .25)); }
+.casa-num { right: -4px; top: -4px; border: 1.5px dashed rgba(246, 239, 226, .7); }
+.casa-mundo.travado .casa-tile img { filter: grayscale(.9) opacity(.55); }
+.casa-mundo.travado .casa-tile::before { content: ""; position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; z-index: 1;
+  background: #22355e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f6efe2' stroke-width='2.4' stroke-linecap='round'%3E%3Crect x='6' y='11' width='12' height='9' rx='2'/%3E%3Cpath d='M9 11V8a3 3 0 0 1 6 0v3'/%3E%3C/svg%3E") center / 16px no-repeat; }
+.casa-mundo.completo .casa-tile::after { left: -4px; bottom: -4px; border: 1.5px dashed rgba(255, 255, 255, .7); }
+.mapa-projeto a, .mapa-projeto .casa-in { border: 2px dashed #a8391f; }
+
+/* um mundo aberto: o medalhão grande, as missões e os bichos */
+.mundo-tile { width: 150px; height: 150px; border: 0; border-radius: 50%; background: none; filter: drop-shadow(2px 4px 3px rgba(21, 34, 63, .22)); }
+.mundo-chao { grid-template-columns: minmax(0, 1fr) 260px; }
+.bicho-vivo.no-mundo { max-width: 260px; }
+.bicho-img { filter: drop-shadow(2px 5px 4px rgba(21, 34, 63, .18)); }
+
+/* falas: o bicho num botão de feltro */
+.fala-corpo { background: #b9cde3; border: 2px dashed rgba(34, 53, 94, .4); object-fit: cover; }
+.fala-lamina { background-color: #efe4d0; }
+.fala-lurdes .fala-corpo { background: #f2d3a5; }
+.fala-pipo .fala-corpo { background: #c3d8c2; }
+.retrato { background: #b9cde3; border: 2px dashed rgba(34, 53, 94, .4); }
+.balao { border: 2px solid var(--primaria); box-shadow: 2px 4px 0 rgba(34, 53, 94, .15); }
+.balao::before { content: ""; position: absolute; inset: 5px; border: 1.6px dashed rgba(34, 53, 94, .35); border-radius: 15px; pointer-events: none; }
+.piso-dentro { border-top: 0; box-shadow: 0 -3px 0 #cdbc9d, 0 -8px 18px rgba(42, 36, 32, .12); position: relative; }
+.piso-dentro::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; border-top: 2px dashed rgba(42, 36, 32, .3); pointer-events: none; }
+
+/* cabeçalho do mundo: retalho da cor do ato, costurado, com o medalhão */
+.mundo-cab { padding: 22px 28px; border-radius: 26px; background-color: var(--ato, #b9cde3); background-image: url(../img/feltro-papel.webp); background-blend-mode: multiply; background-size: 256px; position: relative; box-shadow: 1px 3px 0 rgba(42, 36, 32, .2), 3px 8px 14px rgba(42, 36, 32, .1); }
+.mundo-cab::after { content: ""; position: absolute; inset: 8px; border: 2px dashed rgba(34, 53, 94, .35); border-radius: 19px; pointer-events: none; }
+.mundo-cab > * { position: relative; z-index: 1; }
+.mundo-chao { align-items: center; }
+@media (max-width: 440px) { .cap-tx { flex-basis: calc(100% - 62px); } .mundo-cab { padding: 18px 18px; } }
+
+/* projeto final: capa própria; certificado em espera com o app e a Koala */
+.pj-capa { position: relative; display: flex; align-items: flex-end; gap: 18px; margin: 0 0 18px; padding: 16px 22px 10px; border-radius: 20px; background: #f2d3a5 url(../img/feltro-papel.webp); background-blend-mode: multiply; background-size: 256px; }
+.pj-capa::after { content: ""; position: absolute; inset: 7px; border: 2px dashed rgba(168, 57, 31, .4); border-radius: 14px; pointer-events: none; }
+.pj-med { width: 130px; height: 130px; filter: drop-shadow(2px 4px 3px rgba(21, 34, 63, .22)); }
+.pj-capa { justify-content: space-around; }
+.pj-bicho { width: 120px; height: 120px; filter: drop-shadow(2px 4px 3px rgba(21, 34, 63, .18)); }
+.pj-pipo { width: 96px; height: 96px; margin: 0 0 30px; align-self: flex-start; }
+.cert-espera { float: right; display: flex; align-items: flex-end; gap: 6px; margin: 10px 0 10px 20px; }
+.cert-espera img { filter: drop-shadow(2px 4px 3px rgba(21, 34, 63, .2)); }
+@media (max-width: 760px) { .cert-espera { float: none; margin: 8px 0; } .pj-med { width: 96px; height: 96px; } .pj-bicho { width: 92px; height: 92px; } .pj-pipo { width: 72px; height: 72px; } }
+@media (max-width: 440px) { .pj-capa { gap: 6px; padding: 12px 10px 8px; } .pj-capa > img { flex: 0 1 auto; min-width: 0; } .pj-med { width: 80px; height: 80px; } .pj-bicho { width: 76px; height: 76px; } .pj-pipo { width: 56px; height: 56px; } }
+
+/* o lado da missão termina acima do piso de botões, para a Koala não ficar atrás dele */
+.foco-lado { max-height: calc(100dvh - 200px); }
+.lado-base { flex: none; }
+.lado-base .bicho-vivo.no-palco { max-width: 180px; align-self: center; }
+
+/* coluna da missão cresce com o conteúdo: nada do glossário fica cortado */
+.foco-lado { position: static; max-height: none; }
+.foco-lado > .figura { order: 0; } .foco-lado > .lado-base { order: 1; margin-top: 0; } .foco-lado > .etiquetas { order: 2; }
+.lado-base .bicho-vivo.no-palco { max-width: 150px; }
+.etiquetas { overflow: visible; }
+
+/* oficina e tela: uma coluna, o código na largura toda */
+.of-grade, .tl-grade { grid-template-columns: minmax(0, 1fr); }
+.lab-ajustes { grid-template-columns: minmax(0, 1fr); }
+.lab-ajustes > fieldset { flex-direction: column; flex-wrap: nowrap; }
+.lab-ajustes fieldset.lab-campo { border: 0; margin: 0; padding: 0; background: none; box-shadow: none; display: block; }
+.lab-ajustes .lab-campo legend { padding: 0; margin-bottom: 8px; font: 700 .98rem var(--sans); text-transform: none; color: var(--primaria); }
+.gaveta-op, .cz { position: relative; background-color: #fcf7ee; background-image: url(../img/feltro-papel.webp); background-size: 256px; box-shadow: 1px 2px 0 #cdbc9d; }
+.gaveta-op::after, .cz::after { content: ""; position: absolute; inset: 4px; border: 1.4px dashed rgba(34, 53, 94, .35); border-radius: 999px; pointer-events: none; }
+.gaveta-op input, .cz input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.gaveta-op:has(input:checked), .cz:has(input:checked) { background: var(--primaria) url(../img/feltro-marinho.webp); background-size: 256px; color: #f6efe2; }
+.gaveta-op:has(input:checked)::after, .cz:has(input:checked)::after { border-color: rgba(246, 239, 226, .6); }
+.gaveta-op:has(input:disabled) { cursor: default; opacity: .8; }
+.lab-ajustes fieldset, .of-prever { background-color: #fcf7ee; background-image: url(../img/feltro-papel.webp); background-size: 256px; position: relative; }
+.of-palpite input { appearance: none; -webkit-appearance: none; flex: none; width: 28px; height: 28px; margin: 0; border-radius: 8px; background: #fcf7ee; border: 2px dashed rgba(34, 53, 94, .55); display: grid; place-items: center; cursor: pointer; }
+.of-palpite input:checked { background: #a8391f; border: 2px dashed rgba(246, 239, 226, .8); }
+.of-palpite input:checked::after { content: "✗"; color: #f6efe2; font: 800 16px/1 var(--sans); }
+.of-palpite input:focus-visible { outline: 3px solid var(--primaria); outline-offset: 2px; }
+.of-relatorio { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.of-relatorio li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; padding: 8px 12px; border-radius: 12px; border: 1.5px solid #d3c3a6; background: #fcf7ee; }
+.of-relatorio li.pendente { border-style: dashed; color: var(--texto-s); background: #efe4d0; }
+.of-relatorio li.passou { border-color: #9cc19a; } .of-relatorio li.falhou { border-color: var(--koala-erro); background: #fdf1ec; }
+.of-previa:empty { opacity: 1; filter: none; display: flex; align-items: center; justify-content: flex-start; min-height: 150px; border-radius: 16px; border: 2px dashed rgba(34, 53, 94, .3); padding: 16px 16px 16px 120px; text-align: left;
+  background: #d3e2f0 url(../img/bichos/pipo.webp) 14px 50% / 96px no-repeat; }
+.of-previa:empty::before { content: attr(data-vazia); font-weight: 700; color: var(--primaria); max-width: 60ch; }
+.ed-fixo summary { gap: 10px; list-style: none; }
+.ed-fixo summary::-webkit-details-marker { display: none; }
+.ed-fixo summary::before { content: "▸"; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #f6efe2; background: var(--primaria); font-size: .8rem; transition: transform .2s; }
+.ed-fixo[open] summary::before { transform: rotate(90deg); }
+
+/* certificado em espera: o retalho desbotado e alinhavado, com cadeado */
+.cert-travado { position: relative; display: flex; gap: 26px; align-items: center; margin: 28px 0 22px; max-width: 760px; min-height: 230px; padding: 34px 40px; border-radius: 22px; background: #fcf7ee url(../img/feltro-papel.webp); background-size: 256px; border: 2px dashed rgba(34, 53, 94, .35); box-shadow: 1px 3px 0 #cdbc9d; }
+.cert-travado > img, .cert-travado > div { opacity: .55; filter: grayscale(.4); }
+.cert-travado::after { content: ""; position: absolute; inset: 9px; border: 2px dashed rgba(168, 57, 31, .3); border-radius: 15px; pointer-events: none; }
+.cert-t-sobre { margin: 0; font: 600 .78rem var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--koala-coral-tx); }
+.cert-t-tit { margin: 2px 0; font: 800 1.6rem/1.2 var(--titulo); color: var(--primaria); }
+.cert-t-sub { margin: 0; color: var(--texto-s); }
+.cert-t-cadeado { position: absolute; right: 18px; top: 18px; width: 44px; height: 44px; border-radius: 50%; border: 2px dashed rgba(246, 239, 226, .7);
+  background: #22355e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f6efe2' stroke-width='2.2' stroke-linecap='round'%3E%3Crect x='6' y='11' width='12' height='9' rx='2'/%3E%3Cpath d='M9 11V8a3 3 0 0 1 6 0v3'/%3E%3C/svg%3E") center / 24px no-repeat; }
+.cert-espera { display: none; }
+
+@media (max-width: 760px) {
+  /* no celular, a Koala e a fala dela ficam no topo do exercício; o glossário vai para o fim */
+  .palco { display: flex; flex-direction: column; }
+  .foco-lado { display: contents; }
+  .palco .foco-lado > .lado-base { order: -1; flex-direction: row; align-items: center; gap: 10px; margin: 0 0 4px; }
+  .palco .lado-base .bicho-vivo.no-palco { display: block; order: -1; flex: none; width: 76px; max-width: 76px; }
+  .lado-base .balao { flex: 1; margin: 0; padding: 10px 14px; font-size: .95rem; }
+  .etiquetas { order: 2; }
+  .foco-topo .voltar-cf { display: none; }
+  .topo .voltar-cf { width: 44px; height: 44px; justify-content: center; border-radius: 50%; background: #3a5288; border: 1.5px dashed rgba(246, 239, 226, .6); }
+  .of-previa:empty { padding-left: 96px; background-size: 72px; }
+  .cert-travado { flex-direction: column; align-items: flex-start; padding: 22px 20px; }
+  .cert-t-tit { font-size: 1.3rem; }
+}
+
+/* código que passa da largura rola de lado, com a barra de rolagem à vista */
+.cd-rolagem, .ed-texto { scrollbar-width: thin; scrollbar-color: #e0674e #18233d; }
+.cd-rolagem::-webkit-scrollbar, .ed-texto::-webkit-scrollbar { height: 8px; width: 8px; }
+.cd-rolagem::-webkit-scrollbar-thumb, .ed-texto::-webkit-scrollbar-thumb { background: #e0674e; border-radius: 8px; }
+.cd-rolagem::-webkit-scrollbar-track, .ed-texto::-webkit-scrollbar-track { background: #18233d; }
+
+/* previsões da oficina: cada uma num retalho; marcado = "vai passar" (✓) */
+.of-palpite { position: relative; padding: 8px 12px; border-radius: 12px; border: 1.5px solid #d3c3a6; background: #fcf7ee url(../img/feltro-papel.webp); background-size: 256px; box-shadow: 1px 2px 0 #cdbc9d; }
+.of-palpite::after { content: ""; position: absolute; inset: 4px; border: 1.4px dashed rgba(34, 53, 94, .3); border-radius: 9px; pointer-events: none; }
+.of-palpite:has(input:checked) { border-color: var(--koala-salvia-tx); background-color: #dfeadb; background-blend-mode: multiply; }
+.of-palpite input:checked { background: var(--koala-salvia-tx); }
+.of-palpite input:checked::after { content: "✓"; }
+.lab-ajustes > fieldset > legend, .of-prever > legend { float: left; width: 100%; padding: 0; margin: 0 0 8px; }
+.of-prever { gap: 10px; }
+
+@media (max-width: 760px) {
+  /* no celular o código quebra a linha (com recuo), em vez de sumir pela direita */
+  .codigo .cd-l { min-width: 0; }
+  .codigo .cd-t { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; padding-left: var(--recuo, 2ch); text-indent: calc(-1 * var(--recuo, 2ch)); }
+}
+
 /* ---------- contraste alto ---------- */
 .contraste { --texto-s: #2a3145; --koala-borda: #7d7360; --koala-costura: rgba(34, 53, 94, .7); }
 .contraste .ficha, .contraste .item-cl, .contraste .ord-item, .contraste .casa-mundo a { border-color: var(--primaria); }
@@ -580,6 +765,7 @@ dialog hr { border: 0; height: 12px; }
   .voltar-cf .vt { display: none; }
   .casa { padding: 14px 14px 0; }
   .cena-in { border-radius: 20px; aspect-ratio: 4 / 3; }
+  .cena-fundo { object-position: 30% 50%; }
   .bicho-vivo.na-cena { width: 34%; right: 4%; }
   .casa-faixa { grid-template-columns: minmax(0, 1fr); margin: 14px 0 0; }
   .entrada { padding: 24px 20px 20px; }
