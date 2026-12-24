@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://*.goatcounter.com; font-src 'self'; connect-src 'self' https://*.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>Persistência local: aula grátis de Flutter e Dart · Koala.app</title>
+<meta name="description" content="Mundo 8 do Koala.app: Guardar dados no aparelho e escolher a forma certa para cada caso. 2 casos da vila de Kora, com a ideia, as palavras novas e a regra de cada um.">
+<link rel="canonical" href="https://yucavalcante.com/koala-app/aulas/08/">
+<meta name="theme-color" content="#f6efe2">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="../../img/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Persistência local: aula grátis de Flutter e Dart · Koala.app">
+<meta property="og:description" content="Mundo 8 do Koala.app: Guardar dados no aparelho e escolher a forma certa para cada caso. 2 casos da vila de Kora, com a ideia, as palavras novas e a regra de cada um.">
+<meta property="og:url" content="https://yucavalcante.com/koala-app/aulas/08/">
+<meta property="og:image" content="https://yucavalcante.com/koala-app/img/capa.png">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../css/jogo.css?v=1">
+<link rel="stylesheet" href="../../css/aula.css?v=1">
+<script type="application/ld+json">
+[
+ {
+  "@context": "https://schema.org",
+  "@type": "LearningResource",
+  "name": "Persistência local",
+  "description": "Mundo 8 do Koala.app: Guardar dados no aparelho e escolher a forma certa para cada caso. 2 casos da vila de Kora, com a ideia, as palavras novas e a regra de cada um.",
+  "url": "https://yucavalcante.com/koala-app/aulas/08/",
+  "inLanguage": "pt-BR",
+  "isAccessibleForFree": true,
+  "learningResourceType": [
+   "Lesson",
+   "Game"
+  ],
+  "educationalLevel": "Iniciante",
+  "teaches": [
+   "Keystore / Keychain",
+   "Dado pessoal sensível",
+   "Migração",
+   "Fila de sincronização",
+   "Lápide",
+   "Cadeia de migração"
+  ],
+  "image": "https://yucavalcante.com/koala-app/img/capa.png",
+  "isPartOf": {
+   "@type": "Course",
+   "name": "Koala.app · Curso de Flutter e Dart grátis",
+   "url": "https://yucavalcante.com/koala-app/",
+   "provider": {
+    "@type": "Organization",
+    "name": "Code Fauna",
+    "url": "https://yucavalcante.com/code-fauna/"
+   }
+  },
+  "license": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+ },
+ {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+   {
+    "@type": "ListItem",
+    "position": 1,
+    "name": "Code Fauna",
+    "item": "https://yucavalcante.com/code-fauna/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 2,
+    "name": "Koala.app",
+    "item": "https://yucavalcante.com/koala-app/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 3,
+    "name": "Aulas",
+    "item": "https://yucavalcante.com/koala-app/aulas/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 4,
+    "name": "Persistência local",
+    "item": "https://yucavalcante.com/koala-app/aulas/08/"
+   }
+  ]
+ }
+]
+</script>
+<script src="/code-fauna/js/medicao.js" defer></script>
+</head>
+<body class="aula">
+<a class="pular" href="#aula">Pular para o conteúdo</a>
+<header class="topo">
+  <div class="topo-in">
+    <a class="voltar-cf" href="/code-fauna/" aria-label="Voltar para a Code Fauna"><span aria-hidden="true">‹</span><span class="vt" aria-hidden="true">Code Fauna</span></a>
+    <a class="marca" href="../../">Koala<b>.app</b></a>
+    <nav class="topo-acoes" aria-label="Atalhos"><a class="btn mini" href="../../">Jogar</a></nav>
+  </div>
+</header>
+<main id="aula" class="aula-in">
+  <nav class="trilha" aria-label="Você está em"><a href="../../">Koala.app</a> › <a href="../">Aulas</a> › Mundo 8</nav>
+  <header class="aula-topo">
+    <p class="kicker-claro">Aula grátis · Mundo 8 · <span lang="en">Storage</span></p>
+    <h1>Persistência local</h1>
+    <p class="sub">Guardar a lista de compras para quando o app abrir de novo. Ao final, você vai saber: guardar dados no aparelho e escolher a forma certa para cada caso.</p>
+    <p><a class="btn" href="../../#/mundo/8">Praticar este mundo jogando</a></p>
+  </header>
+    <section class="pagina capitulo" aria-labelledby="c0">
+      <p class="kicker">Missão 8.1</p>
+      <h2 id="c0">Cada dado na sua gaveta</h2>
+      <p class="caso">O app da padaria precisa lembrar coisas entre uma abertura e outra: o tema escuro que a Dona Lurdes escolheu, o token de login dela, a lista de compras do mês (800 itens, com busca) e as fotos dos bolos de encomenda. O Pipo guardou tudo no shared_preferences, &quot;porque é o mais fácil&quot;. Depois vieram dois mistérios: no iPhone do neto, que desinstalou e instalou o app de novo, ele abriu já logado na conta de outra pessoa da família; e no celular novo da Dona Lurdes, restaurado do backup, o app quebra ao abrir. A Koala pegou o caderno.</p>
+      <h3>A ideia</h3>
+      <p>Cada tipo de dado tem sua gaveta. <strong>shared_preferences</strong> guarda <strong>poucos valores pequenos</strong> num arquivo simples, sem cifrar; a API nova tem <strong>SharedPreferencesAsync</strong> (cada leitura vai à plataforma, sempre fresca) e <strong>SharedPreferencesWithCache</strong> (lê do cache na hora, com uma lista de chaves permitidas); no Android as duas usam outro armazenamento, e quem vem do `getInstance()` antigo precisa <strong>migrar</strong> antes. <strong>flutter_secure_storage</strong> usa o <strong>Keychain</strong> (iOS) e o <strong>Keystore</strong> (Android) para <strong>segredos</strong> como tokens, com dois cuidados: no iOS o Keychain <strong>sobrevive à desinstalação</strong>, e no Android o <strong>backup automático</strong> pode restaurar dados cifrados num aparelho que não tem a chave. <strong>SQLite</strong> (com <strong>drift</strong> ou <strong>sqflite</strong>) guarda <strong>dados estruturados</strong> com consultas, índices e transações; se forem dados de saúde, que a <strong>LGPD (art. 5º, II, e art. 11)</strong> trata como <strong>sensíveis</strong>, o banco vai <strong>cifrado</strong> (por exemplo SQLCipher), com a chave no cofre. Arquivos grandes vão para o disco (pasta do <strong>path_provider</strong>) e no banco fica o caminho. E todo formato que muda precisa de <strong>versão e migração</strong>.</p>
+      <h3>Palavras novas</h3>
+        <dl class="termos">
+          <div><dt>Keystore / Keychain</dt><dd>Cofres do Android e do iOS para chaves e segredos, protegidos pelo sistema.</dd></div>
+          <div><dt>Dado pessoal sensível</dt><dd>Na LGPD, entre outros, dado de saúde: pede base legal específica e proteção reforçada.</dd></div>
+          <div><dt>Migração</dt><dd>Código que converte os dados do formato antigo para o novo quando o app atualiza.</dd></div>
+        </dl>
+      <p class="regra-aula"><span>Para o diário:</span> <strong>Preferência</strong> pequena (com cache ou sempre fresca), <strong>segredo</strong> no cofre (que sobrevive à desinstalação no iOS e não viaja no backup), <strong>estrutura</strong> no banco (cifrado se for dado sensível), <strong>binário</strong> em arquivo, e todo formato com <strong>versão, migração e teste</strong>.</p>
+      <p lang="en" class="em-ingles"><span>In English:</span> Every piece of data in its drawer. Small <strong>preference</strong> (cached or always fresh), <strong>secret</strong> in the vault (which survives uninstalling on iOS and doesn&#x27;t travel in backups), <strong>structure</strong> in the database (encrypted if the data is sensitive), <strong>binary</strong> in a file, and every format with a <strong>version, migration and test</strong>.</p>
+    </section>
+    <section class="pagina capitulo" aria-labelledby="c1">
+      <p class="kicker">Missão 8.2</p>
+      <h2 id="c1">A lista que funciona sem internet</h2>
+      <p class="caso">No mercado da vila não pega sinal. A Dona Lurdes abre a lista de compras lá dentro e o app mostra &quot;Sem conexão&quot; no lugar da lista. Ela marca os itens no papel. Pior: o filho dela, de casa, tinha acrescentado &quot;fermento&quot; pelo celular dele, e quando ela voltou a ter sinal a lista dela sobrescreveu a do filho. O fermento sumiu. E na atualização da semana passada, quem tinha a versão de um ano atrás perdeu as quantidades. &quot;Esse app esquece mais que eu&quot;, diz ela.</p>
+      <h3>A ideia</h3>
+      <p><strong>Offline primeiro</strong> inverte a ordem: o app <strong>lê e grava no banco local</strong> sempre, e a tela <strong>observa o banco</strong> (um Stream, como o `watch()` do drift, criado <strong>uma vez</strong> no State). A rede só <strong>sincroniza</strong> em segundo plano. Cada alteração vira um registro numa <strong>fila de sincronização</strong> (com id único), apagado só quando o servidor confirma. Quando dois aparelhos mudam a lista, há <strong>conflito</strong>: substituir a lista inteira é &quot;<strong>última escrita vence</strong>&quot; e perde dados; <strong>mesclar por item</strong> (id próprio, hora da alteração, remoções como <strong>lápides</strong>) preserva o trabalho dos dois. Recurso único (vaga, estoque) precisa do <strong>servidor como juiz</strong>. E o formato muda com o tempo: a migração é uma <strong>cadeia de passos</strong> (1→2→3), testada a partir de cada versão antiga. Por fim: o que está no aparelho pode ser alterado por quem o tem, então <strong>regra de confiança mora no servidor</strong>.</p>
+      <h3>Palavras novas</h3>
+        <dl class="termos">
+          <div><dt>Fila de sincronização</dt><dd>Lista local de alterações ainda não confirmadas pelo servidor.</dd></div>
+          <div><dt>Lápide</dt><dd>Marca de &quot;apagado&quot; que fica no registro para a remoção chegar aos outros aparelhos.</dd></div>
+          <div><dt>Cadeia de migração</dt><dd>Passos pequenos de uma versão para a seguinte, aplicados em sequência a partir da versão salva.</dd></div>
+        </dl>
+      <p class="regra-aula"><span>Para o diário:</span> <strong>Offline primeiro</strong>: a tela observa o banco (Stream criado uma vez), alterações vão para uma <strong>fila</strong> confirmada pelo servidor, conflito se resolve <strong>por item com lápides</strong> (ou pelo servidor, se o recurso é único), migração é uma <strong>escada testada</strong> e <strong>regra de confiança mora no servidor</strong>.</p>
+      <p lang="en" class="em-ingles"><span>In English:</span> The list that works offline. <strong>Offline first</strong>: the screen watches the database (a Stream created once), changes go to a <strong>queue</strong> confirmed by the server, conflicts are resolved <strong>per item with tombstones</strong> (or by the server, if the resource is unique), a migration is a <strong>tested staircase</strong> and <strong>trust rules live on the server</strong>.</p>
+    </section>
+  <nav class="vizinhos" aria-label="Outros mundos"><a href="../07/">‹ Mundo 7</a> <a href="../09/">Mundo 9 ›</a></nav>
+</main>
+<footer class="rodape">
+  <p>Koala.app faz parte da <a href="/code-fauna/">Code Fauna</a>: jogos educacionais gratuitos e open source. Conteúdo sob CC BY-NC-SA 4.0. A vila de Kora e seus moradores são fictícios, feitos para ensinar.</p>
+  <p class="links"><a href="/code-fauna/privacidade/">Privacidade</a> <a href="/code-fauna/termos/">Termos de uso</a></p>
+</footer>
+</body>
+</html>

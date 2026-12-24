@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://*.goatcounter.com; font-src 'self'; connect-src 'self' https://*.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>Ecossistemas mobile e requisitos: aula grátis de Flutter e Dart · Koala.app</title>
+<meta name="description" content="Mundo 1 do Koala.app: Comparar Android, iOS e multiplataforma e transformar um pedido em requisitos. 3 casos da vila de Kora, com a ideia, as palavras novas e a regra de cada um.">
+<link rel="canonical" href="https://yucavalcante.com/koala-app/aulas/01/">
+<meta name="theme-color" content="#f6efe2">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="../../img/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Ecossistemas mobile e requisitos: aula grátis de Flutter e Dart · Koala.app">
+<meta property="og:description" content="Mundo 1 do Koala.app: Comparar Android, iOS e multiplataforma e transformar um pedido em requisitos. 3 casos da vila de Kora, com a ideia, as palavras novas e a regra de cada um.">
+<meta property="og:url" content="https://yucavalcante.com/koala-app/aulas/01/">
+<meta property="og:image" content="https://yucavalcante.com/koala-app/img/capa.png">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../css/jogo.css?v=1">
+<link rel="stylesheet" href="../../css/aula.css?v=1">
+<script type="application/ld+json">
+[
+ {
+  "@context": "https://schema.org",
+  "@type": "LearningResource",
+  "name": "Ecossistemas mobile e requisitos",
+  "description": "Mundo 1 do Koala.app: Comparar Android, iOS e multiplataforma e transformar um pedido em requisitos. 3 casos da vila de Kora, com a ideia, as palavras novas e a regra de cada um.",
+  "url": "https://yucavalcante.com/koala-app/aulas/01/",
+  "inLanguage": "pt-BR",
+  "isAccessibleForFree": true,
+  "learningResourceType": [
+   "Lesson",
+   "Game"
+  ],
+  "educationalLevel": "Iniciante",
+  "teaches": [
+   "Requisito funcional",
+   "Requisito não funcional",
+   "Critério de aceite",
+   "AOT e JIT",
+   "Hot reload",
+   "Semver",
+   "applicationId e bundle id",
+   "Flavor",
+   "Lint"
+  ],
+  "image": "https://yucavalcante.com/koala-app/img/capa.png",
+  "isPartOf": {
+   "@type": "Course",
+   "name": "Koala.app · Curso de Flutter e Dart grátis",
+   "url": "https://yucavalcante.com/koala-app/",
+   "provider": {
+    "@type": "Organization",
+    "name": "Code Fauna",
+    "url": "https://yucavalcante.com/code-fauna/"
+   }
+  },
+  "license": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+ },
+ {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+   {
+    "@type": "ListItem",
+    "position": 1,
+    "name": "Code Fauna",
+    "item": "https://yucavalcante.com/code-fauna/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 2,
+    "name": "Koala.app",
+    "item": "https://yucavalcante.com/koala-app/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 3,
+    "name": "Aulas",
+    "item": "https://yucavalcante.com/koala-app/aulas/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 4,
+    "name": "Ecossistemas mobile e requisitos",
+    "item": "https://yucavalcante.com/koala-app/aulas/01/"
+   }
+  ]
+ }
+]
+</script>
+<script src="/code-fauna/js/medicao.js" defer></script>
+</head>
+<body class="aula">
+<a class="pular" href="#aula">Pular para o conteúdo</a>
+<header class="topo">
+  <div class="topo-in">
+    <a class="voltar-cf" href="/code-fauna/" aria-label="Voltar para a Code Fauna"><span aria-hidden="true">‹</span><span class="vt" aria-hidden="true">Code Fauna</span></a>
+    <a class="marca" href="../../">Koala<b>.app</b></a>
+    <nav class="topo-acoes" aria-label="Atalhos"><a class="btn mini" href="../../">Jogar</a></nav>
+  </div>
+</header>
+<main id="aula" class="aula-in">
+  <nav class="trilha" aria-label="Você está em"><a href="../../">Koala.app</a> › <a href="../">Aulas</a> › Mundo 1</nav>
+  <header class="aula-topo">
+    <p class="kicker-claro">Aula grátis · Mundo 1 · <span lang="en">Pocket</span></p>
+    <h1>Ecossistemas mobile e requisitos</h1>
+    <p class="sub">Listar o que o app de consultas da vila precisa fazer e onde vai rodar. Ao final, você vai saber: comparar Android, iOS e multiplataforma e transformar um pedido em requisitos.</p>
+    <p><a class="btn" href="../../#/mundo/1">Praticar este mundo jogando</a></p>
+  </header>
+    <section class="pagina capitulo" aria-labelledby="c0">
+      <p class="kicker">Missão 1.1</p>
+      <h2 id="c0">O pedido do posto de saúde</h2>
+      <p class="caso">A enfermeira do posto de saúde de Kora mandou um bilhete: “Queremos um app para marcar consulta. Tem que ser <strong>rápido</strong> e <strong>fácil</strong>.” O Pipo já abriu o editor para desenhar telas. Antes, a Koala pede uma coisa: transformar o bilhete em <strong>requisitos</strong> que dê para conferir, e depois conferir de verdade, com código.</p>
+      <h3>A ideia</h3>
+      <p>Um <strong>requisito funcional</strong> diz o que o app faz (marcar, cancelar, lembrar a consulta). Um <strong>requisito não funcional</strong> diz como ele precisa se comportar (abrir em até 3 s num aparelho de entrada, funcionar com letra a 200%, aguentar a rede cair). “Rápido” e “fácil” só viram requisito quando ganham <strong>condição, limite e frequência</strong>: em que aparelho e rede, quantos segundos, em quantas tentativas. Aí o critério de aceite vira um teste automático que diz sim ou não.</p>
+      <h3>Palavras novas</h3>
+        <dl class="termos">
+          <div><dt>Requisito funcional</dt><dd>Uma coisa que o app faz para a pessoa.</dd></div>
+          <div><dt>Requisito não funcional</dt><dd>Uma qualidade medível: desempenho, acessibilidade, segurança, uso offline.</dd></div>
+          <div><dt>Critério de aceite</dt><dd>O teste que diz se o requisito foi cumprido: dado, quando, então, com número.</dd></div>
+        </dl>
+      <p class="regra-aula"><span>Para o diário:</span> Requisito bom tem <strong>condição, limite e frequência</strong>; “rápido” e “fácil” só valem quando viram número, e o critério vira um teste que diz sim ou não.</p>
+      <p lang="en" class="em-ingles"><span>In English:</span> The health centre&#x27;s request. A good requirement has <strong>a condition, a limit and a frequency</strong>; “fast” and “easy” only count once they become numbers, and the criterion becomes a test that says yes or no.</p>
+    </section>
+    <section class="pagina capitulo" aria-labelledby="c1">
+      <p class="kicker">Missão 1.2</p>
+      <h2 id="c1">Onde o app vai rodar, e como ele é montado</h2>
+      <p class="caso">O Pipo tem um iPhone e fez um protótipo em SwiftUI. Lindo. Só que 80% dos pacientes do posto usam Android, e a equipe da vila tem uma pessoa só para programar. A Koala abre a planilha: <strong>nativo, multiplataforma ou web?</strong> E, decidido isso, vem o resto: instalar o Flutter, entender os modos de execução e manter as dependências sem quebrar o app.</p>
+      <h3>A ideia</h3>
+      <p><strong>Nativo</strong> (Kotlin com Jetpack Compose, Swift com SwiftUI) acessa tudo, mas são dois apps. O <strong>Flutter</strong> desenha os próprios pixels com o motor <strong>Impeller</strong> e, em <strong>release</strong>, compila Dart <strong>AOT</strong> para código de máquina; em <strong>debug</strong>, roda Dart com <strong>JIT</strong>, o que permite o <strong>hot reload</strong> (troca o código e mantém o estado) e o <strong>hot restart</strong> (recomeça o app e zera o estado). Desempenho se mede em <strong>profile</strong>, no aparelho real. As dependências ficam no <strong>pubspec.yaml</strong> com versões <strong>semver</strong>: `^1.4.2` aceita até antes da 2.0.0.</p>
+      <h3>Palavras novas</h3>
+        <dl class="termos">
+          <div><dt>AOT e JIT</dt><dd>AOT compila antes de instalar (release, rápido); JIT compila enquanto roda (debug, permite hot reload).</dd></div>
+          <div><dt>Hot reload</dt><dd>Injeta o código novo e roda o build de novo, mantendo o estado; initState e main não rodam outra vez.</dd></div>
+          <div><dt>Semver</dt><dd>MAIOR.MENOR.CORREÇÃO: a maior muda quando a API quebra.</dd></div>
+        </dl>
+      <p class="regra-aula"><span>Para o diário:</span> Plataforma sai dos <strong>requisitos e da equipe</strong>. No dia a dia: hot reload mantém o estado, hot restart zera, mudança nativa pede novo build; desempenho se mede em <strong>profile</strong> no aparelho real; dependência sobe dentro do <strong>^</strong> e o que quebra exige decisão.</p>
+      <p lang="en" class="em-ingles"><span>In English:</span> Where the app will run, and how it&#x27;s built. Platform choice comes from <strong>requirements and the team</strong>. Day to day: hot reload keeps state, hot restart resets it, native changes need a new build; performance is measured in <strong>profile</strong> on a real device; dependencies move within the <strong>^</strong> and breaking changes need a decision.</p>
+    </section>
+    <section class="pagina capitulo" aria-labelledby="c2">
+      <p class="kicker">Missão 1.3</p>
+      <h2 id="c2">Da bancada ao aparelho</h2>
+      <p class="caso">O Pipo já sabe que o app vai ser em Flutter. Abriu o terminal, digitou `flutter create app` e o projeto nasceu como <strong>com.example.app</strong>. A Koala para tudo: esse nome vai para a loja e não muda mais. Antes da primeira tela, a bancada precisa ficar de pé: identidade do app, ícone, ambientes de teste e produção, regras de estilo e o app rodando no celular da enfermeira.</p>
+      <h3>A ideia</h3>
+      <p>`flutter create --org br.gov.kora kora_servicos` cria o projeto com a identidade certa: <strong>applicationId</strong> no Android e <strong>bundle id</strong> no iOS, que a loja usa para reconhecer o app para sempre. O código Dart mora em <strong>lib/</strong>, os testes em <strong>test/</strong>, e <strong>android/</strong> e <strong>ios/</strong> são projetos nativos de verdade (manifesto, Info.plist, assinatura). O <strong>pubspec.yaml</strong> declara dependências, <strong>assets</strong> e fontes; ícone e tela de abertura saem de pacotes como <strong>flutter_launcher_icons</strong> e <strong>flutter_native_splash</strong>. <strong>Flavors</strong> separam dev e produção, e `--dart-define-from-file=config/prod.json` passa configuração ao Dart, mas <strong>não guarda segredo</strong>: tudo que vai no app pode ser lido por quem o instala. <strong>analysis_options.yaml</strong> com <strong>flutter_lints</strong> e `dart format` acabam com briga de estilo. No celular: modo desenvolvedor, depuração USB ou Wi-Fi e `flutter devices`.</p>
+      <h3>Palavras novas</h3>
+        <dl class="termos">
+          <div><dt>applicationId e bundle id</dt><dd>O nome único do app na loja (ex.: br.gov.kora.servicos). Trocar depois de publicar é publicar outro app.</dd></div>
+          <div><dt>Flavor</dt><dd>Variante do mesmo app (dev, staging, prod) com id, nome e configuração próprios.</dd></div>
+          <div><dt>Lint</dt><dd>Regra automática que o `flutter analyze` confere no código, como “use const quando der”.</dd></div>
+        </dl>
+      <p class="regra-aula"><span>Para o diário:</span> A bancada vem antes da tela: <strong>id definitivo</strong> no create, pubspec com assets na seção certa, <strong>flavors</strong> com id próprio, configuração por `--dart-define-from-file` sem <strong>nenhum segredo</strong>, lints e formatação no CI, e o app rodando num aparelho de verdade.</p>
+      <p lang="en" class="em-ingles"><span>In English:</span> From the workbench to the phone. The workbench comes before the screen: a <strong>final id</strong> at create time, pubspec with assets in the right section, <strong>flavors</strong> with their own id, configuration through `--dart-define-from-file` with <strong>no secrets</strong>, lints and formatting in CI, and the app running on a real device.</p>
+    </section>
+  <nav class="vizinhos" aria-label="Outros mundos"><span></span> <a href="../02/">Mundo 2 ›</a></nav>
+</main>
+<footer class="rodape">
+  <p>Koala.app faz parte da <a href="/code-fauna/">Code Fauna</a>: jogos educacionais gratuitos e open source. Conteúdo sob CC BY-NC-SA 4.0. A vila de Kora e seus moradores são fictícios, feitos para ensinar.</p>
+  <p class="links"><a href="/code-fauna/privacidade/">Privacidade</a> <a href="/code-fauna/termos/">Termos de uso</a></p>
+</footer>
+</body>
+</html>

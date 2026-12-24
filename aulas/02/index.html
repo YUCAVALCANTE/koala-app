@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://*.goatcounter.com; font-src 'self'; connect-src 'self' https://*.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>Componentes e layout: aula grátis de Flutter e Dart · Koala.app</title>
+<meta name="description" content="Mundo 2 do Koala.app: Montar telas com componentes que se adaptam ao tamanho do aparelho. 3 casos da vila de Kora, com a ideia, as palavras novas e a regra de cada um.">
+<link rel="canonical" href="https://yucavalcante.com/koala-app/aulas/02/">
+<meta name="theme-color" content="#f6efe2">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="../../img/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Componentes e layout: aula grátis de Flutter e Dart · Koala.app">
+<meta property="og:description" content="Mundo 2 do Koala.app: Montar telas com componentes que se adaptam ao tamanho do aparelho. 3 casos da vila de Kora, com a ideia, as palavras novas e a regra de cada um.">
+<meta property="og:url" content="https://yucavalcante.com/koala-app/aulas/02/">
+<meta property="og:image" content="https://yucavalcante.com/koala-app/img/capa.png">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../css/jogo.css?v=1">
+<link rel="stylesheet" href="../../css/aula.css?v=1">
+<script type="application/ld+json">
+[
+ {
+  "@context": "https://schema.org",
+  "@type": "LearningResource",
+  "name": "Componentes e layout",
+  "description": "Mundo 2 do Koala.app: Montar telas com componentes que se adaptam ao tamanho do aparelho. 3 casos da vila de Kora, com a ideia, as palavras novas e a regra de cada um.",
+  "url": "https://yucavalcante.com/koala-app/aulas/02/",
+  "inLanguage": "pt-BR",
+  "isAccessibleForFree": true,
+  "learningResourceType": [
+   "Lesson",
+   "Game"
+  ],
+  "educationalLevel": "Iniciante",
+  "teaches": [
+   "Restrições",
+   "Expanded",
+   "ListView.builder",
+   "Classe de janela",
+   "LayoutBuilder",
+   "Lista e detalhe",
+   "Sliver",
+   "ColorScheme.fromSeed",
+   "Animação implícita"
+  ],
+  "image": "https://yucavalcante.com/koala-app/img/capa.png",
+  "isPartOf": {
+   "@type": "Course",
+   "name": "Koala.app · Curso de Flutter e Dart grátis",
+   "url": "https://yucavalcante.com/koala-app/",
+   "provider": {
+    "@type": "Organization",
+    "name": "Code Fauna",
+    "url": "https://yucavalcante.com/code-fauna/"
+   }
+  },
+  "license": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+ },
+ {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+   {
+    "@type": "ListItem",
+    "position": 1,
+    "name": "Code Fauna",
+    "item": "https://yucavalcante.com/code-fauna/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 2,
+    "name": "Koala.app",
+    "item": "https://yucavalcante.com/koala-app/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 3,
+    "name": "Aulas",
+    "item": "https://yucavalcante.com/koala-app/aulas/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 4,
+    "name": "Componentes e layout",
+    "item": "https://yucavalcante.com/koala-app/aulas/02/"
+   }
+  ]
+ }
+]
+</script>
+<script src="/code-fauna/js/medicao.js" defer></script>
+</head>
+<body class="aula">
+<a class="pular" href="#aula">Pular para o conteúdo</a>
+<header class="topo">
+  <div class="topo-in">
+    <a class="voltar-cf" href="/code-fauna/" aria-label="Voltar para a Code Fauna"><span aria-hidden="true">‹</span><span class="vt" aria-hidden="true">Code Fauna</span></a>
+    <a class="marca" href="../../">Koala<b>.app</b></a>
+    <nav class="topo-acoes" aria-label="Atalhos"><a class="btn mini" href="../../">Jogar</a></nav>
+  </div>
+</header>
+<main id="aula" class="aula-in">
+  <nav class="trilha" aria-label="Você está em"><a href="../../">Koala.app</a> › <a href="../">Aulas</a> › Mundo 2</nav>
+  <header class="aula-topo">
+    <p class="kicker-claro">Aula grátis · Mundo 2 · <span lang="en">Screens</span></p>
+    <h1>Componentes e layout</h1>
+    <p class="sub">Montar a tela inicial da padaria em duas larguras. Ao final, você vai saber: montar telas com componentes que se adaptam ao tamanho do aparelho.</p>
+    <p><a class="btn" href="../../#/mundo/2">Praticar este mundo jogando</a></p>
+  </header>
+    <section class="pagina capitulo" aria-labelledby="c0">
+      <p class="kicker">Missão 2.1</p>
+      <h2 id="c0">A linha que estoura</h2>
+      <p class="caso">A Dona Lurdes abriu o protótipo da padaria no celular dela e chamou a Koala: “Tem uma faixa amarela e preta do lado do pão. E o botão de mais sumiu.” Depois abriu a lista de encomendas e a tela ficou branca. Dois dos erros mais famosos do Flutter numa manhã só: <strong>RenderFlex overflowed</strong> e <strong>unbounded height</strong>.</p>
+      <h3>A ideia</h3>
+      <p>O layout do Flutter segue uma regra: <strong>as restrições descem, os tamanhos sobem, e o pai decide a posição</strong>. Cada widget recebe do pai um mínimo e um máximo de largura e altura, escolhe o próprio tamanho dentro disso e avisa o pai. A <strong>Row</strong> dá aos filhos largura <strong>sem limite</strong> no eixo dela, e a <strong>Column</strong> dá altura sem limite. Se a soma passar da tela, estoura; se um filho quer “ocupar tudo” (como um ListView) e tudo é infinito, dá erro. <strong>Expanded</strong> e <strong>Flexible</strong> entregam ao filho só o espaço que sobrou.</p>
+      <h3>Palavras novas</h3>
+        <dl class="termos">
+          <div><dt>Restrições</dt><dd>Mínimo e máximo de largura e altura que o pai passa ao filho.</dd></div>
+          <div><dt>Expanded</dt><dd>Faz o filho de uma Row ou Column ocupar todo o espaço que sobra (é um Flexible com fit: FlexFit.tight).</dd></div>
+          <div><dt>ListView.builder</dt><dd>Lista preguiçosa: só constrói os itens que aparecem na tela, mais uma pequena margem.</dd></div>
+        </dl>
+      <p class="regra-aula"><span>Para o diário:</span> <strong>Restrições descem, tamanhos sobem, o pai posiciona.</strong> Row e Column não limitam o eixo principal: Expanded ou Flexible dão o limite. Lista longa é <strong>ListView.builder</strong> dentro de algo com altura.</p>
+      <p lang="en" class="em-ingles"><span>In English:</span> The row that overflows. <strong>Constraints go down, sizes go up, the parent positions.</strong> Row and Column don&#x27;t limit their main axis: Expanded or Flexible provide the limit. A long list is a <strong>ListView.builder</strong> inside something with a height.</p>
+    </section>
+    <section class="pagina capitulo" aria-labelledby="c1">
+      <p class="kicker">Missão 2.2</p>
+      <h2 id="c1">A vitrine em cinco larguras</h2>
+      <p class="caso">A padaria vai ter um tablet no balcão, além dos celulares, e o sobrinho da Dona Lurdes usa um dobrável. O Pipo fez a vitrine com <strong>quatro colunas</strong> em tudo que passa de 840 px. No celular ficou bom. No tablet com menu lateral, os cartões ficaram tão estreitos que o preço sumiu.</p>
+      <h3>A ideia</h3>
+      <p>O Material 3 divide a largura da janela em cinco <strong>classes</strong>: <strong>compacta</strong> (abaixo de 600), <strong>média</strong> (600 a 839), <strong>expandida</strong> (840 a 1199), <strong>grande</strong> (1200 a 1599) e <strong>extragrande</strong> (1600 ou mais). A classe escolhe a forma da tela: barra inferior ou menu lateral, um painel ou dois (lista e detalhe lado a lado a partir de 840). Dentro de cada painel, quem decide as colunas é o <strong>espaço do componente</strong>: <strong>MediaQuery.sizeOf(context)</strong> dá a janela; <strong>LayoutBuilder</strong> dá as restrições que aquele widget recebeu.</p>
+      <h3>Palavras novas</h3>
+        <dl class="termos">
+          <div><dt>Classe de janela</dt><dd>Faixa de largura (compacta, média, expandida, grande, extragrande) que escolhe a forma da tela.</dd></div>
+          <div><dt>LayoutBuilder</dt><dd>Widget que entrega as restrições recebidas e deixa montar o filho conforme elas.</dd></div>
+          <div><dt>Lista e detalhe</dt><dd>Layout canônico do Material 3: um painel na compacta e na média, dois lado a lado da expandida para cima.</dd></div>
+        </dl>
+      <p class="regra-aula"><span>Para o diário:</span> A <strong>classe de janela</strong> escolhe a forma da tela (um painel ou dois, barra ou menu); o <strong>espaço do componente</strong> escolhe as colunas. Decide-se por largura, nunca pelo nome do aparelho, e o estado mora fora do layout.</p>
+      <p lang="en" class="em-ingles"><span>In English:</span> The shop window at five widths. The <strong>window size class</strong> picks the screen&#x27;s shape (one pane or two, bar or rail); the <strong>component&#x27;s space</strong> picks the columns. Decide by width, never by device name, and keep state outside the layout.</p>
+    </section>
+    <section class="pagina capitulo" aria-labelledby="c2">
+      <p class="kicker">Missão 2.3</p>
+      <h2 id="c2">Camadas, tema e movimento</h2>
+      <p class="caso">O Pipo quer a padaria “com cara de app de verdade”: selo de <strong>Esgotado</strong> em cima da foto, cabeçalho que encolhe ao rolar, cores da marca no modo escuro e o número do carrinho pulando quando muda. A Koala topa, com uma condição: tudo isso rodando liso no Moto E da padaria e legível com a letra da Dona Lurdes em 200%.</p>
+      <h3>A ideia</h3>
+      <p><strong>Stack</strong> empilha filhos em camadas, e <strong>Positioned</strong> prende um filho a uma borda do Stack (só funciona como filho direto dele). <strong>CustomScrollView</strong> junta pedaços roláveis preguiçosos (<strong>slivers</strong>: SliverAppBar, SliverList, SliverGrid) numa rolagem só. O tema do Material 3 nasce de uma cor: <strong>ColorScheme.fromSeed</strong> gera os papéis (primary, surface, onSurface...) para claro e escuro; cor da marca que não cabe nesses papéis vai num <strong>ThemeExtension</strong>. <strong>Animações implícitas</strong> (AnimatedContainer, AnimatedSwitcher) animam sozinhas quando um valor muda. E desempenho se mede em quadros: 16 ms por quadro a 60 Hz.</p>
+      <h3>Palavras novas</h3>
+        <dl class="termos">
+          <div><dt>Sliver</dt><dd>Pedaço de uma área rolável que se constrói sob demanda; vários slivers formam uma rolagem só.</dd></div>
+          <div><dt>ColorScheme.fromSeed</dt><dd>Gera todos os papéis de cor do Material 3, claro ou escuro, a partir de uma cor-semente.</dd></div>
+          <div><dt>Animação implícita</dt><dd>Widget que anima sozinho entre o valor antigo e o novo, sem AnimationController.</dd></div>
+        </dl>
+      <p class="regra-aula"><span>Para o diário:</span> Camada é <strong>Stack</strong> com <strong>Positioned</strong> direto nele; rolagem mista é <strong>CustomScrollView</strong> com slivers; cor vem do <strong>ColorScheme</strong> (ou de um ThemeExtension), nunca de número solto; animação implícita precisa perceber a troca (key); nada com texto tem altura fixa; e desempenho se mede em <strong>profile</strong>.</p>
+      <p lang="en" class="em-ingles"><span>In English:</span> Layers, theme and motion. Layers are a <strong>Stack</strong> with <strong>Positioned</strong> directly inside it; mixed scrolling is a <strong>CustomScrollView</strong> with slivers; colour comes from the <strong>ColorScheme</strong> (or a ThemeExtension), never a loose number; an implicit animation must notice the change (key); nothing holding text has a fixed height; and performance is measured in <strong>profile</strong>.</p>
+    </section>
+  <nav class="vizinhos" aria-label="Outros mundos"><a href="../01/">‹ Mundo 1</a> <a href="../03/">Mundo 3 ›</a></nav>
+</main>
+<footer class="rodape">
+  <p>Koala.app faz parte da <a href="/code-fauna/">Code Fauna</a>: jogos educacionais gratuitos e open source. Conteúdo sob CC BY-NC-SA 4.0. A vila de Kora e seus moradores são fictícios, feitos para ensinar.</p>
+  <p class="links"><a href="/code-fauna/privacidade/">Privacidade</a> <a href="/code-fauna/termos/">Termos de uso</a></p>
+</footer>
+</body>
+</html>

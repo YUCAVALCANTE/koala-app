@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://*.goatcounter.com; font-src 'self'; connect-src 'self' https://*.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>Árvore de widgets: aula grátis de Flutter e Dart · Koala.app</title>
+<meta name="description" content="Mundo 4 do Koala.app: Ler e montar a árvore de widgets e saber por que uma tela é redesenhada. 3 casos da vila de Kora, com a ideia, as palavras novas e a regra de cada um.">
+<link rel="canonical" href="https://yucavalcante.com/koala-app/aulas/04/">
+<meta name="theme-color" content="#f6efe2">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="../../img/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Árvore de widgets: aula grátis de Flutter e Dart · Koala.app">
+<meta property="og:description" content="Mundo 4 do Koala.app: Ler e montar a árvore de widgets e saber por que uma tela é redesenhada. 3 casos da vila de Kora, com a ideia, as palavras novas e a regra de cada um.">
+<meta property="og:url" content="https://yucavalcante.com/koala-app/aulas/04/">
+<meta property="og:image" content="https://yucavalcante.com/koala-app/img/capa.png">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../css/jogo.css?v=1">
+<link rel="stylesheet" href="../../css/aula.css?v=1">
+<script type="application/ld+json">
+[
+ {
+  "@context": "https://schema.org",
+  "@type": "LearningResource",
+  "name": "Árvore de widgets",
+  "description": "Mundo 4 do Koala.app: Ler e montar a árvore de widgets e saber por que uma tela é redesenhada. 3 casos da vila de Kora, com a ideia, as palavras novas e a regra de cada um.",
+  "url": "https://yucavalcante.com/koala-app/aulas/04/",
+  "inLanguage": "pt-BR",
+  "isAccessibleForFree": true,
+  "learningResourceType": [
+   "Lesson",
+   "Game"
+  ],
+  "educationalLevel": "Iniciante",
+  "teaches": [
+   "Element",
+   "RenderObject",
+   "const",
+   "Build puro",
+   "Key",
+   "Construção preguiçosa",
+   "Modo profile",
+   "pump",
+   "Finder",
+   "Dublê de teste",
+   "Golden"
+  ],
+  "image": "https://yucavalcante.com/koala-app/img/capa.png",
+  "isPartOf": {
+   "@type": "Course",
+   "name": "Koala.app · Curso de Flutter e Dart grátis",
+   "url": "https://yucavalcante.com/koala-app/",
+   "provider": {
+    "@type": "Organization",
+    "name": "Code Fauna",
+    "url": "https://yucavalcante.com/code-fauna/"
+   }
+  },
+  "license": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+ },
+ {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+   {
+    "@type": "ListItem",
+    "position": 1,
+    "name": "Code Fauna",
+    "item": "https://yucavalcante.com/code-fauna/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 2,
+    "name": "Koala.app",
+    "item": "https://yucavalcante.com/koala-app/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 3,
+    "name": "Aulas",
+    "item": "https://yucavalcante.com/koala-app/aulas/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 4,
+    "name": "Árvore de widgets",
+    "item": "https://yucavalcante.com/koala-app/aulas/04/"
+   }
+  ]
+ }
+]
+</script>
+<script src="/code-fauna/js/medicao.js" defer></script>
+</head>
+<body class="aula">
+<a class="pular" href="#aula">Pular para o conteúdo</a>
+<header class="topo">
+  <div class="topo-in">
+    <a class="voltar-cf" href="/code-fauna/" aria-label="Voltar para a Code Fauna"><span aria-hidden="true">‹</span><span class="vt" aria-hidden="true">Code Fauna</span></a>
+    <a class="marca" href="../../">Koala<b>.app</b></a>
+    <nav class="topo-acoes" aria-label="Atalhos"><a class="btn mini" href="../../">Jogar</a></nav>
+  </div>
+</header>
+<main id="aula" class="aula-in">
+  <nav class="trilha" aria-label="Você está em"><a href="../../">Koala.app</a> › <a href="../">Aulas</a> › Mundo 4</nav>
+  <header class="aula-topo">
+    <p class="kicker-claro">Aula grátis · Mundo 4 · <span lang="en">Widgets</span></p>
+    <h1>Árvore de widgets</h1>
+    <p class="sub">Desenhar a árvore de widgets de um cartão de produto. Ao final, você vai saber: ler e montar a árvore de widgets e saber por que uma tela é redesenhada.</p>
+    <p><a class="btn" href="../../#/mundo/4">Praticar este mundo jogando</a></p>
+  </header>
+    <section class="pagina capitulo" aria-labelledby="c0">
+      <p class="kicker">Missão 4.1</p>
+      <h2 id="c0">O cartão de produto por dentro</h2>
+      <p class="caso">O Pipo montou o cartão do pão de queijo e jura que, quando o preço muda, o Flutter &quot;apaga o cartão e desenha tudo de novo&quot;. A Koala abre o cartão como quem abre um relógio: por fora é uma peça só, por dentro são três árvores trabalhando juntas. Entender essas árvores é o que separa quem copia código de quem sabe por que a tela se comporta como se comporta.</p>
+      <h3>A ideia</h3>
+      <p>Um <strong>widget</strong> é só uma descrição imutável: &quot;aqui vai um texto com este valor&quot;. Ele é barato, nasce e morre a cada build. Para cada widget montado na tela existe um <strong>Element</strong>, que guarda a posição na árvore, o State e a ligação com o pai, e vive enquanto o widget naquele lugar mantiver o mesmo <strong>tipo</strong> e a mesma <strong>key</strong>. Por baixo, o <strong>RenderObject</strong> mede, posiciona e pinta. Quando o preço muda, o build gera widgets novos, o Element compara com os antigos e só atualiza a propriedade que mudou no RenderObject. Um widget <strong>const</strong> é criado uma vez e reaproveitado: o Flutter vê que é o mesmo objeto e nem desce por ali. O <strong>BuildContext</strong> que o build recebe é o próprio Element, ou seja, a posição na árvore; por isso Theme.of(context) procura o tema <strong>acima</strong> daquele ponto.</p>
+      <h3>Palavras novas</h3>
+        <dl class="termos">
+          <div><dt>Element</dt><dd>O objeto que ocupa um lugar na árvore, guarda o State e decide se reaproveita ou recria o que está embaixo.</dd></div>
+          <div><dt>RenderObject</dt><dd>Quem faz layout e pintura; é caro, por isso é reaproveitado sempre que possível.</dd></div>
+          <div><dt>const</dt><dd>Objeto criado em tempo de compilação e compartilhado; um widget const nunca precisa ser reconstruído.</dd></div>
+        </dl>
+      <p class="regra-aula"><span>Para o diário:</span> Widget é <strong>receita imutável</strong>; o <strong>Element</strong> guarda o lugar e o State; o <strong>RenderObject</strong> mede e pinta. O BuildContext é a posição, e <strong>const</strong> pula o que nunca muda.</p>
+      <p lang="en" class="em-ingles"><span>In English:</span> Inside the product card. A widget is an <strong>immutable recipe</strong>; the <strong>Element</strong> keeps the place and the State; the <strong>RenderObject</strong> measures and paints. BuildContext is the position, and <strong>const</strong> skips what never changes.</p>
+    </section>
+    <section class="pagina capitulo" aria-labelledby="c1">
+      <p class="kicker">Missão 4.2</p>
+      <h2 id="c1">Por que a tela é redesenhada</h2>
+      <p class="caso">O painel da padaria do Pipo mostra um relógio no topo e os pedidos do dia embaixo. Três reclamações chegaram juntas: o celular velho da Dona Lurdes engasga a cada segundo, o contador de visitas marcou 37 visitas de uma pessoa só, e, quando um pedido é apagado, o &quot;embalado&quot; pula para o pedido de baixo. Os três defeitos têm a mesma raiz: não saber quando e quanto o Flutter reconstrói.</p>
+      <h3>A ideia</h3>
+      <p>O build pode rodar <strong>a qualquer momento</strong>: o teclado abriu, o aparelho girou, o tema mudou, um ancestral chamou setState. Por isso o build tem que ser <strong>puro e barato</strong>: só transformar dados em widgets, sem requisição, sem gravação, sem criar Future. O setState reconstrói o State inteiro que o chamou; se o relógio e a lista moram no mesmo State, a lista é refeita a cada segundo. A saída é <strong>quebrar em widgets menores</strong>, cada um com o próprio estado (um método helper não isola nada, porque roda no mesmo build). Por fim, quando itens com estado mudam de posição, o Flutter casa os Elements por tipo e ordem; uma <strong>Key</strong> estável (ValueKey(pedido.id)) faz o casamento ser pela identidade. Para medir em vez de adivinhar, rode em <strong>modo profile</strong> num celular real e fraco (o modo debug é lento de propósito) e abra o <strong>DevTools</strong>: cada quadro mostra o tempo de <strong>UI</strong> (build, layout e gravação da pintura) e o de <strong>raster</strong> (a GPU desenhando). A 60 Hz, o orçamento é 16,7 ms por quadro; a 120 Hz, só 8,3 ms. A <strong>memória</strong> também se mede (aba Memory): uma imagem ocupa largura × altura × 4 bytes depois de aberta, seja qual for o arquivo, e <strong>cacheWidth</strong> manda decodificar no tamanho exibido. E o <strong>tempo de abertura</strong> se mede com flutter run --profile --trace-startup, que grava o tempo até o primeiro quadro; o que não é preciso na primeira tela fica para depois dela. <strong>RepaintBoundary</strong> dá a um pedaço que muda muito uma camada própria, para a pintura dele não arrastar a tela inteira.</p>
+      <h3>Palavras novas</h3>
+        <dl class="termos">
+          <div><dt>Build puro</dt><dd>Um build que só lê dados e devolve widgets, sem efeito colateral.</dd></div>
+          <div><dt>Key</dt><dd>Identidade de um widget entre irmãos; decide qual Element (e State) fica com qual item.</dd></div>
+          <div><dt>Construção preguiçosa</dt><dd>Criar os itens da lista só quando eles vão aparecer na tela.</dd></div>
+          <div><dt>Modo profile</dt><dd>Compilação próxima da de produção, com as ferramentas de medida ligadas; é onde desempenho se mede.</dd></div>
+        </dl>
+      <p class="regra-aula"><span>Para o diário:</span> Build é <strong>puro e barato</strong> e pode rodar a qualquer hora. Estado que muda muito vai para um <strong>widget pequeno</strong>; itens com estado em lista mudam de lugar com <strong>ValueKey(id)</strong>; lista grande é <strong>ListView.builder</strong>.</p>
+      <p lang="en" class="em-ingles"><span>In English:</span> Why the screen gets redrawn. Build is <strong>pure and cheap</strong> and can run at any time. Fast-changing state goes into a <strong>small widget</strong>; stateful items in a list move around with <strong>ValueKey(id)</strong>; a big list is <strong>ListView.builder</strong>.</p>
+    </section>
+    <section class="pagina capitulo" aria-labelledby="c2">
+      <p class="kicker">Missão 4.3</p>
+      <h2 id="c2">O robô que toca na tela</h2>
+      <p class="caso">O Pipo consertou o contador do carrinho três vezes, e três vezes o defeito voltou depois de outra mudança. &quot;Eu testo tocando no celular&quot;, ele explica. A Koala liga o computador: &quot;Então vamos ensinar um robô a tocar por você, em cada mudança, e a reclamar quando o número sair errado&quot;. Um teste de widget monta a tela de verdade, sem celular, e confere o que aparece.</p>
+      <h3>A ideia</h3>
+      <p>Um teste de widget usa o pacote <strong>flutter_test</strong>: testWidgets recebe um <strong>WidgetTester</strong>. <strong>pumpWidget</strong> monta a tela; <strong>tap</strong> e <strong>enterText</strong> disparam os callbacks, mas a tela só muda no <strong>próximo quadro</strong>, e no teste o quadro só vem com <strong>pump</strong> (ou pumpAndSettle, que bombeia até as animações acabarem). Os <strong>finders</strong> acham widgets: find.text, find.byTooltip, find.byKey, find.byType, find.byIcon; <strong>expect</strong> confere com findsOneWidget, findsNothing, findsNWidgets(n). O tempo do teste é falso: Future.delayed só anda com pump(duração). Rede de verdade não existe: no flutter_test, todo HTTP real devolve 400 de propósito, então a tela recebe um <strong>dublê</strong> pelo construtor (um falso escrito à mão ou um mock do <strong>mocktail</strong>, com when e verify). <strong>Goldens</strong> (matchesGoldenFile) comparam a imagem da tela com uma foto aprovada; a renderização de texto muda entre sistemas, então gere e confira no mesmo sistema do CI. <strong>integration_test</strong> roda o app inteiro num aparelho ou emulador, e o <strong>Patrol</strong> consegue tocar também nos diálogos nativos (permissão, notificação). flutter test --coverage mede linhas executadas, mas o que prova que um teste presta é ele <strong>falhar na versão com defeito</strong>.</p>
+      <h3>Palavras novas</h3>
+        <dl class="termos">
+          <div><dt>pump</dt><dd>Faz o teste avançar um quadro: o que pediu setState é reconstruído.</dd></div>
+          <div><dt>Finder</dt><dd>A busca por widgets na árvore montada: por texto, tooltip, key, tipo ou ícone.</dd></div>
+          <div><dt>Dublê de teste</dt><dd>Um objeto falso no lugar da dependência real (rede, banco), para o teste ser rápido e repetível.</dd></div>
+          <div><dt>Golden</dt><dd>Teste que compara a imagem da tela com uma imagem aprovada.</dd></div>
+        </dl>
+      <p class="regra-aula"><span>Para o diário:</span> Teste de widget: <strong>pumpWidget</strong> monta, <strong>tap</strong> dispara, <strong>pump</strong> redesenha e <strong>expect</strong> confere. A rede entra como <strong>dublê</strong> pelo construtor, e um bom teste <strong>falha na versão com defeito</strong>.</p>
+      <p lang="en" class="em-ingles"><span>In English:</span> The robot that taps the screen. Widget test: <strong>pumpWidget</strong> builds, <strong>tap</strong> fires, <strong>pump</strong> redraws and <strong>expect</strong> checks. The network comes in as a <strong>double</strong> through the constructor, and a good test <strong>fails on the buggy version</strong>.</p>
+    </section>
+  <nav class="vizinhos" aria-label="Outros mundos"><a href="../03/">‹ Mundo 3</a> <a href="../05/">Mundo 5 ›</a></nav>
+</main>
+<footer class="rodape">
+  <p>Koala.app faz parte da <a href="/code-fauna/">Code Fauna</a>: jogos educacionais gratuitos e open source. Conteúdo sob CC BY-NC-SA 4.0. A vila de Kora e seus moradores são fictícios, feitos para ensinar.</p>
+  <p class="links"><a href="/code-fauna/privacidade/">Privacidade</a> <a href="/code-fauna/termos/">Termos de uso</a></p>
+</footer>
+</body>
+</html>

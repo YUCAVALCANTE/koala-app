@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://*.goatcounter.com; font-src 'self'; connect-src 'self' https://*.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>Navegação e fluxos: aula grátis de Flutter e Dart · Koala.app</title>
+<meta name="description" content="Mundo 6 do Koala.app: Desenhar fluxos de navegação e passar dados entre telas. 2 casos da vila de Kora, com a ideia, as palavras novas e a regra de cada um.">
+<link rel="canonical" href="https://yucavalcante.com/koala-app/aulas/06/">
+<meta name="theme-color" content="#f6efe2">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="../../img/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Navegação e fluxos: aula grátis de Flutter e Dart · Koala.app">
+<meta property="og:description" content="Mundo 6 do Koala.app: Desenhar fluxos de navegação e passar dados entre telas. 2 casos da vila de Kora, com a ideia, as palavras novas e a regra de cada um.">
+<meta property="og:url" content="https://yucavalcante.com/koala-app/aulas/06/">
+<meta property="og:image" content="https://yucavalcante.com/koala-app/img/capa.png">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../css/jogo.css?v=1">
+<link rel="stylesheet" href="../../css/aula.css?v=1">
+<script type="application/ld+json">
+[
+ {
+  "@context": "https://schema.org",
+  "@type": "LearningResource",
+  "name": "Navegação e fluxos",
+  "description": "Mundo 6 do Koala.app: Desenhar fluxos de navegação e passar dados entre telas. 2 casos da vila de Kora, com a ideia, as palavras novas e a regra de cada um.",
+  "url": "https://yucavalcante.com/koala-app/aulas/06/",
+  "inLanguage": "pt-BR",
+  "isAccessibleForFree": true,
+  "learningResourceType": [
+   "Lesson",
+   "Game"
+  ],
+  "educationalLevel": "Iniciante",
+  "teaches": [
+   "Pilha de rotas",
+   "Resultado da rota",
+   "Deep link",
+   "redirect",
+   "PopScope"
+  ],
+  "image": "https://yucavalcante.com/koala-app/img/capa.png",
+  "isPartOf": {
+   "@type": "Course",
+   "name": "Koala.app · Curso de Flutter e Dart grátis",
+   "url": "https://yucavalcante.com/koala-app/",
+   "provider": {
+    "@type": "Organization",
+    "name": "Code Fauna",
+    "url": "https://yucavalcante.com/code-fauna/"
+   }
+  },
+  "license": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+ },
+ {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+   {
+    "@type": "ListItem",
+    "position": 1,
+    "name": "Code Fauna",
+    "item": "https://yucavalcante.com/code-fauna/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 2,
+    "name": "Koala.app",
+    "item": "https://yucavalcante.com/koala-app/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 3,
+    "name": "Aulas",
+    "item": "https://yucavalcante.com/koala-app/aulas/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 4,
+    "name": "Navegação e fluxos",
+    "item": "https://yucavalcante.com/koala-app/aulas/06/"
+   }
+  ]
+ }
+]
+</script>
+<script src="/code-fauna/js/medicao.js" defer></script>
+</head>
+<body class="aula">
+<a class="pular" href="#aula">Pular para o conteúdo</a>
+<header class="topo">
+  <div class="topo-in">
+    <a class="voltar-cf" href="/code-fauna/" aria-label="Voltar para a Code Fauna"><span aria-hidden="true">‹</span><span class="vt" aria-hidden="true">Code Fauna</span></a>
+    <a class="marca" href="../../">Koala<b>.app</b></a>
+    <nav class="topo-acoes" aria-label="Atalhos"><a class="btn mini" href="../../">Jogar</a></nav>
+  </div>
+</header>
+<main id="aula" class="aula-in">
+  <nav class="trilha" aria-label="Você está em"><a href="../../">Koala.app</a> › <a href="../">Aulas</a> › Mundo 6</nav>
+  <header class="aula-topo">
+    <p class="kicker-claro">Aula grátis · Mundo 6 · <span lang="en">Routes</span></p>
+    <h1>Navegação e fluxos</h1>
+    <p class="sub">Levar a pessoa da lista ao detalhe e de volta sem perder o filtro. Ao final, você vai saber: desenhar fluxos de navegação e passar dados entre telas.</p>
+    <p><a class="btn" href="../../#/mundo/6">Praticar este mundo jogando</a></p>
+  </header>
+    <section class="pagina capitulo" aria-labelledby="c0">
+      <p class="kicker">Missão 6.1</p>
+      <h2 id="c0">Da lista ao detalhe e de volta</h2>
+      <p class="caso">No app do Pipo, a Dona Lurdes filtra &quot;integrais&quot;, abre o pão de centeio, toca em Adicionar e... volta para uma lista sem filtro, sem nenhum aviso. Às vezes o app até fecha. &quot;Toda vez eu filtro de novo, Pipo.&quot; A navegação está jogando fora a tela de baixo.</p>
+      <h3>A ideia</h3>
+      <p>O <strong>Navigator</strong> é uma <strong>pilha</strong> de rotas. <strong>push</strong> põe uma tela por cima e a de baixo continua viva, com o seu State (e o filtro). <strong>pop</strong> tira a de cima e pode devolver um <strong>resultado</strong>: Navigator.pop(context, pao). Quem abriu recebe esse resultado com <strong>await</strong> no push, tipado: Navigator.push&lt;Pao&gt;(...). Se a pessoa voltar pelo gesto ou pelo botão do sistema, o resultado é <strong>null</strong>. <strong>pushReplacement</strong> troca a tela de cima (a de baixo some, use depois do login) e <strong>pushAndRemoveUntil</strong> limpa a pilha até uma condição (use ao concluir um pedido). Dados entram na tela nova pelo <strong>construtor</strong>.</p>
+      <h3>Palavras novas</h3>
+        <dl class="termos">
+          <div><dt>Pilha de rotas</dt><dd>As telas abertas, uma sobre a outra; só a de cima aparece.</dd></div>
+          <div><dt>Resultado da rota</dt><dd>O valor que pop devolve para quem fez o push.</dd></div>
+        </dl>
+      <p class="regra-aula"><span>Para o diário:</span> O Navigator é uma <strong>pilha</strong>: push mantém a tela de baixo viva, pop devolve resultado, e <strong>voltar pelo sistema devolve null</strong>. Dados entram pelo construtor.</p>
+      <p lang="en" class="em-ingles"><span>In English:</span> From the list to the detail and back. The Navigator is a <strong>stack</strong>: push keeps the screen below alive, pop returns a result, and <strong>going back through the system returns null</strong>. Data comes in through the constructor.</p>
+    </section>
+    <section class="pagina capitulo" aria-labelledby="c1">
+      <p class="kicker">Missão 6.2</p>
+      <h2 id="c1">O link do WhatsApp e o pedido pela metade</h2>
+      <p class="caso">Dona Lurdes mandou no grupo da vila o link kora.app/produto/42, o bolo de fubá da semana. Quem toca no link cai na tela inicial, ou num erro, ou numa tela de login que nunca termina de carregar. E quem está montando um pedido grande perde tudo ao encostar no gesto de voltar. E a notificação &quot;seu pedido saiu&quot; às vezes abre o pedido errado. &quot;Eu divulgo e o app me sabota&quot;, ela resume. Este é o desafio do ato: estado, ciclo de vida e navegação no mesmo defeito, e você vai decidir e explicar.</p>
+      <h3>A ideia</h3>
+      <p>Com navegação <strong>declarativa</strong> (o pacote <strong>go_router</strong>, mantido pela equipe do Flutter e declarado completo em recursos: recebe correções, não grandes novidades), cada tela é um <strong>endereço</strong>: /produto/:id. Um link de fora (deep link) chega só com a URL, então a tela precisa se montar a partir do <strong>id</strong>, buscando os dados, e tratar id inexistente. O <strong>redirect</strong> decide, antes de montar a rota, se a pessoa precisa ir para outro lugar (login), e tem que devolver <strong>null</strong> quando nada precisa mudar, senão entra em laço. Para voltar ao destino depois do login, leve o endereço em /login?de=, codificado com <strong>Uri.encodeComponent</strong>, e na volta só aceite um <strong>caminho interno</strong> (começa com uma barra, não com duas); sem isso, o seu link vira um <strong>open redirect</strong>, que leva a pessoa a um site de golpe logo depois do login de verdade. Abas com barra inferior em que cada aba guarda a própria pilha são um <strong>StatefulShellRoute</strong>. Para o link abrir o app, o Android precisa de <strong>App Links</strong> (intent-filter + assetlinks.json no domínio) e o iOS de <strong>Universal Links</strong> (Associated Domains + apple-app-site-association). Para não perder o trabalho pela metade, <strong>PopScope</strong> com canPop: false bloqueia o voltar e <strong>onPopInvokedWithResult</strong> pergunta antes de sair.</p>
+      <h3>Palavras novas</h3>
+        <dl class="termos">
+          <div><dt>Deep link</dt><dd>Um link que abre uma tela específica do app, não só o início.</dd></div>
+          <div><dt>redirect</dt><dd>Função do go_router que pode trocar o destino antes de a rota ser montada.</dd></div>
+          <div><dt>PopScope</dt><dd>Widget que controla se a tela pode sair pelo voltar e avisa quando alguém tenta.</dd></div>
+        </dl>
+      <p class="regra-aula"><span>Para o diário:</span> Com rotas declarativas, <strong>cada tela é um endereço</strong> montado a partir do id; o redirect devolve <strong>null</strong> quando nada muda; e <strong>PopScope</strong> protege o trabalho pela metade.</p>
+      <p lang="en" class="em-ingles"><span>In English:</span> The WhatsApp link and the half-done order. With declarative routes, <strong>every screen is an address</strong> built from the id; redirect returns <strong>null</strong> when nothing changes; and <strong>PopScope</strong> protects half-done work.</p>
+    </section>
+  <nav class="vizinhos" aria-label="Outros mundos"><a href="../05/">‹ Mundo 5</a> <a href="../07/">Mundo 7 ›</a></nav>
+</main>
+<footer class="rodape">
+  <p>Koala.app faz parte da <a href="/code-fauna/">Code Fauna</a>: jogos educacionais gratuitos e open source. Conteúdo sob CC BY-NC-SA 4.0. A vila de Kora e seus moradores são fictícios, feitos para ensinar.</p>
+  <p class="links"><a href="/code-fauna/privacidade/">Privacidade</a> <a href="/code-fauna/termos/">Termos de uso</a></p>
+</footer>
+</body>
+</html>

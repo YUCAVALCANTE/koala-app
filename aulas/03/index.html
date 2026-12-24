@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://*.goatcounter.com; font-src 'self'; connect-src 'self' https://*.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>Tipos, funções e coleções: aula grátis de Flutter e Dart · Koala.app</title>
+<meta name="description" content="Mundo 3 do Koala.app: Escrever código Dart com tipos, funções e listas sem tropeçar em nulos. 4 casos da vila de Kora, com a ideia, as palavras novas e a regra de cada um.">
+<link rel="canonical" href="https://yucavalcante.com/koala-app/aulas/03/">
+<meta name="theme-color" content="#f6efe2">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="../../img/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Tipos, funções e coleções: aula grátis de Flutter e Dart · Koala.app">
+<meta property="og:description" content="Mundo 3 do Koala.app: Escrever código Dart com tipos, funções e listas sem tropeçar em nulos. 4 casos da vila de Kora, com a ideia, as palavras novas e a regra de cada um.">
+<meta property="og:url" content="https://yucavalcante.com/koala-app/aulas/03/">
+<meta property="og:image" content="https://yucavalcante.com/koala-app/img/capa.png">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../css/jogo.css?v=1">
+<link rel="stylesheet" href="../../css/aula.css?v=1">
+<script type="application/ld+json">
+[
+ {
+  "@context": "https://schema.org",
+  "@type": "LearningResource",
+  "name": "Tipos, funções e coleções",
+  "description": "Mundo 3 do Koala.app: Escrever código Dart com tipos, funções e listas sem tropeçar em nulos. 4 casos da vila de Kora, com a ideia, as palavras novas e a regra de cada um.",
+  "url": "https://yucavalcante.com/koala-app/aulas/03/",
+  "inLanguage": "pt-BR",
+  "isAccessibleForFree": true,
+  "learningResourceType": [
+   "Lesson",
+   "Game"
+  ],
+  "educationalLevel": "Iniciante",
+  "teaches": [
+   "Null safety",
+   "Promoção de tipo",
+   "Operador !",
+   "Parâmetro nomeado",
+   "fold",
+   "Divisão inteira ~/",
+   "Record",
+   "Centavos inteiros",
+   "Igualdade por valor",
+   "copyWith",
+   "extension",
+   "sealed class",
+   "Future",
+   "Event loop",
+   "Stream",
+   "Resposta obsoleta"
+  ],
+  "image": "https://yucavalcante.com/koala-app/img/capa.png",
+  "isPartOf": {
+   "@type": "Course",
+   "name": "Koala.app · Curso de Flutter e Dart grátis",
+   "url": "https://yucavalcante.com/koala-app/",
+   "provider": {
+    "@type": "Organization",
+    "name": "Code Fauna",
+    "url": "https://yucavalcante.com/code-fauna/"
+   }
+  },
+  "license": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+ },
+ {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+   {
+    "@type": "ListItem",
+    "position": 1,
+    "name": "Code Fauna",
+    "item": "https://yucavalcante.com/code-fauna/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 2,
+    "name": "Koala.app",
+    "item": "https://yucavalcante.com/koala-app/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 3,
+    "name": "Aulas",
+    "item": "https://yucavalcante.com/koala-app/aulas/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 4,
+    "name": "Tipos, funções e coleções",
+    "item": "https://yucavalcante.com/koala-app/aulas/03/"
+   }
+  ]
+ }
+]
+</script>
+<script src="/code-fauna/js/medicao.js" defer></script>
+</head>
+<body class="aula">
+<a class="pular" href="#aula">Pular para o conteúdo</a>
+<header class="topo">
+  <div class="topo-in">
+    <a class="voltar-cf" href="/code-fauna/" aria-label="Voltar para a Code Fauna"><span aria-hidden="true">‹</span><span class="vt" aria-hidden="true">Code Fauna</span></a>
+    <a class="marca" href="../../">Koala<b>.app</b></a>
+    <nav class="topo-acoes" aria-label="Atalhos"><a class="btn mini" href="../../">Jogar</a></nav>
+  </div>
+</header>
+<main id="aula" class="aula-in">
+  <nav class="trilha" aria-label="Você está em"><a href="../../">Koala.app</a> › <a href="../">Aulas</a> › Mundo 3</nav>
+  <header class="aula-topo">
+    <p class="kicker-claro">Aula grátis · Mundo 3 · <span lang="en">Dart</span></p>
+    <h1>Tipos, funções e coleções</h1>
+    <p class="sub">Calcular o total do pedido com uma lista de itens. Ao final, você vai saber: escrever código Dart com tipos, funções e listas sem tropeçar em nulos.</p>
+    <p><a class="btn" href="../../#/mundo/3">Praticar este mundo jogando</a></p>
+  </header>
+    <section class="pagina capitulo" aria-labelledby="c0">
+      <p class="kicker">Missão 3.1</p>
+      <h2 id="c0">O cadastro que quebra com nulo</h2>
+      <p class="caso">O Pipo fez a ficha do paciente do posto de saúde em Dart e, no primeiro teste, o app fechou: <strong>Null check operator used on a null value</strong>. O paciente não tinha telefone, e o código jurava que tinha. Logo depois, uma consulta foi marcada para o dia “14h”. A Koala abre o arquivo: hoje você vai <strong>escrever</strong> as funções da ficha do jeito que o compilador consegue proteger.</p>
+      <h3>A ideia</h3>
+      <p>No Dart, todo valor tem <strong>tipo</strong>, e por padrão <strong>nenhum tipo aceita null</strong>: `String` nunca é nulo; `String?` pode ser, e o compilador obriga a tratar antes de usar. `??` dá um valor reserva, `?.` só chama se não for nulo, e `!` diz “confie em mim”: se for nulo, o app quebra na hora. Dentro de um `if (x != null)` o compilador <strong>promove</strong> uma variável local para o tipo sem `?` (campos públicos não são promovidos: copie para uma variável local). <strong>final</strong> é atribuído uma vez; <strong>const</strong> é calculado na compilação. Parâmetros <strong>nomeados</strong> com <strong>required</strong> e tipos certos (`DateTime`, não dois textos) transformam erro de lógica em erro de compilação. Dado de fora (formulário, API) sempre chega como texto ou `dynamic`: converta com `int.tryParse` e padrões, nunca com `!` ou `as`.</p>
+      <h3>Palavras novas</h3>
+        <dl class="termos">
+          <div><dt>Null safety</dt><dd>Regra do Dart: só tipos com ? aceitam null, e o compilador cobra o tratamento.</dd></div>
+          <div><dt>Promoção de tipo</dt><dd>Depois de testar que uma variável local não é nula, o compilador passa a tratá-la como não anulável.</dd></div>
+          <div><dt>Operador !</dt><dd>Afirma que o valor não é nulo; se for, lança erro em tempo de execução.</dd></div>
+          <div><dt>Parâmetro nomeado</dt><dd>Parâmetro passado pelo nome (paciente: &#x27;Ana&#x27;); com required, não dá para esquecer.</dd></div>
+        </dl>
+      <p class="regra-aula"><span>Para o diário:</span> O tipo conta a verdade: <strong>? para o que pode faltar</strong>, `??`, `?.` e `tryParse` para tratar, parâmetros nomeados para não trocar argumentos, e `!` ou `as` só quando é impossível falhar.</p>
+      <p lang="en" class="em-ingles"><span>In English:</span> The sign-up that breaks on null. The type tells the truth: <strong>? for what can be missing</strong>, `??`, `?.` and `tryParse` to handle it, named parameters so arguments can&#x27;t be swapped, and `!` or `as` only when failure is impossible.</p>
+    </section>
+    <section class="pagina capitulo" aria-labelledby="c1">
+      <p class="kicker">Missão 3.2</p>
+      <h2 id="c1">O total do pedido</h2>
+      <p class="caso">A Dona Lurdes conferiu na calculadora e não bateu: o app da padaria cobrou <strong>R$ 0,30000000000000004</strong> por três balas de 10 centavos, e o total de ontem veio sem as quantidades. “Esse app sabe somar?” Hoje você escreve o <strong>coração do carrinho</strong>: total, desconto, agrupamento e divisão da conta, tudo em centavos inteiros. No fim, ainda escreve os testes que pegariam um desconto errado.</p>
+      <h3>A ideia</h3>
+      <p>`double` guarda números em binário, e 0,1 não tem representação exata: <strong>0.1 + 0.1 + 0.1 == 0.30000000000000004</strong>. Para dinheiro, guarde <strong>centavos em int</strong> e arredonde <strong>uma vez</strong>, com regra conhecida, só em inteiros: 10% de 1975 é `(1975 * 10 + 50) ~/ 100` = 198 (meio centavo para cima). Coleções do Dart: <strong>List</strong> (ordem, repete), <strong>Set</strong> (sem repetidos, `contains` rápido), <strong>Map</strong> (chave para valor, mantém a ordem de inserção). Para calcular, encadeie <strong>where</strong> (filtra), <strong>map</strong> (transforma) e <strong>fold</strong> (acumula). <strong>Records</strong> como `(String, int)` devolvem dois valores sem criar classe, e <strong>switch com padrões</strong> desmonta records e mapas com segurança.</p>
+      <h3>Palavras novas</h3>
+        <dl class="termos">
+          <div><dt>fold</dt><dd>Percorre a coleção acumulando um resultado a partir de um valor inicial.</dd></div>
+          <div><dt>Divisão inteira ~/</dt><dd>Divide e descarta a parte fracionária: 1975 ~/ 100 dá 19.</dd></div>
+          <div><dt>Record</dt><dd>Grupo fixo de valores com tipos, como (nome, subtotal), sem precisar de classe.</dd></div>
+          <div><dt>Centavos inteiros</dt><dd>Guardar R$ 4,50 como 450: soma exata, e a vírgula só aparece na tela.</dd></div>
+        </dl>
+      <p class="regra-aula"><span>Para o diário:</span> Dinheiro é <strong>int em centavos</strong>; arredonde <strong>uma vez</strong>, em inteiros, com regra conhecida; escolha a coleção pelo uso; e escolha casos de teste que separam a versão certa das erradas.</p>
+      <p lang="en" class="em-ingles"><span>In English:</span> The order total. Money is <strong>int in cents</strong>; round <strong>once</strong>, in integers, with a known rule; choose collections by use; and choose test cases that tell the correct version from the wrong ones.</p>
+    </section>
+    <section class="pagina capitulo" aria-labelledby="c2">
+      <p class="kicker">Missão 3.3</p>
+      <h2 id="c2">Os favoritos repetidos</h2>
+      <p class="caso">Dois bugs chegaram juntos da padaria. Na lista de favoritos (um `Set&lt;Produto&gt;`), o Sonho aparece duas, três vezes: uma a mais a cada atualização da vitrine. E o botão <strong>Desfazer</strong> do carrinho não desfaz nada. A Koala junta os dois no mesmo quadro: “Não é a tela. É como os objetos foram <strong>modelados</strong>.” Hoje você escreve as classes do app do jeito que um time profissional escreveria.</p>
+      <h3>A ideia</h3>
+      <p>Sem `==` próprio, dois objetos só são iguais se forem <strong>o mesmo objeto na memória</strong>: cada resposta da API cria objetos novos, e o Set guarda todos. Igualdade por valor pede `operator ==` <strong>e</strong> `hashCode` com os mesmos campos (quem é igual precisa ter o mesmo hash). <strong>Imutabilidade</strong>: campos `final`, listas não modificáveis e um `copyWith` que devolve um objeto novo; assim o estado antigo continua intacto, e “desfazer” é só voltar para ele. <strong>enum com campos</strong> guarda rótulo e taxa junto do valor; <strong>extension</strong> acrescenta métodos a tipos que você não escreveu (formatar `int` como reais); <strong>generics</strong> (`Carga&lt;T&gt;`, `agruparPor&lt;T&gt;`) escrevem uma vez para qualquer tipo; e <strong>sealed class</strong> com switch sem `default` faz o compilador apontar cada lugar que esqueceu um estado novo.</p>
+      <h3>Palavras novas</h3>
+        <dl class="termos">
+          <div><dt>Igualdade por valor</dt><dd>== compara os campos, não o endereço na memória; exige hashCode coerente.</dd></div>
+          <div><dt>copyWith</dt><dd>Método que devolve uma cópia com alguns campos trocados, sem alterar o original.</dd></div>
+          <div><dt>extension</dt><dd>Acrescenta métodos a um tipo existente, como int ou String.</dd></div>
+          <div><dt>sealed class</dt><dd>Classe com subtipos fechados no mesmo arquivo: o switch sabe todos e cobra cada um.</dd></div>
+        </dl>
+      <p class="regra-aula"><span>Para o diário:</span> Modele para o compilador trabalhar por você: <strong>== e hashCode juntos</strong>, objetos imutáveis com `copyWith`, enum com campos, extension para formatar, generics para escrever uma vez, e <strong>sealed</strong> para nenhum estado ser esquecido.</p>
+      <p lang="en" class="em-ingles"><span>In English:</span> The duplicated favourites. Model so the compiler works for you: <strong>== and hashCode together</strong>, immutable objects with `copyWith`, enums with fields, extensions to format, generics to write once, and <strong>sealed</strong> so no state is forgotten.</p>
+    </section>
+    <section class="pagina capitulo" aria-labelledby="c3">
+      <p class="kicker">Missão 3.4</p>
+      <h2 id="c3">O 110 que some da tela</h2>
+      <p class="caso">No ponto do ônibus 110, o app de Kora tem três defeitos que o Pipo nunca viu no Wi-Fi da oficina. Às vezes a tela fica <strong>girando para sempre</strong>. Às vezes mostra <strong>“Nenhum ônibus hoje”</strong> com o ônibus dobrando a esquina. E quem troca do 110 para o 220 rápido vê <strong>os horários da linha errada</strong>. A Koala fecha o ato com este caso: “Três sintomas, uma raiz: código assíncrono tratado como se fosse síncrono. Você vai juntar tudo do ato: modelos, `Carga` e async.”</p>
+      <h3>A ideia</h3>
+      <p>Uma função `async` devolve um <strong>Future</strong> na hora e continua depois; `await` pausa só aquela função, nunca a tela. O Dart roda numa <strong>thread só</strong> com um <strong>event loop</strong>: primeiro o código síncrono até o fim, depois <strong>todas as microtarefas</strong> (`scheduleMicrotask`, `then` de Future já completo), e só então o próximo <strong>evento</strong> (`Future(...)`, `Timer`, resposta de rede, toque). Erros de um Future só caem no `try` se você der <strong>await dentro do try</strong>. `Future.wait` espera várias buscas <strong>em paralelo</strong> (leva o tempo da mais lenta); `.timeout` transforma espera infinita em `TimeoutException`. <strong>Stream</strong> é uma sequência de valores no tempo: `async*` produz com `yield`, `await for` consome. E como respostas de rede <strong>chegam fora de ordem</strong>, quem dispara buscas seguidas precisa descartar as respostas velhas.</p>
+      <h3>Palavras novas</h3>
+        <dl class="termos">
+          <div><dt>Future</dt><dd>Um valor (ou erro) que vai chegar depois; await espera por ele sem travar a tela.</dd></div>
+          <div><dt>Event loop</dt><dd>O laço que roda o código síncrono, depois as microtarefas, depois um evento por vez.</dd></div>
+          <div><dt>Stream</dt><dd>Uma sequência de valores no tempo, como as posições do GPS do ônibus.</dd></div>
+          <div><dt>Resposta obsoleta</dt><dd>Resposta de uma busca antiga que chega depois da busca mais nova e não deve ser aplicada.</dd></div>
+        </dl>
+      <p class="regra-aula"><span>Para o diário:</span> Async no Dart: <strong>await dentro do try</strong>, `.timeout` para não esperar para sempre, `Future.wait` para buscas independentes, Streams com `async*`/`await for`, um estado de `Carga` para cada situação, e <strong>só a resposta mais recente</strong> muda a tela.</p>
+      <p lang="en" class="em-ingles"><span>In English:</span> The 110 that vanishes from the screen. Async in Dart: <strong>await inside the try</strong>, `.timeout` so you never wait for ever, `Future.wait` for independent fetches, Streams with `async*`/`await for`, a `Carga` state for each situation, and <strong>only the latest response</strong> changes the screen.</p>
+    </section>
+  <nav class="vizinhos" aria-label="Outros mundos"><a href="../02/">‹ Mundo 2</a> <a href="../04/">Mundo 4 ›</a></nav>
+</main>
+<footer class="rodape">
+  <p>Koala.app faz parte da <a href="/code-fauna/">Code Fauna</a>: jogos educacionais gratuitos e open source. Conteúdo sob CC BY-NC-SA 4.0. A vila de Kora e seus moradores são fictícios, feitos para ensinar.</p>
+  <p class="links"><a href="/code-fauna/privacidade/">Privacidade</a> <a href="/code-fauna/termos/">Termos de uso</a></p>
+</footer>
+</body>
+</html>

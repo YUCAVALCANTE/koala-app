@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://*.goatcounter.com; font-src 'self'; connect-src 'self' https://*.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>Acessibilidade e adaptação: aula grátis de Flutter e Dart · Koala.app</title>
+<meta name="description" content="Mundo 11 do Koala.app: Testar com leitor de tela, texto ampliado e contraste, e corrigir o que falha. 2 casos da vila de Kora, com a ideia, as palavras novas e a regra de cada um.">
+<link rel="canonical" href="https://yucavalcante.com/koala-app/aulas/11/">
+<meta name="theme-color" content="#f6efe2">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="../../img/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Acessibilidade e adaptação: aula grátis de Flutter e Dart · Koala.app">
+<meta property="og:description" content="Mundo 11 do Koala.app: Testar com leitor de tela, texto ampliado e contraste, e corrigir o que falha. 2 casos da vila de Kora, com a ideia, as palavras novas e a regra de cada um.">
+<meta property="og:url" content="https://yucavalcante.com/koala-app/aulas/11/">
+<meta property="og:image" content="https://yucavalcante.com/koala-app/img/capa.png">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../css/jogo.css?v=1">
+<link rel="stylesheet" href="../../css/aula.css?v=1">
+<script type="application/ld+json">
+[
+ {
+  "@context": "https://schema.org",
+  "@type": "LearningResource",
+  "name": "Acessibilidade e adaptação",
+  "description": "Mundo 11 do Koala.app: Testar com leitor de tela, texto ampliado e contraste, e corrigir o que falha. 2 casos da vila de Kora, com a ideia, as palavras novas e a regra de cada um.",
+  "url": "https://yucavalcante.com/koala-app/aulas/11/",
+  "inLanguage": "pt-BR",
+  "isAccessibleForFree": true,
+  "learningResourceType": [
+   "Lesson",
+   "Game"
+  ],
+  "educationalLevel": "Iniciante",
+  "teaches": [
+   "Árvore de semântica",
+   "Alvo de toque",
+   "Razão de contraste",
+   "Escala de texto",
+   "ARB"
+  ],
+  "image": "https://yucavalcante.com/koala-app/img/capa.png",
+  "isPartOf": {
+   "@type": "Course",
+   "name": "Koala.app · Curso de Flutter e Dart grátis",
+   "url": "https://yucavalcante.com/koala-app/",
+   "provider": {
+    "@type": "Organization",
+    "name": "Code Fauna",
+    "url": "https://yucavalcante.com/code-fauna/"
+   }
+  },
+  "license": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+ },
+ {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+   {
+    "@type": "ListItem",
+    "position": 1,
+    "name": "Code Fauna",
+    "item": "https://yucavalcante.com/code-fauna/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 2,
+    "name": "Koala.app",
+    "item": "https://yucavalcante.com/koala-app/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 3,
+    "name": "Aulas",
+    "item": "https://yucavalcante.com/koala-app/aulas/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 4,
+    "name": "Acessibilidade e adaptação",
+    "item": "https://yucavalcante.com/koala-app/aulas/11/"
+   }
+  ]
+ }
+]
+</script>
+<script src="/code-fauna/js/medicao.js" defer></script>
+</head>
+<body class="aula">
+<a class="pular" href="#aula">Pular para o conteúdo</a>
+<header class="topo">
+  <div class="topo-in">
+    <a class="voltar-cf" href="/code-fauna/" aria-label="Voltar para a Code Fauna"><span aria-hidden="true">‹</span><span class="vt" aria-hidden="true">Code Fauna</span></a>
+    <a class="marca" href="../../">Koala<b>.app</b></a>
+    <nav class="topo-acoes" aria-label="Atalhos"><a class="btn mini" href="../../">Jogar</a></nav>
+  </div>
+</header>
+<main id="aula" class="aula-in">
+  <nav class="trilha" aria-label="Você está em"><a href="../../">Koala.app</a> › <a href="../">Aulas</a> › Mundo 11</nav>
+  <header class="aula-topo">
+    <p class="kicker-claro">Aula grátis · Mundo 11 · <span lang="en">Inclusive</span></p>
+    <h1>Acessibilidade e adaptação</h1>
+    <p class="sub">Deixar o app usável com leitor de tela e letra grande. Ao final, você vai saber: testar com leitor de tela, texto ampliado e contraste, e corrigir o que falha.</p>
+    <p><a class="btn" href="../../#/mundo/11">Praticar este mundo jogando</a></p>
+  </header>
+    <section class="pagina capitulo" aria-labelledby="c0">
+      <p class="kicker">Missão 11.1</p>
+      <h2 id="c0">Um app para quem não enxerga a tela</h2>
+      <p class="caso">O Seu Anselmo, que perdeu a visão há anos, encomenda pão pelo telefone fixo. A filha instalou o app da padaria com o <strong>TalkBack</strong> ligado. Ele desliza o dedo pelo cartão do pão integral e ouve: &quot;pão integral... doze e cinquenta... botão&quot;. Botão de quê? Ele toca, nada acontece; o botão é tão pequeno que o dedo caiu do lado. O Pipo jura que o app &quot;funciona&quot;.</p>
+      <h3>A ideia</h3>
+      <p>O Flutter monta, ao lado da árvore de widgets, uma <strong>árvore de semântica</strong>: é ela que o <strong>TalkBack</strong> (Android) e o <strong>VoiceOver</strong> (iOS) leem. Widgets do Material já vêm com nome, papel (botão, campo) e estado; um <strong>ícone solto</strong> não diz nada, então precisa de <strong>tooltip</strong>, <strong>semanticLabel</strong> ou um <strong>Semantics</strong> com rótulo. <strong>MergeSemantics</strong> junta pedaços numa leitura só; <strong>ExcludeSemantics</strong> esconde o que é só decoração. Além do leitor de tela: <strong>alvo de toque</strong> de pelo menos <strong>48 × 48 dp</strong> (o Material e o Android pedem 48; a Apple, 44 pt), <strong>contraste</strong> de <strong>4,5:1</strong> para texto comum e <strong>3:1</strong> para texto grande e para ícones e bordas, e <strong>nunca depender só de cor</strong>. O leitor segue a <strong>ordem da árvore</strong>; quando o desenho engana (um botão por cima, numa Stack), `Semantics(sortKey: OrdinalSortKey(...))` acerta a ordem sem mexer no visual. E o que muda sem levar o foco (o contador do carrinho) precisa ser <strong>anunciado</strong>, com uma <strong>região viva</strong> (`Semantics(liveRegion: true)`).</p>
+      <h3>Palavras novas</h3>
+        <dl class="termos">
+          <div><dt>Árvore de semântica</dt><dd>Versão da tela que os leitores de tela leem: nome, papel, estado e ações de cada parte.</dd></div>
+          <div><dt>Alvo de toque</dt><dd>A área que responde ao dedo; pode ser maior que o ícone desenhado.</dd></div>
+          <div><dt>Razão de contraste</dt><dd>Comparação da luminância do texto com a do fundo, de 1:1 a 21:1.</dd></div>
+        </dl>
+      <p class="regra-aula"><span>Para o diário:</span> Dê <strong>nome e papel</strong> a tudo que se toca, <strong>48 × 48 dp</strong> de alvo, <strong>4,5:1</strong> para texto (3:1 para texto grande e ícones) e <strong>nunca só cor</strong>. Teste ouvindo o app com TalkBack e VoiceOver.</p>
+      <p lang="en" class="em-ingles"><span>In English:</span> An app for people who can&#x27;t see the screen. Give everything you can touch a <strong>name and role</strong>, a <strong>48 × 48 dp</strong> target, <strong>4.5:1</strong> for text (3:1 for large text and icons) and <strong>never colour alone</strong>. Test by listening to the app with TalkBack and VoiceOver.</p>
+    </section>
+    <section class="pagina capitulo" aria-labelledby="c1">
+      <p class="kicker">Missão 11.2</p>
+      <h2 id="c1">Letra grande, tela pequena</h2>
+      <p class="caso">A Dona Lurdes usa o celular com a letra em <strong>200%</strong>. No app da padaria, &quot;Retirada às 7h30&quot; aparece cortado no meio, os botões se sobrepõem e, à noite, com o modo escuro do aparelho, o app continua branco e ofusca. &quot;Esse app foi feito para gente de vinte anos&quot;, ela diz. E ela tem razão.</p>
+      <h3>A ideia</h3>
+      <p>Adaptar é aceitar o que a pessoa já configurou no aparelho. A <strong>escala de texto</strong> chega pelo <strong>TextScaler</strong> do MediaQuery; o Android vai até 200% e o iOS passa disso nos tamanhos de acessibilidade. Travar com `TextScaler.noScaling` exclui quem mais precisa; o certo é <strong>layout que cresce</strong>: sem <strong>altura fixa</strong> em volta de texto, com Expanded, Wrap e rolagem. <strong>Modo escuro</strong> vem de `darkTheme` + `themeMode: ThemeMode.system`, com cores lidas do `colorScheme`. <strong>Reduzir movimento</strong> vem de `MediaQuery.disableAnimationsOf`. <strong>Idiomas</strong> com gen-l10n e arquivos <strong>ARB</strong>, onde <strong>plurais</strong> seguem as regras de cada língua. Quem usa <strong>teclado externo</strong> ou acesso por botão anda pela <strong>ordem de foco</strong>, que precisa ser lógica e visível. E dá para <strong>testar no CI</strong> (meetsGuideline), além de testar à mão com o leitor de tela.</p>
+      <h3>Palavras novas</h3>
+        <dl class="termos">
+          <div><dt>Escala de texto</dt><dd>Multiplicador de tamanho de letra que a pessoa escolhe no aparelho e o app recebe pelo TextScaler.</dd></div>
+          <div><dt>ARB</dt><dd>Arquivo JSON de traduções do Flutter; o gen-l10n gera dele uma classe com um método por texto.</dd></div>
+        </dl>
+      <p class="regra-aula"><span>Para o diário:</span> Respeite o que a pessoa configurou: <strong>letra do sistema</strong> (sem altura fixa em volta de texto), <strong>modo escuro</strong>, <strong>reduzir movimento</strong> e <strong>idioma</strong> com plurais e direção. Teste no CI com <strong>meetsGuideline</strong> e à mão com o leitor de tela.</p>
+      <p lang="en" class="em-ingles"><span>In English:</span> Big text, small screen. Respect what the person has set: <strong>system text size</strong> (no fixed height around text), <strong>dark mode</strong>, <strong>reduced motion</strong> and <strong>language</strong> with plurals and direction. Test in CI with <strong>meetsGuideline</strong> and by hand with the screen reader.</p>
+    </section>
+  <nav class="vizinhos" aria-label="Outros mundos"><a href="../10/">‹ Mundo 10</a> <a href="../12/">Mundo 12 ›</a></nav>
+</main>
+<footer class="rodape">
+  <p>Koala.app faz parte da <a href="/code-fauna/">Code Fauna</a>: jogos educacionais gratuitos e open source. Conteúdo sob CC BY-NC-SA 4.0. A vila de Kora e seus moradores são fictícios, feitos para ensinar.</p>
+  <p class="links"><a href="/code-fauna/privacidade/">Privacidade</a> <a href="/code-fauna/termos/">Termos de uso</a></p>
+</footer>
+</body>
+</html>

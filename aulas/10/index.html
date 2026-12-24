@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://*.goatcounter.com; font-src 'self'; connect-src 'self' https://*.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>Permissões e privacidade: aula grátis de Flutter e Dart · Koala.app</title>
+<meta name="description" content="Mundo 10 do Koala.app: Pedir permissões no momento certo e coletar só o que é preciso. 4 casos da vila de Kora, com a ideia, as palavras novas e a regra de cada um.">
+<link rel="canonical" href="https://yucavalcante.com/koala-app/aulas/10/">
+<meta name="theme-color" content="#f6efe2">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="../../img/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Permissões e privacidade: aula grátis de Flutter e Dart · Koala.app">
+<meta property="og:description" content="Mundo 10 do Koala.app: Pedir permissões no momento certo e coletar só o que é preciso. 4 casos da vila de Kora, com a ideia, as palavras novas e a regra de cada um.">
+<meta property="og:url" content="https://yucavalcante.com/koala-app/aulas/10/">
+<meta property="og:image" content="https://yucavalcante.com/koala-app/img/capa.png">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../css/jogo.css?v=1">
+<link rel="stylesheet" href="../../css/aula.css?v=1">
+<script type="application/ld+json">
+[
+ {
+  "@context": "https://schema.org",
+  "@type": "LearningResource",
+  "name": "Permissões e privacidade",
+  "description": "Mundo 10 do Koala.app: Pedir permissões no momento certo e coletar só o que é preciso. 4 casos da vila de Kora, com a ideia, as palavras novas e a regra de cada um.",
+  "url": "https://yucavalcante.com/koala-app/aulas/10/",
+  "inLanguage": "pt-BR",
+  "isAccessibleForFree": true,
+  "learningResourceType": [
+   "Lesson",
+   "Game"
+  ],
+  "educationalLevel": "Iniciante",
+  "teaches": [
+   "Permissão em tempo de execução",
+   "Negada permanentemente",
+   "Justificativa",
+   "Minimização de dados",
+   "Seletor de fotos do sistema",
+   "Data safety",
+   "Notificação local",
+   "Token de push",
+   "Canal de notificação",
+   "Platform channel",
+   "Pigeon",
+   "Serviço em primeiro plano"
+  ],
+  "image": "https://yucavalcante.com/koala-app/img/capa.png",
+  "isPartOf": {
+   "@type": "Course",
+   "name": "Koala.app · Curso de Flutter e Dart grátis",
+   "url": "https://yucavalcante.com/koala-app/",
+   "provider": {
+    "@type": "Organization",
+    "name": "Code Fauna",
+    "url": "https://yucavalcante.com/code-fauna/"
+   }
+  },
+  "license": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+ },
+ {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+   {
+    "@type": "ListItem",
+    "position": 1,
+    "name": "Code Fauna",
+    "item": "https://yucavalcante.com/code-fauna/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 2,
+    "name": "Koala.app",
+    "item": "https://yucavalcante.com/koala-app/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 3,
+    "name": "Aulas",
+    "item": "https://yucavalcante.com/koala-app/aulas/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 4,
+    "name": "Permissões e privacidade",
+    "item": "https://yucavalcante.com/koala-app/aulas/10/"
+   }
+  ]
+ }
+]
+</script>
+<script src="/code-fauna/js/medicao.js" defer></script>
+</head>
+<body class="aula">
+<a class="pular" href="#aula">Pular para o conteúdo</a>
+<header class="topo">
+  <div class="topo-in">
+    <a class="voltar-cf" href="/code-fauna/" aria-label="Voltar para a Code Fauna"><span aria-hidden="true">‹</span><span class="vt" aria-hidden="true">Code Fauna</span></a>
+    <a class="marca" href="../../">Koala<b>.app</b></a>
+    <nav class="topo-acoes" aria-label="Atalhos"><a class="btn mini" href="../../">Jogar</a></nav>
+  </div>
+</header>
+<main id="aula" class="aula-in">
+  <nav class="trilha" aria-label="Você está em"><a href="../../">Koala.app</a> › <a href="../">Aulas</a> › Mundo 10</nav>
+  <header class="aula-topo">
+    <p class="kicker-claro">Aula grátis · Mundo 10 · <span lang="en">Permissions</span></p>
+    <h1>Permissões e privacidade</h1>
+    <p class="sub">Pedir a localização só quando a pessoa usa o mapa. Ao final, você vai saber: pedir permissões no momento certo e coletar só o que é preciso.</p>
+    <p><a class="btn" href="../../#/mundo/10">Praticar este mundo jogando</a></p>
+  </header>
+    <section class="pagina capitulo" aria-labelledby="c0">
+      <p class="kicker">Missão 10.1</p>
+      <h2 id="c0">A câmera que ninguém deixou usar</h2>
+      <p class="caso">O Pipo terminou o app da farmácia de Kora. Ao abrir, ele pede câmera, fotos e localização de uma vez. A Dona Lurdes tocou em <strong>Não permitir</strong> duas vezes, sem entender para quê, e agora o botão <strong>Enviar receita</strong> não faz nada: nem câmera, nem aviso. A farmacêutica já recebeu três reclamações.</p>
+      <h3>A ideia</h3>
+      <p>Antes de tudo, pergunte se você precisa da permissão. Para <strong>tirar uma foto</strong>, o `image_picker` com `ImageSource.camera` abre o <strong>app de câmera do sistema</strong> por um intent, e no Android isso <strong>não precisa da permissão CAMERA</strong>; pior, se o manifesto <strong>declarar</strong> CAMERA (às vezes um pacote declara por você), o intent passa a exigir a permissão concedida e falha sem ela. A permissão só entra quando a câmera roda <strong>dentro do app</strong>, como no pacote `camera` (a farmácia de Kora usa uma moldura para alinhar a receita) ou num leitor de código. Câmera, localização e microfone são <strong>permissões em tempo de execução</strong>: o app precisa <strong>declarar</strong> cada uma (no AndroidManifest.xml e, no iOS, com uma frase de uso no Info.plist) e <strong>pedir</strong> na hora, pela caixa do sistema. O sistema guarda a resposta. No Android 11 ou mais novo, depois de <strong>duas recusas</strong> a caixa não aparece mais: a permissão fica <strong>negada permanentemente</strong> e só os Ajustes do aparelho mudam isso. No iOS, a caixa aparece <strong>uma única vez</strong>. E no iOS o pacote <strong>permission_handler</strong> só compila as permissões que você habilita: com CocoaPods, uma macro por permissão no Podfile (`PERMISSION_CAMERA=1`); com Swift Package Manager (Flutter 3.44 ou mais novo), o próprio pacote lê as chaves de uso do Info.plist para decidir. Esqueceu? O `request()` volta negado <strong>sem mostrar caixa nenhuma</strong>, um defeito clássico que só aparece no iPhone. Por isso a ordem importa: pedir <strong>no momento do uso</strong>, <strong>explicar antes</strong> com uma tela do próprio app, pedir <strong>só o necessário</strong> e ter um <strong>plano B</strong> para quem nega.</p>
+      <h3>Palavras novas</h3>
+        <dl class="termos">
+          <div><dt>Permissão em tempo de execução</dt><dd>Acesso sensível que a pessoa concede ou nega na hora, por uma caixa do sistema.</dd></div>
+          <div><dt>Negada permanentemente</dt><dd>O sistema não mostra mais a caixa; só os Ajustes do aparelho reabrem o acesso.</dd></div>
+          <div><dt>Justificativa</dt><dd>Tela do próprio app que explica para que serve o acesso, antes da caixa do sistema.</dd></div>
+        </dl>
+      <p class="regra-aula"><span>Para o diário:</span> Peça <strong>no momento do uso</strong>, <strong>explique antes</strong>, peça <strong>só o necessário</strong> e tenha <strong>um plano B</strong>. Recusa definitiva se resolve com <strong>openAppSettings()</strong>, não com outro `request()`.</p>
+      <p lang="en" class="em-ingles"><span>In English:</span> The camera nobody allowed. Ask <strong>at the moment of use</strong>, <strong>explain first</strong>, ask <strong>only for what you need</strong> and have <strong>a plan B</strong>. A permanent refusal is solved with <strong>openAppSettings()</strong>, not another `request()`.</p>
+    </section>
+    <section class="pagina capitulo" aria-labelledby="c1">
+      <p class="kicker">Missão 10.2</p>
+      <h2 id="c1">O que o app não precisa saber</h2>
+      <p class="caso">A Dona Lurdes chega na oficina com o celular na mão e a letra no máximo: &quot;Por que o app da padaria quer saber onde eu estou o dia inteiro, quem são meus contatos e a data do meu aniversário? Eu só quero encomendar pão!&quot; O Pipo abre o código e descobre que metade desses pedidos nem é dele: vem de um pacote de &quot;engajamento&quot; que ele instalou.</p>
+      <h3>A ideia</h3>
+      <p>Privacidade é decisão de projeto, não texto jurídico no rodapé. A <strong>LGPD</strong> (Lei 13.709/2018) pede <strong>finalidade</strong> (para que serve cada dado), <strong>necessidade</strong> (o mínimo para essa finalidade) e uma <strong>base legal</strong> (por exemplo, executar o serviço pedido, ou <strong>consentimento</strong> livre e revogável para o que é extra). Dado de <strong>saúde</strong> é <strong>sensível</strong> (art. 11): a foto de uma receita na farmácia revela doença, e as bases ficam mais estreitas; usar ou repassar dado de saúde para <strong>ganho econômico</strong>, como anúncios, é vedado. A pessoa tem <strong>direitos</strong> (art. 18): saber o que você guarda, corrigir, levar consigo, pedir a eliminação do que foi coletado com consentimento e revogar esse consentimento. Vazou? Avise a <strong>ANPD</strong> e as pessoas afetadas (a regra da ANPD dá três dias úteis). Na prática do app: o <strong>seletor de fotos do sistema</strong> entrega só a foto escolhida; no Android 14 e no iOS, quem pede a galeria pode receber <strong>acesso só às fotos que a pessoa escolheu</strong>, e o app precisa funcionar assim; o que os <strong>SDKs de terceiros</strong> coletam entra na sua conta (formulário <strong>Data safety</strong> do Google Play, <strong>rótulos</strong> e <strong>manifesto de privacidade</strong> da App Store); no iOS, rastrear entre apps ou ler o <strong>identificador de publicidade</strong> exige a caixa do <strong>App Tracking Transparency</strong>; e quem cria conta precisa conseguir <strong>apagá-la dentro do app</strong>, e o Google Play pede também um <strong>link na web</strong> para pedir a exclusão sem reinstalar nada.</p>
+      <h3>Palavras novas</h3>
+        <dl class="termos">
+          <div><dt>Minimização de dados</dt><dd>Coletar só o que serve a uma finalidade declarada, e nada &quot;para o caso de precisar&quot;.</dd></div>
+          <div><dt>Seletor de fotos do sistema</dt><dd>Tela do Android e do iOS que deixa escolher fotos e entrega só as escolhidas ao app, sem permissão de galeria.</dd></div>
+          <div><dt>Data safety</dt><dd>Formulário do Google Play que declara o que o app coleta e compartilha, incluindo os SDKs.</dd></div>
+        </dl>
+      <p class="regra-aula"><span>Para o diário:</span> Cada dado precisa de <strong>finalidade</strong>, <strong>necessidade</strong> e <strong>base legal</strong>. Prefira o <strong>seletor do sistema</strong> e a <strong>localização aproximada</strong>, responda pelos <strong>SDKs</strong> que instala, nunca transforme <strong>dado de saúde</strong> em anúncio, tenha <strong>encarregado</strong>, <strong>RIPD</strong> e base para <strong>transferência internacional</strong>, atenda os <strong>direitos do titular</strong> e deixe <strong>apagar a conta</strong> no app (e por um link na web, no Google Play).</p>
+      <p lang="en" class="em-ingles"><span>In English:</span> What the app doesn&#x27;t need to know. Every piece of data needs a <strong>purpose</strong>, <strong>necessity</strong> and a <strong>legal basis</strong>. Prefer the <strong>system picker</strong> and <strong>approximate location</strong>, answer for the <strong>SDKs</strong> you install, never turn <strong>health data</strong> into ads, have a <strong>DPO</strong>, an <strong>impact report</strong> and a basis for <strong>international transfers</strong>, honour <strong>data subject rights</strong> and let people <strong>delete their account</strong> in the app (and through a web link, on Google Play).</p>
+    </section>
+    <section class="pagina capitulo" aria-labelledby="c2">
+      <p class="kicker">Missão 10.3</p>
+      <h2 id="c2">O lembrete que chegou de madrugada</h2>
+      <p class="caso">O posto de saúde pediu um lembrete um dia antes de cada consulta. O Pipo fez em uma tarde. Resultado da primeira semana: a Dona Lurdes, com consulta às 6h30, foi acordada às 6h30 do dia anterior; o Seu Anselmo, que estava visitando a filha em Manaus, recebeu o aviso uma hora fora do combinado; e quem tem celular novo não recebeu nada. Para piorar, a padaria usa o mesmo canal para mandar ofertas três vezes por dia, e metade da vila desligou as notificações do app.</p>
+      <h3>A ideia</h3>
+      <p>Há dois tipos de notificação. A <strong>local</strong> é agendada pelo próprio app no aparelho (com o flutter_local_notifications): serve quando o horário já é conhecido, como o lembrete de uma consulta marcada, e funciona sem rede. A <strong>push</strong> vem do servidor: o app obtém um <strong>token</strong> do <strong>Firebase Cloud Messaging (FCM)</strong>, envia ao servidor, e o servidor manda a mensagem pelo FCM, que entrega direto no Android e passa pelo <strong>APNs</strong> da Apple no iPhone (para isso, a chave do APNs fica cadastrada no Firebase). Serve para o que muda fora do aparelho: consulta remarcada, pedido pronto. Nos dois casos, <strong>mostrar</strong> depende da pessoa: no <strong>Android 13+</strong> é a permissão <strong>POST_NOTIFICATIONS</strong>, pedida em tempo de execução, e no iOS a autorização de alertas. Horário é coisa séria: o instante da consulta fica em <strong>UTC</strong>, e o lembrete é calculado no <strong>fuso</strong> de quem vai receber, com o pacote <strong>timezone</strong>, que conhece as regras de cada lugar (inclusive horário de verão, onde existe). No Android, cada notificação pertence a um <strong>canal</strong> que a pessoa liga e desliga separadamente. Três pegadinhas do agendamento: na versão atual do flutter_local_notifications, o `zonedSchedule` <strong>exige</strong> o `androidScheduleMode` (por exemplo, `AndroidScheduleMode.inexactAllowWhileIdle`) e já não tem o antigo `uiLocalNotificationDateInterpretation`; no Android, o que foi agendado <strong>some quando o aparelho reinicia</strong>, a não ser que o app declare `RECEIVE_BOOT_COMPLETED` e o receiver do pacote, que reagenda tudo; e o iOS guarda <strong>no máximo 64</strong> notificações pendentes por app, então &quot;um lembrete por dia pelos próximos 90 dias&quot; perde a maioria: use repetição pela hora do relógio ou reagende aos poucos. E respeito: nada de madrugada, nada de oferta disfarçada de aviso.</p>
+      <h3>Palavras novas</h3>
+        <dl class="termos">
+          <div><dt>Notificação local</dt><dd>Agendada pelo app no próprio aparelho, sem servidor e sem rede.</dd></div>
+          <div><dt>Token de push</dt><dd>Endereço do aparelho no FCM (ou no APNs); o servidor usa para mandar a mensagem certa ao aparelho certo.</dd></div>
+          <div><dt>Canal de notificação</dt><dd>Categoria do Android, com importância própria, que a pessoa pode desligar sem desligar o resto.</dd></div>
+        </dl>
+      <p class="regra-aula"><span>Para o diário:</span> Hora <strong>conhecida no aparelho</strong> é notificação <strong>local</strong>; novidade <strong>do servidor</strong> é <strong>push</strong> (FCM, e APNs no iPhone). No Android 13+, peça <strong>POST_NOTIFICATIONS</strong> no contexto. Informe o `androidScheduleMode`, reagende depois do <strong>reboot</strong> e lembre do teto de <strong>64</strong> pendentes no iOS. Guarde o instante em <strong>UTC</strong> e calcule no <strong>fuso</strong> da pessoa, sem madrugada. <strong>Canais</strong> separados e pouca mensagem.</p>
+      <p lang="en" class="em-ingles"><span>In English:</span> The reminder that arrived in the small hours. A time <strong>known on the device</strong> is a <strong>local</strong> notification; news <strong>from the server</strong> is <strong>push</strong> (FCM, and APNs on iPhone). On Android 13+, request <strong>POST_NOTIFICATIONS</strong> in context. Set `androidScheduleMode`, reschedule after a <strong>reboot</strong> and remember iOS&#x27;s cap of <strong>64</strong> pending. Store the instant in <strong>UTC</strong> and work it out in the person&#x27;s <strong>zone</strong>, never in the small hours. Separate <strong>channels</strong> and few messages.</p>
+    </section>
+    <section class="pagina capitulo" aria-labelledby="c3">
+      <p class="kicker">Missão 10.4</p>
+      <h2 id="c3">O app que conversa com o sistema</h2>
+      <p class="caso">O posto de saúde de Kora tem três pedidos para o app. Imprimir o comprovante de vacina na impressora térmica do balcão, que só tem biblioteca em Kotlin e Swift. Mostrar a próxima vacina num widget na tela inicial. E sincronizar a fila de vacinas de madrugada, quando o Wi-Fi do posto está livre. O Pipo já tentou o terceiro com um `Timer.periodic` no Dart: funciona com o app aberto e morre minutos depois de a tela apagar. No Android 14 do tablet, a versão com serviço em primeiro plano fecha na hora, com `MissingForegroundServiceTypeException`.</p>
+      <h3>A ideia</h3>
+      <p>O Flutter conversa com o código nativo por <strong>platform channels</strong>: um `MethodChannel` com nome único manda o método e os argumentos, codificados pelo <strong>StandardMessageCodec</strong> (texto, número, bool, null, listas, mapas e bytes; `DateTime` não passa), e a resposta volta como `Future`. Do outro lado, Kotlin ou Swift respondem com sucesso, erro (que chega como `PlatformException`, com um `code`) ou &quot;não implementado&quot;; se ninguém registrou aquele canal, o Dart recebe `MissingPluginException`. Escrever os dois lados à mão é frágil, porque o nome de um argumento pode mudar de um lado só. O <strong>Pigeon</strong> gera o contrato tipado nos dois lados a partir de uma interface em Dart, e o erro vira erro de compilação. Juntando a parte Dart com a nativa num pacote, nasce um <strong>plugin</strong>. Para bibliotecas em C há o `dart:ffi` (com o ffigen) e, para Java e Kotlin, o JNIgen, que chamam o nativo sem canal. Já o <strong>segundo plano</strong> é decisão do sistema, não do app. No Android, trabalho que pode esperar vai para o <strong>WorkManager</strong>, que respeita condições (Wi-Fi, carregando), sobrevive ao reinício e não roda periódico abaixo de 15 minutos. Trabalho que a pessoa <strong>está vendo agora</strong> (um envio com barra de progresso, navegação, áudio) é um <strong>serviço em primeiro plano</strong> com notificação, e desde o Android 14 todo serviço declara o seu <strong>tipo</strong> no manifesto (`dataSync`, `location`, `mediaPlayback`, `shortService`), com a permissão daquele tipo. Para um envio longo que a <strong>própria pessoa iniciou</strong> e acompanha, o Android 14 trouxe o <strong>job de transferência iniciada pelo usuário</strong> (user-initiated data transfer, pelo JobScheduler, agendado com o app visível, com notificação e sem cota de standby). O Android recomenda migrar para ele, ou para o WorkManager, o que hoje roda como serviço do tipo `dataSync`, que no Android 15 ganhou teto de 6 horas por dia. No iOS não há serviço em primeiro plano: o <strong>BGTaskScheduler</strong> roda tarefas curtas (refresh) ou longas (processing) quando o sistema achar melhor, sem garantia, e quem fecha o app à força no seletor impede as duas. Hora marcada só para avisar é <strong>notificação agendada</strong>. E o <strong>widget da tela inicial</strong> é desenhado pelo sistema (SwiftUI no iOS, Jetpack Glance no Android): o pacote home_widget guarda os dados num lugar compartilhado e pede a atualização.</p>
+      <h3>Palavras novas</h3>
+        <dl class="termos">
+          <div><dt>Platform channel</dt><dd>Canal com nome único por onde o Dart chama Kotlin ou Swift e recebe a resposta.</dd></div>
+          <div><dt>Pigeon</dt><dd>Gerador que cria, a partir de uma interface Dart, o código tipado dos dois lados do canal.</dd></div>
+          <div><dt>Serviço em primeiro plano</dt><dd>Trabalho do Android que a pessoa percebe agora, com notificação fixa e um tipo declarado.</dd></div>
+        </dl>
+      <p class="regra-aula"><span>Para o diário:</span> Nativo pelo <strong>canal</strong> (com o <strong>Pigeon</strong> gerando o contrato), C pelo <strong>FFI</strong>. Segundo plano é do sistema: <strong>WorkManager</strong> ou <strong>BGTaskScheduler</strong> para o que espera, <strong>serviço em primeiro plano com tipo</strong> para o que a pessoa vê, <strong>notificação</strong> para hora marcada e <strong>sincronizar ao abrir</strong> como garantia. Widget da tela inicial é <strong>nativo</strong>, alimentado pelo app.</p>
+      <p lang="en" class="em-ingles"><span>In English:</span> The app that talks to the system. Native through the <strong>channel</strong> (with <strong>Pigeon</strong> generating the contract), C through <strong>FFI</strong>. Background work belongs to the system: <strong>WorkManager</strong> or <strong>BGTaskScheduler</strong> for what can wait, a <strong>typed foreground service</strong> for what the person sees, a <strong>notification</strong> for a set time and <strong>sync on open</strong> as the guarantee. A home-screen widget is <strong>native</strong>, fed by the app.</p>
+    </section>
+  <nav class="vizinhos" aria-label="Outros mundos"><a href="../09/">‹ Mundo 9</a> <a href="../11/">Mundo 11 ›</a></nav>
+</main>
+<footer class="rodape">
+  <p>Koala.app faz parte da <a href="/code-fauna/">Code Fauna</a>: jogos educacionais gratuitos e open source. Conteúdo sob CC BY-NC-SA 4.0. A vila de Kora e seus moradores são fictícios, feitos para ensinar.</p>
+  <p class="links"><a href="/code-fauna/privacidade/">Privacidade</a> <a href="/code-fauna/termos/">Termos de uso</a></p>
+</footer>
+</body>
+</html>

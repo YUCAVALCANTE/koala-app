@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Gera as páginas estáticas das aulas do Axolotl.dl (SEO e leitura sem JavaScript).
+"""Gera as páginas estáticas das aulas do Koala.app (SEO e leitura sem JavaScript).
 
-aulas/index.html lista os 12 mundos; aulas/NN/index.html traz, para cada mundo, as três missões com o caso,
+aulas/index.html lista os 12 mundos; aulas/NN/index.html traz, para cada mundo, as missões com o caso,
 a ideia central, as palavras novas e a regra que vai para o diário, mais o convite para praticar no jogo.
 O conteúdo vem de conteudo/jogo.json (gerado por ferramentas/gerar_conteudo.py).
 
@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-URL = "https://yucavalcante.com/axolotl-dl/"
+URL = "https://yucavalcante.com/koala-app/"
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://*.goatcounter.com; font-src 'self'; "
        "connect-src 'self' https://*.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'")
 
@@ -43,16 +43,17 @@ def cabeca(titulo, descricao, url, nivel, ld):
 <title>{e(titulo)}</title>
 <meta name="description" content="{e(descricao)}">
 <link rel="canonical" href="{url}">
-<meta name="theme-color" content="#0f241c">
+<meta name="theme-color" content="#f6efe2">
+<meta name="color-scheme" content="light">
 <link rel="icon" href="{r}img/favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="article">
 <meta property="og:title" content="{e(titulo)}">
 <meta property="og:description" content="{e(descricao)}">
 <meta property="og:url" content="{url}">
-<meta property="og:image" content="{URL}img/og.jpg">
+<meta property="og:image" content="{URL}img/capa.png">
 <meta property="og:locale" content="pt_BR">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="{r}css/jogo.css?v=2">
+<link rel="stylesheet" href="{r}css/jogo.css?v=1">
 <link rel="stylesheet" href="{r}css/aula.css?v=1">
 <script type="application/ld+json">
 {json.dumps(ld, ensure_ascii=False, indent=1).replace("</", "<\\/")}
@@ -64,7 +65,7 @@ def cabeca(titulo, descricao, url, nivel, ld):
 <header class="topo">
   <div class="topo-in">
     <a class="voltar-cf" href="/code-fauna/" aria-label="Voltar para a Code Fauna"><span aria-hidden="true">‹</span><span class="vt" aria-hidden="true">Code Fauna</span></a>
-    <a class="marca" href="{r}">Axolotl<b>.dl</b></a>
+    <a class="marca" href="{r}">Koala<b>.app</b></a>
     <nav class="topo-acoes" aria-label="Atalhos"><a class="btn mini" href="{r}">Jogar</a></nav>
   </div>
 </header>
@@ -72,7 +73,7 @@ def cabeca(titulo, descricao, url, nivel, ld):
 
 
 RODAPE = '''<footer class="rodape">
-  <p>Axolotl.dl faz parte da <a href="/code-fauna/">Code Fauna</a>: jogos educacionais gratuitos e open source. Conteúdo sob CC BY-NC-SA 4.0. O laboratório Synapse e seus casos são fictícios, feitos para ensinar.</p>
+  <p>Koala.app faz parte da <a href="/code-fauna/">Code Fauna</a>: jogos educacionais gratuitos e open source. Conteúdo sob CC BY-NC-SA 4.0. A vila de Kora e seus moradores são fictícios, feitos para ensinar.</p>
   <p class="links"><a href="/code-fauna/privacidade/">Privacidade</a> <a href="/code-fauna/termos/">Termos de uso</a></p>
 </footer>
 </body>
@@ -81,22 +82,22 @@ RODAPE = '''<footer class="rodape">
 
 
 def curso():
-    return {"@type": "Course", "name": "Axolotl.dl · Curso de deep learning grátis", "url": URL,
+    return {"@type": "Course", "name": "Koala.app · Curso de Flutter e Dart grátis", "url": URL,
             "provider": {"@type": "Organization", "name": "Code Fauna", "url": "https://yucavalcante.com/code-fauna/"}}
 
 
 def pagina_mundo(C, m):
     n = m["numero"]
     url = f"{URL}aulas/{n:02d}/"
-    titulo = f'{m["tema"]["pt"]}: aula grátis de deep learning · Axolotl.dl'
-    desc = f'Mundo {n} do Axolotl.dl: {m["sabe"]["pt"]} Dois casos do laboratório Synapse, com a ideia, as palavras novas e a regra de cada um.'
+    titulo = f'{m["tema"]["pt"]}: aula grátis de Flutter e Dart · Koala.app'
+    desc = f'Mundo {n} do Koala.app: {m["sabe"]["pt"]} {len(m["missoes"])} casos da vila de Kora, com a ideia, as palavras novas e a regra de cada um.'
     termos = [plano(t["t"]["pt"]) for mid in m["missoes"] for t in C["missoes"][mid].get("termos", [])]
     ld = [{"@context": "https://schema.org", "@type": "LearningResource", "name": plano(m["tema"]["pt"]), "description": desc, "url": url,
            "inLanguage": "pt-BR", "isAccessibleForFree": True, "learningResourceType": ["Lesson", "Game"], "educationalLevel": "Iniciante",
-           "teaches": termos, "image": URL + "img/og.jpg", "isPartOf": curso(), "license": "https://creativecommons.org/licenses/by-nc-sa/4.0/"},
+           "teaches": termos, "image": URL + "img/capa.png", "isPartOf": curso(), "license": "https://creativecommons.org/licenses/by-nc-sa/4.0/"},
           {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
               {"@type": "ListItem", "position": 1, "name": "Code Fauna", "item": "https://yucavalcante.com/code-fauna/"},
-              {"@type": "ListItem", "position": 2, "name": "Axolotl.dl", "item": URL},
+              {"@type": "ListItem", "position": 2, "name": "Koala.app", "item": URL},
               {"@type": "ListItem", "position": 3, "name": "Aulas", "item": URL + "aulas/"},
               {"@type": "ListItem", "position": 4, "name": plano(m["tema"]["pt"]), "item": url}]}]
     blocos = []
@@ -116,7 +117,7 @@ def pagina_mundo(C, m):
     ant = f'<a href="../{n - 1:02d}/">‹ Mundo {n - 1}</a>' if n > 1 else '<span></span>'
     prox = f'<a href="../{n + 1:02d}/">Mundo {n + 1} ›</a>' if n < len(C["mundos"]) else '<a href="../../#/projeto">Projeto final ›</a>'
     return cabeca(titulo, desc, url, 2, ld) + f'''<main id="aula" class="aula-in">
-  <nav class="trilha" aria-label="Você está em"><a href="../../">Axolotl.dl</a> › <a href="../">Aulas</a> › Mundo {n}</nav>
+  <nav class="trilha" aria-label="Você está em"><a href="../../">Koala.app</a> › <a href="../">Aulas</a> › Mundo {n}</nav>
   <header class="aula-topo">
     <p class="kicker-claro">Aula grátis · Mundo {n} · <span lang="en">{e(m["nome"])}</span></p>
     <h1>{e(m["tema"]["pt"])}</h1>
@@ -131,8 +132,8 @@ def pagina_mundo(C, m):
 
 def pagina_indice(C):
     url = URL + "aulas/"
-    titulo = "Aulas grátis de deep learning · Axolotl.dl"
-    desc = "As 17 aulas do Axolotl.dl para ler sem instalar nada: tensores, neurônio, propagação, gradiente, backpropagation, otimização, redes densas, generalização, convolução, visão, sequências, embeddings, atenção, transformers, modelos generativos, avaliação e eficiência."
+    titulo = "Aulas grátis de Flutter e Dart · Koala.app"
+    desc = "As 12 aulas do Koala.app para ler sem instalar nada: requisitos e ecossistemas mobile, layout, Dart, widgets, estado, navegação, formulários, persistência local, APIs, permissões e privacidade, acessibilidade, testes e publicação nas lojas."
     ld = [{"@context": "https://schema.org", "@type": "ItemList", "name": titulo, "url": url, "itemListElement": [
         {"@type": "ListItem", "position": m["numero"], "url": f'{URL}aulas/{m["numero"]:02d}/', "name": plano(m["tema"]["pt"])} for m in C["mundos"]]}]
     atos = []
@@ -141,12 +142,12 @@ def pagina_indice(C):
                           for m in C["mundos"] if m["ato"] == a)
         atos.append(f'    <section class="pagina capitulo" aria-labelledby="a{a}">\n      <h2 id="a{a}">Ato {a} · {e(ato["nome"]["pt"])}</h2>\n      <ol class="indice">\n{itens}\n      </ol>\n    </section>')
     return cabeca(titulo, desc, url, 1, ld) + f'''<main id="aula" class="aula-in">
-  <nav class="trilha" aria-label="Você está em"><a href="../">Axolotl.dl</a> › Aulas</nav>
+  <nav class="trilha" aria-label="Você está em"><a href="../">Koala.app</a> › Aulas</nav>
   <header class="aula-topo">
-    <p class="kicker-claro">Curso grátis · 17 mundos · 34 casos</p>
-    <h1>Aulas de deep learning</h1>
+    <p class="kicker-claro">Curso grátis · {len(C["mundos"])} mundos · {len(C["missoes"])} casos</p>
+    <h1>Aulas de Flutter e Dart</h1>
     <p class="sub">{e(desc)} Cada aula resume o que o jogo ensina; para praticar com casos, dicas e revisão, jogue.</p>
-    <p><a class="btn" href="../">Jogar o Axolotl.dl</a> <a class="btn couro" href="../ementa/">Ver a ementa</a></p>
+    <p><a class="btn ouro" href="../">Jogar o Koala.app</a> <a class="btn" href="../ementa/">Ver a ementa</a></p>
   </header>
 {chr(10).join(atos)}
 </main>
