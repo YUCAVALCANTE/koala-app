@@ -1,0 +1,66 @@
+// Confere cada exercício que roda código (Dart e telas) no motor de verdade, dentro do Chromium:
+// o código inicial precisa FALHAR em algum teste (senão o exercício não ensina) e a solução precisa passar em todos.
+// Também confere cada oficina: o ajuste inicial falha a meta e a solução cumpre.
+// Uso: python3 -m http.server 8765 & node testes/codigo.mjs http://localhost:8765/
+import fs from 'fs';
+import { createRequire } from 'module';
+import { simular, cumpre } from '../js/jogo/oficina.js';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const BASE = (process.argv[2] || 'http://localhost:8765/').replace(/\/?$/, '/');
+const J = JSON.parse(fs.readFileSync(new URL('../conteudo/jogo.json', import.meta.url)));
+const lista = [];
+const todas = [...Object.values(J.missoes).flatMap(m => [...m.etapas, m.transf].map((ex, i) => ({ ex, onde: `${m.id} #${i + 1}` }))),
+  ...((J.projeto && J.projeto.tarefas) || []).map((ex, i) => ({ ex, onde: `projeto tarefa ${i + 1}` }))];
+let falhas = 0, nLab = 0;
+for (const { ex, onde } of todas) {
+  if (!ex) continue;
+  if (ex.tipo === 'lab') {
+    nLab++;
+    if (cumpre(ex.meta, simular(ex.oficina, ex.inicial))) { falhas++; console.log(`FALHA ${onde}: a oficina já começa cumprindo a meta`); }
+    if (!cumpre(ex.meta, simular(ex.oficina, { ...ex.inicial, ...ex.solucao }))) { falhas++; console.log(`FALHA ${onde}: a solução da oficina não cumpre a meta`); }
+  }
+  if (ex.tipo === 'dart' || ex.tipo === 'tela') lista.push({ ex, onde });
+}
+const b = await chromium.launch();
+const p = await b.newPage();
+p.on('pageerror', e => console.log('erro na página:', e.message));
+await p.goto(`${BASE}testes/vazio.html`);
+const res = await p.evaluate(async (lista) => {
+  const D = await import('../js/jogo/dart.js');
+  const T = await import('../js/jogo/tela.js');
+  async function provar(ex, codigo) {
+    if (ex.tipo === 'dart') {
+      const { programa } = await D.montarTeste(codigo, ex.testes);
+      const r = await D.rodar(programa, '_koalaTestes', 20000);
+      if (!r.ok) return { ok: false, motivo: `${r.fase}: ${r.erro}` };
+      const res = D.separarResultados(r.valor, ex.testes.length);
+      const ruins = res.map((x, i) => (!x.erro && x.valor === ex.testes[i].espera ? null : `${ex.testes[i].expr} → ${x.erro ? 'erro ' + x.erro : x.valor} (esperado ${ex.testes[i].espera})`)).filter(Boolean);
+      return { ok: !ruins.length, motivo: ruins.join(' | ') };
+    }
+    const { programa } = await D.montarTela(codigo, ex.widget);
+    const r = await D.rodar(programa, '_koalaTela', 20000);
+    if (!r.ok) return { ok: false, motivo: `${r.fase}: ${r.erro}` };
+    const arv = JSON.parse(r.valor);
+    const medicoes = [];
+    for (const c of ex.checagens) if (c.tipo === 'sem_estouro') for (const w of c.larguras || [320, 412]) {
+      const tela = T.desenhar(arv, w, { escala: c.escala || 1 }); document.body.append(tela);
+      medicoes.push({ ...T.medir(tela), w, escala: c.escala || 1, rot: `${w}` }); tela.remove();
+    }
+    const rs = ex.checagens.map(c => T.conferir(arv, c, c.tipo === 'sem_estouro' ? medicoes.filter(m => (c.larguras || [320, 412]).includes(m.w) && m.escala === (c.escala || 1)) : medicoes));
+    return { ok: rs.every(x => x.ok), motivo: rs.filter(x => !x.ok).map(x => x.pt).join(' | ') };
+  }
+  const out = [];
+  for (const { ex, onde } of lista) {
+    const ini = await provar(ex, ex.inicial), sol = await provar(ex, ex.solucao);
+    out.push({ onde, ini, sol });
+  }
+  return out;
+}, lista);
+for (const r of res) {
+  if (r.ini.ok) { falhas++; console.log(`FALHA ${r.onde}: o código inicial já passa em tudo`); }
+  if (!r.sol.ok) { falhas++; console.log(`FALHA ${r.onde}: a solução não passa: ${r.sol.motivo}`); }
+}
+await b.close();
+console.log(`código: ${res.length} exercícios de Dart e telas, ${nLab} oficinas, ${falhas} falhas`);
+if (falhas) process.exit(1);
