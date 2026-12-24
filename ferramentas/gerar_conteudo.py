@@ -1,4 +1,4 @@
-"""Gera conteudo/jogo.json a partir de ferramentas/ato1.py … ato4.py e projeto_final.py.
+"""Gera conteudo/jogo.json a partir de ferramentas/ato*.py (em ordem de nome) e projeto_final.py.
 Uso: python3 ferramentas/gerar_conteudo.py [--conferir]"""
 import json, sys
 from pathlib import Path
@@ -9,12 +9,9 @@ RAIZ = AQUI.parent
 SITE = json.loads((RAIZ / "conteudo" / "site.json").read_text(encoding="utf-8"))
 
 missoes = []
-for n in range(1, 5):
-    try:
-        mod = __import__(f"ato{n}")
-    except ModuleNotFoundError:
-        continue
-    missoes += mod.M
+for arq in sorted(AQUI.glob("ato*.py")):
+    missoes += __import__(arq.stem).M
+missoes.sort(key=lambda m: (m["mundo"], m["id"]))
 try:
     from projeto_final import PROJETO
 except ModuleNotFoundError:
@@ -27,7 +24,7 @@ for n, nome, icone, tema in MUNDOS:
     ms = [m["id"] for m in missoes if m["mundo"] == n]
     if not ms:
         continue
-    assert len(ms) == 2, (n, ms)
+    assert 2 <= len(ms) <= 4, (n, ms)
     s = SITE["mundos"][n - 1]
     mundos.append({"numero": n, "nome": nome, "icone": icone, "tema": tema, "ato": int(s["ato"]), "missao": s["missao"], "sabe": s["sabe"], "missoes": ms})
 for m in missoes:

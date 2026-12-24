@@ -8,7 +8,7 @@ import { simular, cumpre } from '../js/jogo/oficina.js';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const BASE = (process.argv[2] || 'http://localhost:8765/').replace(/\/?$/, '/');
-const J = JSON.parse(fs.readFileSync(new URL('../conteudo/jogo.json', import.meta.url)));
+const J = JSON.parse(fs.readFileSync(process.env.KOALA_JOGO || new URL('../conteudo/jogo.json', import.meta.url)));
 const lista = [];
 const todas = [...Object.values(J.missoes).flatMap(m => [...m.etapas, m.transf].map((ex, i) => ({ ex, onde: `${m.id} #${i + 1}` }))),
   ...((J.projeto && J.projeto.tarefas) || []).map((ex, i) => ({ ex, onde: `projeto tarefa ${i + 1}` }))];
