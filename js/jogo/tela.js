@@ -80,6 +80,9 @@ function montar(n, ctx = {}) {
       break;
     }
     case 'GridView': e = el('div', 'kw kw-grade', ...(n.children || []).map(c => montar(c, {}))); e.style.gridTemplateColumns = `repeat(${n.colunas}, minmax(0, 1fr))`; e.style.gap = `${n.gap || 0}px`; break;
+    case 'CircularProgressIndicator': e = el('span', 'kw kw-gira'); e.setAttribute('role', 'progressbar'); if (n.semanticsLabel) e.setAttribute('aria-label', n.semanticsLabel); break;
+    case 'Switch': e = el('span', `kw kw-switch${n.value ? ' kw-ligado' : ''}${n.ativo ? '' : ' kw-desligado'}`); break;
+    case 'Checkbox': e = el('span', `kw kw-check${n.value ? ' kw-ligado' : ''}${n.ativo ? '' : ' kw-desligado'}`, n.value ? '✓' : ''); break;
     case 'Semantics': e = el('div', 'kw kw-sem', montar(n.child, ctx)); if (n.label) e.dataset.rotulo = n.label; break;
     case 'MergeSemantics': case 'ExcludeSemantics': e = el('div', 'kw kw-sem', montar(n.child, ctx)); break;
     default: e = el('div', 'kw', `[${w}]`);
@@ -155,7 +158,7 @@ export function conferir(arv, c, medicoes) {
     }
     case 'rotulos': {
       const f = botoesSemRotulo(arv);
-      return { ok: f === 0, ...(f ? L(`${f} botão${f > 1 ? 'ões' : ''} só com ícone e sem rótulo: o leitor de tela diz só "botão".`, `${f} icon-only button${f > 1 ? 's' : ''} without a label: the screen reader just says "button".`) : L('Todo botão de ícone tem rótulo para o leitor de tela.', 'Every icon button has a label for the screen reader.')) };
+      return { ok: f === 0, ...(f ? L(`${f} ${f > 1 ? 'botões' : 'botão'} só com ícone e sem rótulo: o leitor de tela diz só "botão".`, `${f} icon-only button${f > 1 ? 's' : ''} without a label: the screen reader just says "button".`) : L('Todo botão de ícone tem rótulo para o leitor de tela.', 'Every icon button has a label for the screen reader.')) };
     }
     case 'construidos_max': {
       const ls = [...nos(arv)].filter(x => x.w === 'ListView');
@@ -165,6 +168,11 @@ export function conferir(arv, c, medicoes) {
     case 'rola': {
       const sem = medicoes.some(m => m.semAltura);
       return { ok: !sem, ...(sem ? L('Um ListView dentro de uma Column sem limite de altura: no Flutter isso dá "Vertical viewport was given unbounded height". Envolva em Expanded.', 'A ListView inside a Column with no height limit: in Flutter that gives "Vertical viewport was given unbounded height". Wrap it in Expanded.') : L('A lista tem altura definida e rola.', 'The list has a defined height and scrolls.')) };
+    }
+    case 'texto_sem_altura_fixa': {
+      // altura fixa em volta de texto corta a letra grande (200%): o texto precisa poder crescer
+      const presos = [...nos(arv)].filter(x => (x.w === 'SizedBox' || x.w === 'Container') && x.height != null && textos(x).length);
+      return { ok: !presos.length, ...(presos.length ? L(`${presos[0].w}(height: ${presos[0].height}) prende um texto: com letra grande ele é cortado. Tire a altura fixa (use padding ou constraints mínimas).`, `${presos[0].w}(height: ${presos[0].height}) traps a text: with large text it gets cut. Drop the fixed height (use padding or minimum constraints).`) : L('Nenhum texto está preso numa altura fixa.', 'No text is trapped in a fixed height.')) };
     }
     default: return { ok: false, pt: `conferência desconhecida: ${c.tipo}`, en: `unknown check: ${c.tipo}` };
   }

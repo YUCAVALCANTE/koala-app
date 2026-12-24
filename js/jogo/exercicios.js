@@ -11,8 +11,8 @@
 // Contextos (antes das opções): recibos, tabela, nota, ficha e fluxo.
 import { t, tx, L } from './i18n.js';
 import { h, s, rico, numeroBR } from './ui.js';
-import { simular, cumpre, OFICINAS, ROTULOS } from './oficina.js';
-import { rodar, montarTeste, montarTela, separarResultados, explicarErro, aquecer } from './dart.js';
+import { simular, cumpre, OFICINAS, ROTULOS, NOMES } from './oficina.js';
+import { rodar, montarTeste, montarTela, separarResultados, explicarErro, aquecer, conferirFonte } from './dart.js';
 import { desenhar, medir, conferir as conferirTela } from './tela.js';
 
 let serie = 0;
@@ -290,15 +290,17 @@ function escreverDart(ex) {
     if (ocupado || travado) return;
     ocupado = true; botao.disabled = true; limpar(saida, h('p', { class: 'ed-rodando' }, L('Compilando e rodando…', 'Compiling and running…')));
     const codigo = ed.valor();
-    const { programa, deslocamento } = await montarTeste(codigo, ex.testes);
+    const { programa, deslocamento } = await montarTeste(codigo, ex.testes, { comWidgets: !!ex.widgets });
     const r = await rodar(programa, '_koalaTestes');
     ocupado = false; botao.disabled = travado;
     codigoTestado = codigo;
     if (!r.ok) { ultimo = { ok: false }; limpar(saida, painelErro(r, deslocamento)); area.dispatchEvent(new CustomEvent('lab-treinou', { bubbles: true, detail: { ok: false } })); return; }
     const res = separarResultados(r.valor, ex.testes.length);
     const oks = res.map((x, i) => !x.erro && x.valor === ex.testes[i].espera);
-    ultimo = { ok: oks.every(Boolean), passaram: oks.filter(Boolean).length };
+    const fonte = conferirFonte(codigo, ex);
+    ultimo = { ok: oks.every(Boolean) && fonte.every(f => f.ok), passaram: oks.filter(Boolean).length, fonte: fonte.every(f => f.ok) };
     limpar(saida, h('p', { class: 'ed-placar' }, L(`${ultimo.passaram} de ${ex.testes.length} testes passaram`, `${ultimo.passaram} of ${ex.testes.length} tests passed`)),
+      listaFonte(fonte),
       h('ul', { class: 'ed-testes' }, ex.testes.map((t, i) => h('li', { class: oks[i] ? 'passou' : 'falhou' },
         h('span', { class: 'ed-marca', 'aria-hidden': 'true' }, oks[i] ? '✓' : '✗'),
         h('span', { class: 'visualmente-oculto' }, oks[i] ? L('passou: ', 'passed: ') : L('falhou: ', 'failed: ')),
@@ -313,11 +315,19 @@ function escreverDart(ex) {
       if (!ultimo) return { vazio: L('Rode os testes antes de verificar.', 'Run the tests before checking.') };
       if (codigoTestado !== ed.valor()) return { vazio: L('Você mudou o código: rode os testes de novo.', 'You changed the code: run the tests again.') };
       if (ultimo.ok) return { ok: true, detalhe: 'dart ok' };
+      if (ultimo.fonte === false && ultimo.passaram === ex.testes.length) return { ok: false, msg: L('Os testes passaram, mas o código ainda não segue o que o enunciado pede (veja a lista “No código”).', 'The tests pass, but the code still does not follow what the task asks (see the “In the code” list).'), detalhe: 'dart fonte' };
       return { ok: false, msg: L('Ainda há testes falhando. Leia o que cada um esperava.', 'Some tests still fail. Read what each one expected.'), detalhe: `dart ${ultimo.passaram ?? 0}` };
     },
     travar() { travado = true; botao.disabled = true; ed.area.readOnly = true; },
     codigo: () => ed.valor(),
   };
+}
+
+function listaFonte(fonte) {
+  if (!fonte.length) return null;
+  return h('div', { class: 'ed-fonte' }, h('p', { class: 'nota-tit' }, L('No código', 'In the code')),
+    h('ul', { class: 'ed-testes' }, fonte.map(f => h('li', { class: f.ok ? 'passou' : 'falhou' }, h('span', { class: 'ed-marca', 'aria-hidden': 'true' }, f.ok ? '✓' : '✗'),
+      h('span', { class: 'visualmente-oculto' }, f.ok ? L('ok: ', 'ok: ') : L('falta: ', 'missing: ')), h('span', { class: 'ed-t' }, tx(f))))));
 }
 
 // ---------- montar uma tela ----------
@@ -341,7 +351,7 @@ function montarTelaEx(ex) {
     if (ocupado || travado) return;
     ocupado = true; botao.disabled = true; limpar(saida, h('p', { class: 'ed-rodando' }, L('Compilando…', 'Compiling…')));
     const codigo = ed.valor();
-    const { programa, deslocamento } = await montarTela(codigo, ex.widget);
+    const { programa, deslocamento } = await montarTela(codigo, ex.widget, ex.toques);
     const r = await rodar(programa, '_koalaTela');
     ocupado = false; botao.disabled = travado; codigoTestado = codigo;
     if (!r.ok) { ultimo = { ok: false }; limpar(previa); limpar(saida, painelErro(r, deslocamento)); area.dispatchEvent(new CustomEvent('lab-treinou', { bubbles: true, detail: { ok: false } })); return; }
@@ -360,8 +370,11 @@ function montarTelaEx(ex) {
       tela.setAttribute('aria-label', m.estouros.length ? L(`Prévia em ${rot}: a tela estoura ${m.estouros[0].px} px.`, `Preview at ${rot}: the screen overflows by ${m.estouros[0].px} px.`) : L(`Prévia em ${rot}: nada estoura.`, `Preview at ${rot}: nothing overflows.`));
     }
     const res = ex.checagens.map(c => conferirTela(arvore, c, c.tipo === 'sem_estouro' ? medicoes.filter(m => (c.larguras || [320, 412]).includes(m.w) && m.escala === (c.escala || 1)) : medicoes));
-    ultimo = { ok: res.every(x => x.ok), passaram: res.filter(x => x.ok).length };
+    const fonte = conferirFonte(codigo, ex);
+    ultimo = { ok: res.every(x => x.ok) && fonte.every(f => f.ok), passaram: res.filter(x => x.ok).length, fonte: fonte.every(f => f.ok) };
     limpar(saida, h('p', { class: 'ed-placar' }, L(`${ultimo.passaram} de ${res.length} conferências ok`, `${ultimo.passaram} of ${res.length} checks ok`)),
+      ex.toques?.length ? h('p', { class: 'ed-toques' }, L('Antes de conferir, o jogo tocou em: ', 'Before checking, the game tapped: '), ex.toques.map(t => h('code', {}, t.replace(/^campo:/, '✎ '))).reduce((a, b) => [...a, ' → ', b], []).slice(1)) : null,
+      listaFonte(fonte),
       h('ul', { class: 'ed-testes' }, res.map(x => h('li', { class: x.ok ? 'passou' : 'falhou' }, h('span', { class: 'ed-marca', 'aria-hidden': 'true' }, x.ok ? '✓' : '✗'), h('span', { class: 'visualmente-oculto' }, x.ok ? L('ok: ', 'ok: ') : L('falta: ', 'missing: ')), h('span', { class: 'ed-t' }, tx(x))))));
     area.dispatchEvent(new CustomEvent('lab-treinou', { bubbles: true, detail: { ok: ultimo.ok } }));
   }
@@ -380,42 +393,76 @@ function montarTelaEx(ex) {
 }
 
 // ---------- oficina (laboratório de app simulado) ----------
+// A pessoa mexe nos ajustes e vê o código; antes de ver a prévia, marca o que acha que vai falhar (previsão).
 function oficina(ex) {
   const def = OFICINAS[ex.oficina];
   const cfg = { ...def.padrao, ...ex.inicial };
-  let resultado = null, travado = false;
+  let resultado = null, testado = null, travado = false;
+  const chave = () => JSON.stringify(cfg);
   const campos = ex.controles.map(k => {
     const id = novoId('of');
     const [nome, vals] = ROTULOS[k];
-    const sel = h('select', { id, onchange: () => { const v = def.controles[k][+sel.value]; cfg[k] = v; atualizar(); } },
+    const sel = h('select', { id, onchange: () => { const v = def.controles[k][+sel.value]; cfg[k] = v; mudou(); } },
       def.controles[k].map((v, i) => h('option', { value: String(i), selected: String(v) === String(cfg[k]) }, tx(vals[String(v)] ?? String(v)))));
     return { k, inp: sel, el: h('div', { class: 'lab-campo' }, h('label', { for: id }, tx(nome)), sel) };
   });
   const codigo = h('div', { class: 'of-codigo' });
   const previa = h('div', { class: 'of-previa' });
   const relatorio = h('ul', { class: 'of-relatorio', 'aria-live': 'polite' });
-  function atualizar() {
+  const placar = h('p', { class: 'of-placar', 'aria-live': 'polite' });
+  const nomeP = novoId('pv');
+  const palpites = ex.meta.map(n => {
+    const id = novoId('pp');
+    const cx = h('input', { type: 'checkbox', id, name: nomeP, value: n });
+    return { n, cx, el: h('label', { class: 'of-palpite', for: id }, cx, h('span', {}, tx(CHECAGENS_ROTULO(ex.oficina, n)))) };
+  });
+  const bTestar = h('button', { type: 'button', class: 'btn couro', onclick: testar }, L('Testar estes ajustes', 'Test these settings'));
+  function mudou() {
     resultado = simular(ex.oficina, cfg);
     limpar(codigo, blocoCodigo(resultado.codigo.join('\n'), L('Código Dart que sai dos ajustes', 'Dart code produced by the settings')));
+    if (testado !== chave()) { previa.classList.add('of-velha'); placar.textContent = testado ? L('Os ajustes mudaram: faça a previsão e teste de novo.', 'The settings changed: predict and test again.') : ''; }
+  }
+  function testar() {
+    if (travado) return;
+    resultado = simular(ex.oficina, cfg);
+    testado = chave();
+    previa.classList.remove('of-velha');
     limpar(previa, ...resultado.telas.map(desenharPrevia));
-    limpar(relatorio, ...ex.meta.map(n => { const c = resultado.checagens[n]; return h('li', { class: c.ok ? 'passou' : 'falhou' }, h('span', { class: 'ed-marca', 'aria-hidden': 'true' }, c.ok ? '✓' : '✗'), h('span', { class: 'visualmente-oculto' }, c.ok ? L('ok: ', 'ok: ') : L('falta: ', 'missing: ')), h('span', {}, tx(c))); }));
+    let acertos = 0;
+    limpar(relatorio, ...ex.meta.map(n => {
+      const c = resultado.checagens[n];
+      const previu = palpites.find(p => p.n === n).cx.checked; // marcado = "vai falhar"
+      const acertou = previu === !c.ok; if (acertou) acertos++;
+      return h('li', { class: c.ok ? 'passou' : 'falhou' }, h('span', { class: 'ed-marca', 'aria-hidden': 'true' }, c.ok ? '✓' : '✗'),
+        h('span', { class: 'visualmente-oculto' }, c.ok ? L('ok: ', 'ok: ') : L('falta: ', 'missing: ')), h('span', {}, tx(c)),
+        h('small', { class: acertou ? 'of-previu' : 'of-errou' }, acertou ? L(' · você previu certo', ' · you predicted it') : L(' · você não previu', ' · you did not predict it')));
+    }));
+    placar.textContent = L(`Sua previsão acertou ${acertos} de ${ex.meta.length}.`, `Your prediction got ${acertos} of ${ex.meta.length} right.`);
+    palpites.forEach(p => { p.cx.checked = false; });
     area.dispatchEvent(new CustomEvent('lab-treinou', { bubbles: true, detail: { ok: cumpre(ex.meta, resultado), quieto: true } }));
   }
   const area = h('div', { class: 'lab oficina' },
     h('p', { class: 'lab-meta' }, h('b', {}, L('Oficina: ', 'Workshop: ')), tx(def.titulo)),
     h('div', { class: 'of-grade' },
       h('div', { class: 'lab-ajustes' }, h('fieldset', {}, h('legend', {}, L('Ajustes que você pode mexer', 'Settings you can change')), campos.map(c => c.el)), codigo),
-      h('div', { class: 'of-lado' }, previa, h('p', { class: 'nota-tit' }, L('O que precisa passar', 'What has to pass')), relatorio)));
-  queueMicrotask(atualizar);
+      h('div', { class: 'of-lado' },
+        h('fieldset', { class: 'of-prever' }, h('legend', {}, L('Antes de testar: marque o que você acha que vai FALHAR', 'Before testing: tick what you think will FAIL')), palpites.map(p => p.el), bTestar),
+        placar, previa, h('p', { class: 'nota-tit' }, L('O que precisa passar', 'What has to pass')), relatorio)));
+  queueMicrotask(mudou);
   return {
     el: area, focar: () => campos[0]?.inp,
     conferir() {
-      const ok = cumpre(ex.meta, resultado || simular(ex.oficina, cfg));
-      if (ok) return { ok: true, detalhe: `lab ${JSON.stringify(cfg)}` };
-      return { ok: false, msg: L('Ainda há item marcado com ✗ no relatório. Mude um ajuste e olhe a prévia.', 'There is still an item marked ✗ in the report. Change a setting and look at the preview.'), detalhe: `lab ${JSON.stringify(cfg)}` };
+      if (testado !== chave()) return { vazio: L('Teste os ajustes atuais antes de verificar (faça a previsão e toque em “Testar estes ajustes”).', 'Test the current settings before checking (predict, then tap “Test these settings”).') };
+      const ok = cumpre(ex.meta, resultado);
+      if (ok) return { ok: true, detalhe: `lab ${chave()}` };
+      return { ok: false, msg: L('Ainda há item marcado com ✗ no relatório. Mude um ajuste, preveja e teste de novo.', 'There is still an item marked ✗ in the report. Change a setting, predict and test again.'), detalhe: `lab ${chave()}` };
     },
-    travar() { travado = true; campos.forEach(c => { c.inp.disabled = true; }); },
+    travar() { travado = true; bTestar.disabled = true; campos.forEach(c => { c.inp.disabled = true; }); palpites.forEach(p => { p.cx.disabled = true; }); },
   };
+}
+// nome curto da checagem, para a previsão (sem dizer se passa)
+function CHECAGENS_ROTULO(oficina, n) {
+  return NOMES[n] || { pt: n, en: n };
 }
 
 // prévia simplificada da oficina: um celular por situação

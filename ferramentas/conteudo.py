@@ -115,25 +115,49 @@ def teste(rotulo, expr, espera):
     '${expr}' precisa dar (listas e mapas comparam pelo toString, como [1, 2] ou {a: 1})."""
     return {"rotulo": rotulo, "expr": expr, "espera": str(espera)}
 
-def dart(enunciado, inicial, testes, solucao, explica, pistas, contexto=None, apoio=None):
+def regra_codigo(padrao, pt, en):
+    """Conferência do código-fonte (sem os comentários): padrao é uma expressão regular do JavaScript."""
+    import re as _re
+    _re.compile(padrao)
+    return {"re": padrao, "pt": pt, "en": en}
+
+def _sem_comentarios(c):
+    import re as _re
+    return _re.sub(r"//[^\n]*", "", _re.sub(r"/\*.*?\*/", "", c, flags=_re.S))
+
+def _conferir_regras(nome, solucao, exige, proibe):
+    import re as _re
+    limpo = _sem_comentarios(solucao)
+    for r in exige or []:
+        assert _re.search(r["re"], limpo), (nome, "solução não cumpre exige", r["re"])
+    for r in proibe or []:
+        assert not _re.search(r["re"], limpo), (nome, "solução cai em proibe", r["re"])
+
+def dart(enunciado, inicial, testes, solucao, explica, pistas, contexto=None, apoio=None, exige=None, proibe=None, widgets=False):
     """Escrever Dart de verdade: a pessoa edita `inicial` no navegador e o motor (dart_eval em WebAssembly) roda os testes.
     O CI confere que `inicial` falha em algum teste e que `solucao` passa em todos (testes/codigo.mjs).
     Sem imports de pacotes: só Dart puro (dart:core). Use para lógica: modelos, validação, cálculo, estado, async."""
     assert testes and all(set(t) == {"rotulo", "expr", "espera"} for t in testes), enunciado
     assert "\t" not in inicial and "\t" not in solucao
-    return _base("dart", enunciado, explica, pistas, contexto, apoio=apoio, inicial=inicial, testes=testes, solucao=solucao)
+    _conferir_regras(enunciado, solucao, exige, proibe)
+    return _base("dart", enunciado, explica, pistas, contexto, apoio=apoio, inicial=inicial, testes=testes, solucao=solucao,
+                 exige=exige or None, proibe=proibe or None, widgets=True if widgets else None)
 
-TELA_CHECAGENS = {"sem_estouro", "existe", "nao_existe", "textos", "rotulos", "construidos_max", "rola"}
+TELA_CHECAGENS = {"sem_estouro", "existe", "nao_existe", "textos", "rotulos", "construidos_max", "rola", "texto_sem_altura_fixa"}
 
-def tela(enunciado, inicial, widget, checagens, solucao, explica, pistas, contexto=None, apoio=None):
+def tela(enunciado, inicial, widget, checagens, solucao, explica, pistas, contexto=None, apoio=None, toques=None, exige=None, proibe=None):
     """Montar uma tela com widgets do Flutter (subconjunto em js/motor/kora_ui.dart). `widget` = nome da classe que o jogo
     desenha (ex.: 'CartaoPao'). checagens: {"tipo": "sem_estouro", "larguras": [320, 412], "escala": 1},
     {"tipo": "existe", "filtro": {"w": "ListView", "builder": True}, "min": 1, "rotulo": L(...)}, {"tipo": "nao_existe", "filtro": {...}},
     {"tipo": "textos", "textos": [...]}, {"tipo": "rotulos"}, {"tipo": "construidos_max", "max": 30}, {"tipo": "rola"}.
-    O CI confere que `inicial` falha em alguma checagem e `solucao` passa em todas."""
+    O CI confere que `inicial` falha em alguma checagem e `solucao` passa em todas.
+    toques = rótulos (texto do botão ou tooltip) tocados em ordem antes de conferir, com setState de verdade;
+    "campo:Rótulo=texto" digita num TextField (onChanged). exige/proibe = [regra_codigo(...)] sobre o código-fonte."""
     assert all(c["tipo"] in TELA_CHECAGENS for c in checagens), enunciado
     assert f"class {widget} " in solucao, (enunciado, widget)
-    return _base("tela", enunciado, explica, pistas, contexto, apoio=apoio, inicial=inicial, widget=widget, checagens=checagens, solucao=solucao)
+    _conferir_regras(enunciado, solucao, exige, proibe)
+    return _base("tela", enunciado, explica, pistas, contexto, apoio=apoio, inicial=inicial, widget=widget, checagens=checagens, solucao=solucao,
+                 toques=toques or None, exige=exige or None, proibe=proibe or None)
 
 def numero(enunciado, resposta, explica, pistas, contexto=None, unidade=None, tolerancia=0.05, rotulo=None, dica_erro=None, apoio=None):
     return _base("numero", enunciado, explica, pistas, contexto, apoio=apoio, resposta=resposta, unidade=unidade, tolerancia=tolerancia,
@@ -144,7 +168,7 @@ def termo(t, d):
 
 def missao(id, mundo, titulo, quem, abertura, ideia, termos, etapas, transf, regra, revisao, resumo=None, desafio=False):
     assert quem in ("koala", "pipo", "lurdes")
-    assert all(r["tipo"] == "escolha" for r in revisao) and revisao, id
+    assert all(r["tipo"] in ("escolha", "linha", "dart", "ordenar", "classificar") for r in revisao) and revisao, id
     d = {"id": id, "mundo": mundo, "titulo": titulo, "quem": quem, "abertura": abertura, "ideia": ideia, "termos": termos,
          "etapas": etapas, "transf": transf, "regra": regra, "revisao": revisao}
     if resumo: d["resumo"] = resumo

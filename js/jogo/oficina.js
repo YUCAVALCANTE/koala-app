@@ -475,3 +475,41 @@ export function cumpre(meta, r) {
 }
 
 export { txt as rotuloValor };
+
+// nomes neutros das checagens (para a previsão da oficina: não dizem se passa)
+export const NOMES = {
+  aceita_loja: { pt: 'A loja aceita a versão', en: 'The store accepts the build' },
+  aceita_valido: { pt: 'Aceita o dado válido', en: 'Accepts valid input' },
+  alvo_48: { pt: 'Alvo de toque com 48 dp', en: '48 dp touch target' },
+  aproveita: { pt: 'Aproveita a tela larga', en: 'Uses the wide screen' },
+  celular_uma: { pt: 'Celular com uma coluna', en: 'Phone gets one column' },
+  compila: { pt: 'O código compila', en: 'The code compiles' },
+  constroi_pouco: { pt: 'Constrói só o que aparece', en: 'Builds only what shows' },
+  contraste: { pt: 'Contraste suficiente', en: 'Enough contrast' },
+  escala: { pt: 'Aguenta letra a 200%', en: 'Survives 200% text' },
+  explica: { pt: 'Explica antes de pedir', en: 'Explains before asking' },
+  legivel: { pt: 'Cartões legíveis', en: 'Readable cards' },
+  lista_consultavel: { pt: 'Lista consultável sem rede', en: 'List readable offline' },
+  mantem_filtro: { pt: 'O filtro continua ao voltar', en: 'Filter kept on return' },
+  migra: { pt: 'Migra os dados antigos', en: 'Migrates old data' },
+  minimo: { pt: 'Pede só o mínimo', en: 'Asks only the minimum' },
+  mostra_3: { pt: 'O contador mostra 3', en: 'The counter shows 3' },
+  no_contexto: { pt: 'Pede na hora do uso', en: 'Asks at the moment of use' },
+  plano_b: { pt: 'Tem plano B se recusar', en: 'Has a plan B on refusal' },
+  recebe_resultado: { pt: 'Recebe o resultado da tela', en: 'Gets the screen result' },
+  recusa_invalido: { pt: 'Recusa o dado inválido', en: 'Rejects invalid input' },
+  risco_baixo: { pt: 'Lançamento com risco baixo', en: 'Low-risk rollout' },
+  rotulo: { pt: 'Leitor de tela diz o que é', en: 'Screen reader says what it is' },
+  sem_erro: { pt: 'Sem erro no console', en: 'No error in the console' },
+  sem_erro_inicio: { pt: 'Sem erro ao abrir', en: 'No error on open' },
+  sem_estouro: { pt: 'Nada estoura', en: 'Nothing overflows' },
+  sem_vazamento: { pt: 'Nada fica rodando depois', en: 'Nothing keeps running after' },
+  teclado_certo: { pt: 'Teclado certo para o campo', en: 'Right keyboard for the field' },
+  testado: { pt: 'Passou pelos testes', en: 'Went through testing' },
+  token_seguro: { pt: 'Token guardado com segurança', en: 'Token stored safely' },
+  trata_carregando: { pt: 'Mostra que está carregando', en: 'Shows loading' },
+  trata_erro: { pt: 'Trata o erro', en: 'Handles the error' },
+  trata_lenta: { pt: 'Aguenta rede lenta', en: 'Copes with slow network' },
+  trata_vazio: { pt: 'Trata a lista vazia', en: 'Handles the empty list' },
+  uma_linha: { pt: 'Nome em uma linha', en: 'Name on one line' },
+};

@@ -92,3 +92,15 @@ abstract interface class ApiKora { Future<List<Horario>> horarios(String linha);
 - Código para Flutter 3.50 / Dart 3.14 (dez/2026): `import 'package:material_ui/material_ui.dart';`.
 - Fontes da revisão de conteúdo (CKU, a cada 2 meses): docs.flutter.dev, dart.dev, developer.android.com,
   developer.apple.com, pub.dev, Lei 13.709/2018 (LGPD). Última consulta: 23/12/2026.
+
+## Recursos novos do motor (23/12, depois da segunda revisão)
+
+- **Telas com estado**: `StatefulWidget`, `State<T>` (`initState`, `didUpdateWidget`, `dispose`, `mounted`, `widget`), `setState`. O State fica preso ao caminho do widget na árvore e ao tipo (com `ValueKey` entra na chave), como o Element do Flutter. Novos widgets: `CircularProgressIndicator(semanticsLabel:)`, `Switch(value:, onChanged:)`, `Checkbox`, `SwitchListTile`; `TextField(onChanged:)`.
+- **`tela(..., toques=[...])`**: antes de conferir, o jogo toca nos rótulos em ordem (texto do botão ou `tooltip`) e só reconstrói o que pediu `setState` (sem `setState`, a tela não muda: pega o bug clássico). `"campo:Rótulo=texto"` digita num `TextField` pelo `labelText`.
+- **Testes de widget escritos pela pessoa**: `dart(..., widgets=True)` coloca a mini biblioteca antes do código. Existe um flutter_test em miniatura: `testWidgets`, `WidgetTester` (`pumpWidget`, `pump`, `pumpAndSettle`, `tap`, `enterText`), `find.text/textContaining/byTooltip/byIcon/byKey/byType/bySemanticsLabel`, `expect` com `findsOneWidget/findsNothing/findsWidgets/findsNWidgets(n)/findsAtLeastNWidgets(n)` ou igualdade, `TestFailure`. O teste do exercício usa `rodarTestesDeWidget(() => meusTestes(() => const MinhaTela()))`, que devolve `ok` ou `falhou: <teste>: <motivo>`. Padrão: a pessoa escreve `void meusTestes(Widget Function() criar)` e o exercício confere que dá `ok` com a versão certa e `falhou...` com 3 ou 4 versões com defeito (escreva cada versão com defeito como classe própria no `inicial`/`solucao`, ou num trecho fixo do enunciado que a pessoa não precisa mexer). Para checar só o começo: `'${(await rodarTestesDeWidget(...)).startsWith('falhou')}'` espera `true`.
+- **Conferência do código-fonte**: `exige=[regra_codigo(r'async\*', L(...), ...)]` e `proibe=[regra_codigo(r'!\.', ...)]` em `dart` e `tela`. Regex do JavaScript (use só o comum a Python e JS), aplicada sem os comentários. Use sempre que o enunciado disser "sem usar X" ou "use Y": exigência sem conferência não vale.
+- **Conferência `texto_sem_altura_fixa`** em `tela`: nenhum `SizedBox`/`Container` com `height` em volta de texto.
+- **Revisões** aceitam `escolha`, `linha`, `dart`, `ordenar` e `classificar`. Cada missão precisa de pelo menos 1 revisão que peça código (`linha` ou `dart` curto); revisões nunca são definição, são mini-casos.
+- **Pistas**: a 2ª pista é conceitual (aponta a ideia, a API ou o caso que falha), nunca o código pronto. A solução abre sozinha depois de 3 tentativas erradas e vale metade do XP.
+- **Oficinas**: antes de ver a prévia a pessoa marca o que acha que vai falhar; o jogo mostra quanto da previsão acertou.
+- Limites que continuam: sem `dart:io`, isolates, pacotes, Flutter real; `Duration` aparece como `0:00:03.000000`.

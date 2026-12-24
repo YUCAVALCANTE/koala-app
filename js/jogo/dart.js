@@ -56,10 +56,23 @@ export async function montarTeste(codigoAluno, testes, { comWidgets = false } = 
   return { programa, deslocamento: linhas(lib) - (lib ? 1 : 0) };
 }
 
-export async function montarTela(codigoAluno, widget) {
+export async function montarTela(codigoAluno, widget, toques = null) {
   const lib = await biblioteca() + '\n';
-  const programa = `${lib}${semImports(codigoAluno)}\n\nString _koalaTela() => _koalaJson(${widget}().paraMapa());\n`;
+  const fim = toques && toques.length
+    ? `Future<String> _koalaTela() async => _koalaJson(await _koalaTelaComToques(${widget}(), <String>[${toques.map(t => `'${String(t).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\$/g, '\\$')}'`).join(', ')}]));`
+    : `String _koalaTela() => _koalaJson(_quadro(${widget}()));`;
+  const programa = `${lib}${semImports(codigoAluno)}\n\n${fim}\n`;
   return { programa, deslocamento: linhas(lib) - 1 };
+}
+
+// Conferência do código-fonte: o que o enunciado exige ou proíbe (comentários não contam)
+export function semComentarios(c) { return String(c).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, ''); }
+export function conferirFonte(codigo, ex) {
+  const limpo = semComentarios(codigo);
+  const r = [];
+  for (const x of ex.exige || []) r.push({ ok: new RegExp(x.re).test(limpo), pt: x.pt, en: x.en });
+  for (const x of ex.proibe || []) r.push({ ok: !new RegExp(x.re).test(limpo), pt: x.pt, en: x.en });
+  return r;
 }
 
 export function separarResultados(valor, n) {

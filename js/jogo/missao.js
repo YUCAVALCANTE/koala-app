@@ -4,7 +4,7 @@ import { t, tx, L } from './i18n.js';
 import { h, rico, fala, anunciar, limpar } from './ui.js';
 import * as E from './estado.js';
 import { abrirFoco } from './foco.js';
-import { montarExercicio, contexto } from './exercicios.js';
+import { montarExercicio, contexto, blocoCodigo } from './exercicios.js';
 import { axolotlVivo } from './mascote.js';
 import { som } from './sons.js';
 import { ev } from './metricas.js';
@@ -106,7 +106,7 @@ export function telaMissao(C, raiz, id) {
     reagir(null);
     const x = montarExercicio(ex);
     const retorno = h('div', { class: 'retorno', hidden: true });
-    let pista = 0, demo = false, resolvido = false, certeza = null;
+    let pista = 0, demo = false, resolvido = false, certeza = null, erros = 0;
     const npistas = (ex.pistas || []).length;
     const certezaEl = (!transf && indice === 0) ? h('fieldset', { class: 'certeza' }, h('legend', {}, t('certeza')),
       ...[1, 2, 3].map(n => { const idc = `cz-${n}`; const r = h('input', { type: 'radio', name: 'certeza', id: idc, value: String(n), class: 'visualmente-oculto', onchange: () => { certeza = n; } }); return h('label', { for: idc, class: 'cz' }, r, h('span', {}, t(`certeza${n}`))); })) : null;
@@ -126,8 +126,15 @@ export function telaMissao(C, raiz, id) {
         bDica.textContent = pista < npistas ? `${t('pedirDica')} (${pista + 1}/${npistas + 1})` : t('exemplo');
         reagir('pensa');
       } else {
+        // nos exercícios de código, a solução só abre depois de 3 tentativas (e vale metade do XP)
+        const temCodigo = typeof ex.solucao === 'string';
+        if (temCodigo && erros < 3) {
+          dizer(L(`A solução abre depois de 3 tentativas (faltam ${3 - erros}). Rode, leia o que falhou e tente de novo.`, `The solution opens after 3 attempts (${3 - erros} to go). Run it, read what failed and try again.`));
+          reagir('pensa'); anunciar(balao.textContent);
+          return;
+        }
         demo = true;
-        limpar(balao).append(h('p', { class: 'balao-tit' }, t('exemplo')), rico(ex.explica)); mostrarBalao();
+        limpar(balao).append(h('p', { class: 'balao-tit' }, temCodigo ? L('Uma solução possível', 'One possible solution') : t('exemplo')), rico(ex.explica), temCodigo ? blocoCodigo(ex.solucao, L('Solução', 'Solution')) : null); mostrarBalao();
         bDica.disabled = true;
       }
       anunciar(balao.textContent);
@@ -163,6 +170,7 @@ export function telaMissao(C, raiz, id) {
         mostrarRetorno(retorno);
         anunciar(`${t('certo')} ${retorno.textContent}`);
       } else {
+        erros++;
         if (r.porque || r.msg) E.registrarErro(id, r.detalhe || '');
         retorno.className = 'retorno nao'; retorno.setAttribute('role', 'alert');
         limpar(retorno).append(h('p', { class: 'retorno-tit' }, r.quase ? t('quase') : t('ainda')),
