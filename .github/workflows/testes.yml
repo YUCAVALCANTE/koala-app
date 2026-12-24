@@ -1,0 +1,80 @@
+name: Testes
+
+# Roda nos pull requests e nos envios à main (branch sem PR não dispara teste). O job "conteudo" é o que a regra da main exige:
+# confere se os arquivos gerados estão em dia com o conteúdo e a sintaxe do JavaScript, roda cada exercício de Dart e de tela
+# no motor de verdade, joga as 37 missões, o projeto final e o certificado no Chromium, testa a conta com o Supabase simulado
+# e faz a auditoria de acessibilidade (axe, WCAG 2.2 AA) no jogo e na ementa, no computador, no iPhone e em 320 px.
+# O job "bancada" analisa e testa o app Flutter de exemplo (bancada/kora_servicos) com uma versão fixa do Flutter.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  conteudo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Arquivos gerados em dia (conteúdo, jogo, aulas e ementa)
+        run: |
+          python3 ferramentas/gerar_conteudo.py --conferir
+          python3 ferramentas/conferir_respostas.py
+          python3 ferramentas/gerar_pagina.py --conferir
+          python3 ferramentas/gerar_aulas.py --conferir
+          python3 scripts/gerar.py --conferir
+      - name: Sintaxe do JavaScript
+        run: |
+          for f in js/jogo/*.js js/motor/*.js testes/*.mjs; do node --experimental-default-type=module --check "$f"; done
+          node --check js/site.js
+      - name: Manifest, ruleset e conteúdo são JSON válido
+        run: |
+          python3 -m json.tool manifest.webmanifest > /dev/null
+          python3 -m json.tool docs/github/ruleset-koala-app.json > /dev/null
+          python3 -m json.tool conteudo/jogo.json > /dev/null
+      - name: Contador comum da Code Fauna (cópia vazia para os testes locais)
+        # As páginas carregam /code-fauna/js/medicao.js, servido pelo hub em produção.
+        # Aqui o servidor local serve só este repositório, então criamos um arquivo vazio no mesmo caminho.
+        run: mkdir -p code-fauna/js && printf '// vazio nos testes\n' > code-fauna/js/medicao.js
+      - name: Navegador e servidor local
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.66.0 axe-core@4
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8765 >/dev/null 2>&1 &
+          for i in $(seq 1 20); do curl -fs http://localhost:8765/ >/dev/null && break; sleep 0.5; done
+      - name: Exercícios de Dart, telas e oficinas no motor de verdade
+        run: node testes/codigo.mjs http://localhost:8765/
+      - name: Jogo inteiro (37 missões, projeto final e certificado)
+        run: node testes/jogo.mjs http://localhost:8765/
+      - name: Conta com o Supabase simulado
+        run: node testes/conta.mjs http://localhost:8765/
+      - name: Acessibilidade do jogo, das aulas e da ementa
+        run: |
+          node testes/acessibilidade-jogo.mjs http://localhost:8765/
+          node testes/acessibilidade.mjs http://localhost:8765/ementa/
+
+  bancada:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: bancada/kora_servicos
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: 3.50.4
+      - name: Dependências
+        run: flutter pub get --enforce-lockfile
+      - name: Análise
+        run: flutter analyze
+      - name: Testes
+        run: flutter test

@@ -1,0 +1,17 @@
+{
+  "@@locale": "pt",
+  "tituloApp": "Serviços de Kora",
+  "saudacao": "Bom dia! O que você precisa hoje?",
+  "abaInicio": "Início",
+  "abaPedidos": "Pedidos",
+  "pedidosAbertos": "{n, plural, =0{Nenhum pedido aberto} =1{1 pedido aberto} other{{n} pedidos abertos}}",
+  "@pedidosAbertos": {
+    "description": "Resumo na aba de pedidos",
+    "placeholders": { "n": { "type": "int" } }
+  },
+  "pedidoTitulo": "Pedido {id}",
+  "@pedidoTitulo": {
+    "placeholders": { "id": { "type": "String" } }
+  },
+  "pedidoNaoEncontrado": "Não achamos esse pedido. Confira o link."
+}

@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://*.goatcounter.com; font-src 'self'; connect-src 'self' https://*.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>Aulas grátis de Flutter e Dart · Koala.app</title>
+<meta name="description" content="As 12 aulas do Koala.app para ler sem instalar nada: requisitos e ecossistemas mobile, layout, Dart, widgets, estado, navegação, formulários, persistência local, APIs, permissões e privacidade, acessibilidade, testes e publicação nas lojas.">
+<link rel="canonical" href="https://yucavalcante.com/koala-app/aulas/">
+<meta name="theme-color" content="#f6efe2">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Aulas grátis de Flutter e Dart · Koala.app">
+<meta property="og:description" content="As 12 aulas do Koala.app para ler sem instalar nada: requisitos e ecossistemas mobile, layout, Dart, widgets, estado, navegação, formulários, persistência local, APIs, permissões e privacidade, acessibilidade, testes e publicação nas lojas.">
+<meta property="og:url" content="https://yucavalcante.com/koala-app/aulas/">
+<meta property="og:image" content="https://yucavalcante.com/koala-app/img/capa.png">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../css/jogo.css?v=1">
+<link rel="stylesheet" href="../css/aula.css?v=1">
+<script type="application/ld+json">
+[
+ {
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  "name": "Aulas grátis de Flutter e Dart · Koala.app",
+  "url": "https://yucavalcante.com/koala-app/aulas/",
+  "itemListElement": [
+   {
+    "@type": "ListItem",
+    "position": 1,
+    "url": "https://yucavalcante.com/koala-app/aulas/01/",
+    "name": "Ecossistemas mobile e requisitos"
+   },
+   {
+    "@type": "ListItem",
+    "position": 2,
+    "url": "https://yucavalcante.com/koala-app/aulas/02/",
+    "name": "Componentes e layout"
+   },
+   {
+    "@type": "ListItem",
+    "position": 3,
+    "url": "https://yucavalcante.com/koala-app/aulas/03/",
+    "name": "Tipos, funções e coleções"
+   },
+   {
+    "@type": "ListItem",
+    "position": 4,
+    "url": "https://yucavalcante.com/koala-app/aulas/04/",
+    "name": "Árvore de widgets"
+   },
+   {
+    "@type": "ListItem",
+    "position": 5,
+    "url": "https://yucavalcante.com/koala-app/aulas/05/",
+    "name": "Estado e eventos"
+   },
+   {
+    "@type": "ListItem",
+    "position": 6,
+    "url": "https://yucavalcante.com/koala-app/aulas/06/",
+    "name": "Navegação e fluxos"
+   },
+   {
+    "@type": "ListItem",
+    "position": 7,
+    "url": "https://yucavalcante.com/koala-app/aulas/07/",
+    "name": "Formulários e validação"
+   },
+   {
+    "@type": "ListItem",
+    "position": 8,
+    "url": "https://yucavalcante.com/koala-app/aulas/08/",
+    "name": "Persistência local"
+   },
+   {
+    "@type": "ListItem",
+    "position": 9,
+    "url": "https://yucavalcante.com/koala-app/aulas/09/",
+    "name": "APIs e tratamento de erro"
+   },
+   {
+    "@type": "ListItem",
+    "position": 10,
+    "url": "https://yucavalcante.com/koala-app/aulas/10/",
+    "name": "Permissões e privacidade"
+   },
+   {
+    "@type": "ListItem",
+    "position": 11,
+    "url": "https://yucavalcante.com/koala-app/aulas/11/",
+    "name": "Acessibilidade e adaptação"
+   },
+   {
+    "@type": "ListItem",
+    "position": 12,
+    "url": "https://yucavalcante.com/koala-app/aulas/12/",
+    "name": "Testes, distribuição e alternativas nativas"
+   }
+  ]
+ }
+]
+</script>
+<script src="/code-fauna/js/medicao.js" defer></script>
+</head>
+<body class="aula">
+<a class="pular" href="#aula">Pular para o conteúdo</a>
+<header class="topo">
+  <div class="topo-in">
+    <a class="voltar-cf" href="/code-fauna/" aria-label="Voltar para a Code Fauna"><span aria-hidden="true">‹</span><span class="vt" aria-hidden="true">Code Fauna</span></a>
+    <a class="marca" href="../">Koala<b>.app</b></a>
+    <nav class="topo-acoes" aria-label="Atalhos"><a class="btn mini" href="../">Jogar</a></nav>
+  </div>
+</header>
+<main id="aula" class="aula-in">
+  <nav class="trilha" aria-label="Você está em"><a href="../">Koala.app</a> › Aulas</nav>
+  <header class="aula-topo">
+    <p class="kicker-claro">Curso grátis · 12 mundos · 37 casos</p>
+    <h1>Aulas de Flutter e Dart</h1>
+    <p class="sub">As 12 aulas do Koala.app para ler sem instalar nada: requisitos e ecossistemas mobile, layout, Dart, widgets, estado, navegação, formulários, persistência local, APIs, permissões e privacidade, acessibilidade, testes e publicação nas lojas. Cada aula resume o que o jogo ensina; para praticar com casos, dicas e revisão, jogue.</p>
+    <p><a class="btn ouro" href="../">Jogar o Koala.app</a> <a class="btn" href="../ementa/">Ver a ementa</a></p>
+  </header>
+    <section class="pagina capitulo" aria-labelledby="a1">
+      <h2 id="a1">Ato 1 · Descobrir</h2>
+      <ol class="indice">
+        <li><a href="01/"><span class="num">1</span> <span><strong>Ecossistemas mobile e requisitos</strong><br>Comparar Android, iOS e multiplataforma e transformar um pedido em requisitos.</span></a></li>
+        <li><a href="02/"><span class="num">2</span> <span><strong>Componentes e layout</strong><br>Montar telas com componentes que se adaptam ao tamanho do aparelho.</span></a></li>
+        <li><a href="03/"><span class="num">3</span> <span><strong>Tipos, funções e coleções</strong><br>Escrever código Dart com tipos, funções e listas sem tropeçar em nulos.</span></a></li>
+      </ol>
+    </section>
+    <section class="pagina capitulo" aria-labelledby="a2">
+      <h2 id="a2">Ato 2 · Fundamentar</h2>
+      <ol class="indice">
+        <li><a href="04/"><span class="num">4</span> <span><strong>Árvore de widgets</strong><br>Ler e montar a árvore de widgets e saber por que uma tela é redesenhada.</span></a></li>
+        <li><a href="05/"><span class="num">5</span> <span><strong>Estado e eventos</strong><br>Guardar estado no lugar certo e atualizar a tela quando algo acontece.</span></a></li>
+        <li><a href="06/"><span class="num">6</span> <span><strong>Navegação e fluxos</strong><br>Desenhar fluxos de navegação e passar dados entre telas.</span></a></li>
+      </ol>
+    </section>
+    <section class="pagina capitulo" aria-labelledby="a3">
+      <h2 id="a3">Ato 3 · Investigar</h2>
+      <ol class="indice">
+        <li><a href="07/"><span class="num">7</span> <span><strong>Formulários e validação</strong><br>Criar formulários que validam na hora certa e explicam o erro.</span></a></li>
+        <li><a href="08/"><span class="num">8</span> <span><strong>Persistência local</strong><br>Guardar dados no aparelho e escolher a forma certa para cada caso.</span></a></li>
+        <li><a href="09/"><span class="num">9</span> <span><strong>APIs e tratamento de erro</strong><br>Consumir uma API e tratar carregamento, erro e falta de conexão.</span></a></li>
+      </ol>
+    </section>
+    <section class="pagina capitulo" aria-labelledby="a4">
+      <h2 id="a4">Ato 4 · Entregar</h2>
+      <ol class="indice">
+        <li><a href="10/"><span class="num">10</span> <span><strong>Permissões e privacidade</strong><br>Pedir permissões no momento certo e coletar só o que é preciso.</span></a></li>
+        <li><a href="11/"><span class="num">11</span> <span><strong>Acessibilidade e adaptação</strong><br>Testar com leitor de tela, texto ampliado e contraste, e corrigir o que falha.</span></a></li>
+        <li><a href="12/"><span class="num">12</span> <span><strong>Testes, distribuição e alternativas nativas</strong><br>Testar, empacotar e saber quando vale a pena ir para o nativo.</span></a></li>
+      </ol>
+    </section>
+</main>
+<footer class="rodape">
+  <p>Koala.app faz parte da <a href="/code-fauna/">Code Fauna</a>: jogos educacionais gratuitos e open source. Conteúdo sob CC BY-NC-SA 4.0. A vila de Kora e seus moradores são fictícios, feitos para ensinar.</p>
+  <p class="links"><a href="/code-fauna/privacidade/">Privacidade</a> <a href="/code-fauna/termos/">Termos de uso</a></p>
+</footer>
+</body>
+</html>

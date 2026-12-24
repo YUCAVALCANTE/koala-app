@@ -6,7 +6,7 @@
  "slogan": "Create for a mobile world.",
  "num": 11,
  "linha": "Core Learning Games",
- "versao_css": 3,
+ "versao_css": 4,
  "esquema": "light",
  "cores": {
   "fundo": "#eaf1fa"
@@ -491,7 +491,7 @@
  "personagens": [
   {
    "nome": "Koala",
-   "arte": "p-koala",
+   "arte": "pers-koala",
    "cor": "#2f6fd6",
    "papel": {
     "pt": "Guia · coala, desenvolvedora de apps",
@@ -504,7 +504,7 @@
   },
   {
    "nome": "Pipo",
-   "arte": "p-aprendiz",
+   "arte": "pers-pipo",
    "cor": "#d9583f",
    "papel": {
     "pt": "Aprendiz · petauro-do-açúcar, primeiro app",
@@ -517,11 +517,11 @@
   },
   {
    "nome": "Dona Lurdes",
-   "arte": "p-mentora",
+   "arte": "pers-lurdes",
    "cor": "#3d9a7a",
    "papel": {
-    "pt": "Mentora de campo · vombate, dona da padaria",
-    "en": "Field mentor · wombat, bakery owner"
+    "pt": "Padeira · vombate, dona da padaria",
+    "en": "Baker · wombat, bakery owner"
    },
    "desc": {
     "pt": "Toca a padaria da vila de dentro da toca e usa o celular com letra enorme e pouca paciência. Questiona cada tela: onde eu toco? Por que sumiu meu pedido?",
@@ -587,15 +587,19 @@
  },
  "mvp": {
   "texto": {
-   "pt": "O primeiro recorte traz quatro mundos com Flutter e Dart como caminho prático, com diagnóstico inicial, revisão espaçada e feedback em português e inglês.",
-   "en": "The first slice brings four worlds with Flutter and Dart as the hands-on path, with an initial diagnostic, spaced review and feedback in Portuguese and English."
+   "pt": "O jogo inteiro já está no ar: 12 mundos, 37 missões, 86 exercícios com Dart de verdade rodando no navegador, revisão espaçada e o app de serviços da vila como projeto final, com certificado. Comece pelos quatro primeiros mundos:",
+   "en": "The whole game is live: 12 worlds, 37 missions, 86 exercises with real Dart running in the browser, spaced review and the village services app as the final project, with a certificate. Start with the first four worlds:"
   },
   "mundos": [
    "Pocket",
    "Screens",
    "Dart",
    "State"
-  ]
+  ],
+  "rotulo": {
+   "pt": "Jogo completo",
+   "en": "Full game"
+  }
  },
  "principios_titulo": {
   "pt": "Prévia honesta, app para todos",
@@ -840,5 +844,13 @@
     "en": "Empty, offline and large text are not rare cases: they are everyday life. Pipo now tests on other people's phones before celebrating."
    }
   }
+ },
+ "status": {
+  "pt": "Jogo no ar · grátis, sem conta",
+  "en": "Game live · free, no account"
+ },
+ "rodape": {
+  "pt": "Koala.app faz parte da Code Fauna, uma coleção gratuita e open source de jogos para aprender tecnologia. Esta ementa resume o jogo, que já está no ar; o documento de design traz os detalhes.",
+  "en": "Koala.app is part of Code Fauna, a free and open source collection of games to learn technology. This syllabus sums up the game, which is already live; the design document has the details."
  }
 }

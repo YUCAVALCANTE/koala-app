@@ -1,0 +1,11 @@
+name: motor_dart
+description: Motor que roda o Dart escrito pela pessoa no navegador (dart_eval compilado para WebAssembly).
+publish_to: none
+environment:
+  sdk: ^3.8.0
+dependencies:
+  dart_eval: 1.0.2
+dependency_overrides:
+  # cópia do dart_eval 1.0.2 com um remendo (conjuntos no WebAssembly); ver LEIAME.md
+  dart_eval:
+    path: terceiros/dart_eval

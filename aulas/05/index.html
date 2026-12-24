@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://*.goatcounter.com; font-src 'self'; connect-src 'self' https://*.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>Estado e eventos: aula grátis de Flutter e Dart · Koala.app</title>
+<meta name="description" content="Mundo 5 do Koala.app: Guardar estado no lugar certo e atualizar a tela quando algo acontece. 4 casos da vila de Kora, com a ideia, as palavras novas e a regra de cada um.">
+<link rel="canonical" href="https://yucavalcante.com/koala-app/aulas/05/">
+<meta name="theme-color" content="#f6efe2">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="../../img/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Estado e eventos: aula grátis de Flutter e Dart · Koala.app">
+<meta property="og:description" content="Mundo 5 do Koala.app: Guardar estado no lugar certo e atualizar a tela quando algo acontece. 4 casos da vila de Kora, com a ideia, as palavras novas e a regra de cada um.">
+<meta property="og:url" content="https://yucavalcante.com/koala-app/aulas/05/">
+<meta property="og:image" content="https://yucavalcante.com/koala-app/img/capa.png">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../css/jogo.css?v=1">
+<link rel="stylesheet" href="../../css/aula.css?v=1">
+<script type="application/ld+json">
+[
+ {
+  "@context": "https://schema.org",
+  "@type": "LearningResource",
+  "name": "Estado e eventos",
+  "description": "Mundo 5 do Koala.app: Guardar estado no lugar certo e atualizar a tela quando algo acontece. 4 casos da vila de Kora, com a ideia, as palavras novas e a regra de cada um.",
+  "url": "https://yucavalcante.com/koala-app/aulas/05/",
+  "inLanguage": "pt-BR",
+  "isAccessibleForFree": true,
+  "learningResourceType": [
+   "Lesson",
+   "Game"
+  ],
+  "educationalLevel": "Iniciante",
+  "teaches": [
+   "setState",
+   "Elevar o estado",
+   "Callback",
+   "Async gap",
+   "mounted",
+   "ListenableBuilder",
+   "ViewModel",
+   "Repository",
+   "Injeção de dependência",
+   "ref.watch",
+   "emit",
+   "BlocListener"
+  ],
+  "image": "https://yucavalcante.com/koala-app/img/capa.png",
+  "isPartOf": {
+   "@type": "Course",
+   "name": "Koala.app · Curso de Flutter e Dart grátis",
+   "url": "https://yucavalcante.com/koala-app/",
+   "provider": {
+    "@type": "Organization",
+    "name": "Code Fauna",
+    "url": "https://yucavalcante.com/code-fauna/"
+   }
+  },
+  "license": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+ },
+ {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+   {
+    "@type": "ListItem",
+    "position": 1,
+    "name": "Code Fauna",
+    "item": "https://yucavalcante.com/code-fauna/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 2,
+    "name": "Koala.app",
+    "item": "https://yucavalcante.com/koala-app/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 3,
+    "name": "Aulas",
+    "item": "https://yucavalcante.com/koala-app/aulas/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 4,
+    "name": "Estado e eventos",
+    "item": "https://yucavalcante.com/koala-app/aulas/05/"
+   }
+  ]
+ }
+]
+</script>
+<script src="/code-fauna/js/medicao.js" defer></script>
+</head>
+<body class="aula">
+<a class="pular" href="#aula">Pular para o conteúdo</a>
+<header class="topo">
+  <div class="topo-in">
+    <a class="voltar-cf" href="/code-fauna/" aria-label="Voltar para a Code Fauna"><span aria-hidden="true">‹</span><span class="vt" aria-hidden="true">Code Fauna</span></a>
+    <a class="marca" href="../../">Koala<b>.app</b></a>
+    <nav class="topo-acoes" aria-label="Atalhos"><a class="btn mini" href="../../">Jogar</a></nav>
+  </div>
+</header>
+<main id="aula" class="aula-in">
+  <nav class="trilha" aria-label="Você está em"><a href="../../">Koala.app</a> › <a href="../">Aulas</a> › Mundo 5</nav>
+  <header class="aula-topo">
+    <p class="kicker-claro">Aula grátis · Mundo 5 · <span lang="en">State</span></p>
+    <h1>Estado e eventos</h1>
+    <p class="sub">Fazer o contador do carrinho reagir a cada toque. Ao final, você vai saber: guardar estado no lugar certo e atualizar a tela quando algo acontece.</p>
+    <p><a class="btn" href="../../#/mundo/5">Praticar este mundo jogando</a></p>
+  </header>
+    <section class="pagina capitulo" aria-labelledby="c0">
+      <p class="kicker">Missão 5.1</p>
+      <h2 id="c0">O contador do carrinho</h2>
+      <p class="caso">Dona Lurdes toca três vezes em &quot;Adicionar sonho&quot; e o carrinho continua dizendo zero. &quot;Se o botão não obedece, eu volto para o caderninho&quot;, ela avisa. O Pipo jura que o número está aumentando &quot;lá dentro&quot;. Os dois têm razão, e é aí que mora o problema.</p>
+      <h3>A ideia</h3>
+      <p><strong>Estado</strong> é qualquer dado que pode mudar enquanto a tela está aberta e que muda o que se vê. Num StatefulWidget, o estado mora no objeto <strong>State</strong>, que sobrevive aos builds. Mudar um campo não redesenha nada: é o <strong>setState</strong> que marca o State como sujo e agenda um build no próximo quadro. Estado <strong>efêmero</strong> (a aba aberta, um campo sendo digitado) fica no próprio widget; estado <strong>de app</strong> (carrinho, usuário logado) é usado por várias telas e precisa morar mais acima. Quando dois widgets irmãos precisam do mesmo dado, <strong>eleve o estado</strong> ao ancestral comum: o valor desce como parâmetro e os eventos sobem como <strong>callbacks</strong>. Trate o estado como <strong>imutável</strong>: em vez de mexer na lista por dentro, crie um estado novo a partir de uma cópia. Fica fácil comparar, desfazer e testar.</p>
+      <h3>Palavras novas</h3>
+        <dl class="termos">
+          <div><dt>setState</dt><dd>Avisa o Flutter que o State mudou e precisa de um build novo.</dd></div>
+          <div><dt>Elevar o estado</dt><dd>Mover o dado para o ancestral comum dos widgets que o usam.</dd></div>
+          <div><dt>Callback</dt><dd>Uma função passada para o filho, que ele chama para avisar o pai de um evento.</dd></div>
+        </dl>
+      <p class="regra-aula"><span>Para o diário:</span> Estado mora no <strong>State</strong> e só aparece com <strong>setState</strong>. Se dois widgets usam o mesmo dado, <strong>eleve-o</strong> ao ancestral comum: valor desce, callback sobe.</p>
+      <p lang="en" class="em-ingles"><span>In English:</span> The cart counter. State lives in the <strong>State</strong> and only shows with <strong>setState</strong>. If two widgets use the same data, <strong>lift it</strong> to the common ancestor: value goes down, callback goes up.</p>
+    </section>
+    <section class="pagina capitulo" aria-labelledby="c1">
+      <p class="kicker">Missão 5.2</p>
+      <h2 id="c1">Quando a tela sai antes da resposta</h2>
+      <p class="caso">A tela &quot;Acompanhar pedido&quot; do Pipo funciona no Wi-Fi da padaria. No 3G da vila, os relatórios de falha enchem de &quot;setState() called after dispose()&quot;, a bateria da Dona Lurdes acaba ao meio-dia e, quando ela troca de um pedido para outro, a tela continua mostrando o primeiro. A Koala desenha numa folha a vida de um State, do nascimento ao descarte, e marca onde cada defeito acontece.</p>
+      <h3>A ideia</h3>
+      <p>Um State nasce com <strong>initState</strong> (uma vez: assine streams, crie controllers e Timers), recebe <strong>didChangeDependencies</strong> quando algo herdado (tema, MediaQuery) muda, roda <strong>build</strong> muitas vezes, recebe <strong>didUpdateWidget(oldWidget)</strong> quando o pai o reconstrói com configuração nova, e morre no <strong>dispose</strong>, onde tudo o que foi aberto tem que ser fechado. Entre um <strong>await</strong> e a linha seguinte, a pessoa pode ter saído: confira <strong>mounted</strong> (no State) ou <strong>context.mounted</strong> (num callback de StatelessWidget) antes de usar o State ou o context. Para estado compartilhado simples, <strong>ValueNotifier</strong> e <strong>ChangeNotifier</strong> com <strong>ListenableBuilder</strong> reconstroem só o trecho que escuta. Pacotes como provider, Riverpod e Bloc resolvem injeção, testes e muitas fontes assíncronas; vale adotar quando o problema aparece, não por moda.</p>
+      <h3>Palavras novas</h3>
+        <dl class="termos">
+          <div><dt>Async gap</dt><dd>O intervalo de um await, em que a tela pode ter sido fechada.</dd></div>
+          <div><dt>mounted</dt><dd>Verdadeiro enquanto o State está na árvore; falso depois do dispose.</dd></div>
+          <div><dt>ListenableBuilder</dt><dd>Reconstrói só o seu builder quando um Listenable (ValueNotifier, ChangeNotifier) avisa.</dd></div>
+        </dl>
+      <p class="regra-aula"><span>Para o diário:</span> <strong>Quem abre no initState fecha no dispose.</strong> Depois de todo await, confira <strong>mounted</strong> ou <strong>context.mounted</strong>; configuração nova chega em <strong>didUpdateWidget</strong>.</p>
+      <p lang="en" class="em-ingles"><span>In English:</span> When the screen leaves before the answer. <strong>Whatever opens in initState closes in dispose.</strong> After every await, check <strong>mounted</strong> or <strong>context.mounted</strong>; new configuration arrives in <strong>didUpdateWidget</strong>.</p>
+    </section>
+    <section class="pagina capitulo" aria-labelledby="c2">
+      <p class="kicker">Missão 5.3</p>
+      <h2 id="c2">A tela de 300 linhas</h2>
+      <p class="caso">A TelaCardapio do Pipo tem 300 linhas: faz o GET na API, lê o JSON, calcula o desconto da broa, grava favoritos, decide quando mostrar &quot;Nenhum pão hoje&quot; e ainda abre SnackBar. Para testar a mensagem de cardápio vazio, ele desliga o Wi-Fi da padaria. &quot;E para testar o erro 503?&quot;, pergunta a Koala. O Pipo fica quieto. Ela pega a tesoura: a tela vai virar quatro peças com uma responsabilidade cada.</p>
+      <h3>A ideia</h3>
+      <p>O guia de arquitetura do Flutter (docs.flutter.dev/app-architecture) separa o app em duas camadas. Na de <strong>interface</strong>, a <strong>View</strong> (os widgets) só desenha o estado e repassa eventos, e o <strong>ViewModel</strong> guarda o estado daquela tela, transforma dados no que ela mostra e expõe comandos como carregar(). Ele estende <strong>ChangeNotifier</strong>, e a View escuta com <strong>ListenableBuilder</strong>. Na camada de <strong>dados</strong>, o <strong>Repository</strong> é a fonte da verdade de um tipo de dado (cache, nova tentativa, conversão do JSON para Produto) e o <strong>Service</strong> só conversa com o mundo de fora (HTTP, plugin da plataforma), sem guardar estado. As dependências entram pelo <strong>construtor</strong>: no app, uma composição no topo (ou o pacote provider) monta as peças; no teste, você passa um repositório falso. O fluxo é de mão única: eventos descem da View para os dados, e o estado novo sobe. O ViewModel não conhece BuildContext: navegar e mostrar SnackBar é a View reagindo ao estado.</p>
+      <h3>Palavras novas</h3>
+        <dl class="termos">
+          <div><dt>ViewModel</dt><dd>Guarda o estado de uma tela e os comandos que a mudam; testável sem Flutter.</dd></div>
+          <div><dt>Repository</dt><dd>Fonte da verdade de um tipo de dado: busca, guarda em cache e entrega modelos do domínio.</dd></div>
+          <div><dt>Injeção de dependência</dt><dd>Receber as peças de que precisa pelo construtor, em vez de criá-las por dentro.</dd></div>
+        </dl>
+      <p class="regra-aula"><span>Para o diário:</span> <strong>View</strong> desenha e repassa eventos; <strong>ViewModel</strong> guarda o estado da tela e os comandos; <strong>Repository</strong> é a fonte da verdade; <strong>Service</strong> fala com fora. Tudo entra pelo <strong>construtor</strong>, e o teste passa falsos.</p>
+      <p lang="en" class="em-ingles"><span>In English:</span> The 300-line screen. The <strong>View</strong> draws and forwards events; the <strong>ViewModel</strong> holds the screen&#x27;s state and commands; the <strong>Repository</strong> is the source of truth; the <strong>Service</strong> talks to the outside. Everything comes in through the <strong>constructor</strong>, and tests pass fakes.</p>
+    </section>
+    <section class="pagina capitulo" aria-labelledby="c3">
+      <p class="kicker">Missão 5.4</p>
+      <h2 id="c3">Riverpod e Bloc no código dos outros</h2>
+      <p class="caso">A cooperativa da vila contratou o Pipo para manter dois apps prontos: o de pedidos, escrito com Bloc, e o da agenda do posto, com Riverpod. No primeiro dia, o total do carrinho não atualiza, o aviso de erro aparece três vezes e a tela de horários pisca sozinha. &quot;Eu só sei setState&quot;, ele confessa. A Koala sorri: &quot;Então você já sabe o mais difícil. O resto são as mesmas regras com outros nomes.&quot;</p>
+      <h3>A ideia</h3>
+      <p>No <strong>Riverpod</strong> (versão 3), o estado mora em <strong>providers</strong>; um <strong>Notifier</strong> (ou <strong>AsyncNotifier</strong>, para dados que chegam da rede) tem build() e muda com <strong>state = novo</strong>. Num ConsumerWidget, <strong>ref.watch</strong> lê e <strong>se inscreve</strong> (o widget reconstrói quando muda), <strong>ref.read</strong> lê uma vez, para usar dentro de um onPressed, e <strong>ref.listen</strong> dispara efeitos únicos, como SnackBar. Desde a versão 3, todo provider compara o valor novo com <strong>==</strong> antes de avisar, e provider que falha é <strong>tentado de novo sozinho</strong>, depois de um intervalo. No <strong>Bloc</strong> (flutter_bloc 9), uma <strong>Cubit</strong> muda com <strong>emit(novo)</strong> e um Bloc recebe eventos com on&lt;Evento&gt;; <strong>BlocBuilder</strong> desenha, <strong>BlocListener</strong> faz efeitos únicos (navegar, SnackBar), e emit de um estado <strong>igual</strong> ao atual é ignorado. A regra que une os dois é a da m05a: <strong>o estado é um objeto novo</strong>. Mudar a lista por dentro e emitir o mesmo objeto é emitir algo igual a si mesmo, e ninguém fica sabendo. Nos testes, providers são trocados por falsos com ProviderScope(overrides: ...), e Cubits recebem o repositório pelo construtor.</p>
+      <h3>Palavras novas</h3>
+        <dl class="termos">
+          <div><dt>ref.watch</dt><dd>Lê um provider e reconstrói o widget quando o valor muda.</dd></div>
+          <div><dt>emit</dt><dd>Entrega um estado novo numa Cubit ou Bloc; estado igual ao atual é ignorado.</dd></div>
+          <div><dt>BlocListener</dt><dd>Reage a mudanças de estado com efeitos únicos, sem redesenhar.</dd></div>
+        </dl>
+      <p class="regra-aula"><span>Para o diário:</span> Com Riverpod ou Bloc: <strong>watch e BlocBuilder desenham</strong>, <strong>read age num toque</strong>, <strong>listen e BlocListener fazem efeitos únicos</strong>, e o estado é sempre <strong>um objeto novo</strong>.</p>
+      <p lang="en" class="em-ingles"><span>In English:</span> Riverpod and Bloc in other people&#x27;s code. With Riverpod or Bloc: <strong>watch and BlocBuilder draw</strong>, <strong>read acts on a tap</strong>, <strong>listen and BlocListener do one-off effects</strong>, and state is always <strong>a new object</strong>.</p>
+    </section>
+  <nav class="vizinhos" aria-label="Outros mundos"><a href="../04/">‹ Mundo 4</a> <a href="../06/">Mundo 6 ›</a></nav>
+</main>
+<footer class="rodape">
+  <p>Koala.app faz parte da <a href="/code-fauna/">Code Fauna</a>: jogos educacionais gratuitos e open source. Conteúdo sob CC BY-NC-SA 4.0. A vila de Kora e seus moradores são fictícios, feitos para ensinar.</p>
+  <p class="links"><a href="/code-fauna/privacidade/">Privacidade</a> <a href="/code-fauna/termos/">Termos de uso</a></p>
+</footer>
+</body>
+</html>

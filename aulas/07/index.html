@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://*.goatcounter.com; font-src 'self'; connect-src 'self' https://*.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>Formulários e validação: aula grátis de Flutter e Dart · Koala.app</title>
+<meta name="description" content="Mundo 7 do Koala.app: Criar formulários que validam na hora certa e explicam o erro. 2 casos da vila de Kora, com a ideia, as palavras novas e a regra de cada um.">
+<link rel="canonical" href="https://yucavalcante.com/koala-app/aulas/07/">
+<meta name="theme-color" content="#f6efe2">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="../../img/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Formulários e validação: aula grátis de Flutter e Dart · Koala.app">
+<meta property="og:description" content="Mundo 7 do Koala.app: Criar formulários que validam na hora certa e explicam o erro. 2 casos da vila de Kora, com a ideia, as palavras novas e a regra de cada um.">
+<meta property="og:url" content="https://yucavalcante.com/koala-app/aulas/07/">
+<meta property="og:image" content="https://yucavalcante.com/koala-app/img/capa.png">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../css/jogo.css?v=1">
+<link rel="stylesheet" href="../../css/aula.css?v=1">
+<script type="application/ld+json">
+[
+ {
+  "@context": "https://schema.org",
+  "@type": "LearningResource",
+  "name": "Formulários e validação",
+  "description": "Mundo 7 do Koala.app: Criar formulários que validam na hora certa e explicam o erro. 2 casos da vila de Kora, com a ideia, as palavras novas e a regra de cada um.",
+  "url": "https://yucavalcante.com/koala-app/aulas/07/",
+  "inLanguage": "pt-BR",
+  "isAccessibleForFree": true,
+  "learningResourceType": [
+   "Lesson",
+   "Game"
+  ],
+  "educationalLevel": "Iniciante",
+  "teaches": [
+   "Validator",
+   "Dígito verificador",
+   "autovalidateMode",
+   "FocusNode",
+   "TextInputFormatter",
+   "Validação assíncrona"
+  ],
+  "image": "https://yucavalcante.com/koala-app/img/capa.png",
+  "isPartOf": {
+   "@type": "Course",
+   "name": "Koala.app · Curso de Flutter e Dart grátis",
+   "url": "https://yucavalcante.com/koala-app/",
+   "provider": {
+    "@type": "Organization",
+    "name": "Code Fauna",
+    "url": "https://yucavalcante.com/code-fauna/"
+   }
+  },
+  "license": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+ },
+ {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+   {
+    "@type": "ListItem",
+    "position": 1,
+    "name": "Code Fauna",
+    "item": "https://yucavalcante.com/code-fauna/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 2,
+    "name": "Koala.app",
+    "item": "https://yucavalcante.com/koala-app/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 3,
+    "name": "Aulas",
+    "item": "https://yucavalcante.com/koala-app/aulas/"
+   },
+   {
+    "@type": "ListItem",
+    "position": 4,
+    "name": "Formulários e validação",
+    "item": "https://yucavalcante.com/koala-app/aulas/07/"
+   }
+  ]
+ }
+]
+</script>
+<script src="/code-fauna/js/medicao.js" defer></script>
+</head>
+<body class="aula">
+<a class="pular" href="#aula">Pular para o conteúdo</a>
+<header class="topo">
+  <div class="topo-in">
+    <a class="voltar-cf" href="/code-fauna/" aria-label="Voltar para a Code Fauna"><span aria-hidden="true">‹</span><span class="vt" aria-hidden="true">Code Fauna</span></a>
+    <a class="marca" href="../../">Koala<b>.app</b></a>
+    <nav class="topo-acoes" aria-label="Atalhos"><a class="btn mini" href="../../">Jogar</a></nav>
+  </div>
+</header>
+<main id="aula" class="aula-in">
+  <nav class="trilha" aria-label="Você está em"><a href="../../">Koala.app</a> › <a href="../">Aulas</a> › Mundo 7</nav>
+  <header class="aula-topo">
+    <p class="kicker-claro">Aula grátis · Mundo 7 · <span lang="en">Forms</span></p>
+    <h1>Formulários e validação</h1>
+    <p class="sub">Validar o cadastro na farmácia com mensagens claras. Ao final, você vai saber: criar formulários que validam na hora certa e explicam o erro.</p>
+    <p><a class="btn" href="../../#/mundo/7">Praticar este mundo jogando</a></p>
+  </header>
+    <section class="pagina capitulo" aria-labelledby="c0">
+      <p class="kicker">Missão 7.1</p>
+      <h2 id="c0">O cadastro da farmácia</h2>
+      <p class="caso">A Dona Lurdes tentou se cadastrar no app da farmácia para retirar o remédio da pressão. Abriu a tela e o campo de celular já estava vermelho, gritando &quot;Campo inválido&quot;. Digitou o número com parênteses, como está no cartão dela, e o app recusou. &quot;Inválido o quê? Eu sei o meu número!&quot; E o farmacêutico conta que, na semana passada, o app aceitou um CPF com um número trocado e a receita foi para o cadastro errado. O Pipo fez esse formulário em uma tarde. Vamos consertar.</p>
+      <h3>A ideia</h3>
+      <p>No Flutter, um <strong>Form</strong> agrupa campos e guarda o estado deles; você o identifica com uma <strong>GlobalKey&lt;FormState&gt;</strong>. Cada <strong>TextFormField</strong> tem um <strong>validator</strong>: uma função que recebe o texto e devolve <strong>null quando está válido</strong> ou uma <strong>String com a mensagem</strong> quando não está. Chamar <code>_form.currentState!.validate()</code> roda todos os validators, mostra as mensagens e devolve se tudo passou. O <strong>autovalidateMode</strong> decide se os campos também validam sozinhos: <code>disabled</code> (só quando você chama validate), <code>always</code> (desde a abertura, inclusive vazio), <code>onUserInteraction</code> (a cada mudança, depois que a pessoa mexe no campo) ou <code>onUnfocus</code> (desde o Flutter 3.24: confere quando a pessoa sai do campo, sem brigar a cada letra). Uma boa regra <strong>aceita os jeitos reais de escrever</strong> (máscara, espaços) e confere o que importa: o CPF tem <strong>dígitos verificadores</strong> que pegam número trocado. E uma boa mensagem diz <strong>o que fazer</strong>, não só que está errado.</p>
+      <h3>Palavras novas</h3>
+        <dl class="termos">
+          <div><dt>Validator</dt><dd>Função <code>String? Function(String?)</code>: null é válido, texto é a mensagem de erro.</dd></div>
+          <div><dt>Dígito verificador</dt><dd>Número calculado a partir dos outros; se alguém troca um dígito, a conta não fecha.</dd></div>
+          <div><dt>autovalidateMode</dt><dd>Quando os campos validam sozinhos: nunca, sempre, a cada mudança depois da interação ou ao sair do campo (onUnfocus).</dd></div>
+        </dl>
+      <p class="regra-aula"><span>Para o diário:</span> O validator devolve <strong>null quando está certo</strong> e uma mensagem que <strong>diz o que fazer</strong> quando não está; a regra aceita os jeitos reais de escrever e confere o que importa (dígitos verificadores); o envio passa sempre por <strong>validate()</strong>.</p>
+      <p lang="en" class="em-ingles"><span>In English:</span> The pharmacy sign-up. The validator returns <strong>null when it is right</strong> and a message that <strong>says what to do</strong> when it is not; the rule accepts the real ways people type and checks what matters (check digits); sending always goes through <strong>validate()</strong>.</p>
+    </section>
+    <section class="pagina capitulo" aria-labelledby="c1">
+      <p class="kicker">Missão 7.2</p>
+      <h2 id="c1">Um formulário de quem trabalha na área</h2>
+      <p class="caso">O posto de saúde pediu ao Pipo o cadastro de agentes comunitários: nome, CPF, celular, e-mail e unidade. Na primeira semana chegaram quatro reclamações: um agente foi cadastrado duas vezes porque tocou duas vezes em &quot;Cadastrar&quot; com a rede lenta; outro perdeu tudo o que digitou quando a internet caiu; no celular pequeno da agente Rosa, com letra grande, o teclado cobre o campo e o botão some; e o teste de memória acusou vazamento na tela. A Koala abriu o código com ele.</p>
+      <h3>A ideia</h3>
+      <p>Formulário profissional cuida do que acontece <strong>em volta</strong> da validação. <strong>TextEditingController</strong> e <strong>FocusNode</strong> são objetos com ouvintes: quem cria <strong>descarta no dispose()</strong>. <strong>textInputAction: TextInputAction.next</strong> e <strong>onFieldSubmitted</strong> levam ao próximo campo; <strong>autofillHints</strong> deixam o sistema preencher nome e e-mail; <strong>inputFormatters</strong> mexem no texto a cada mudança (filtrar, limitar, pôr máscara): um formatter recebe o valor antigo e o novo e devolve o valor final, com o cursor. Checagens que dependem do servidor (CPF já cadastrado) são <strong>assíncronas</strong> e não cabem no validator, que é síncrono: rode-as no envio e mostre o erro no campo. Durante o envio, <strong>desabilite o botão</strong> (onPressed: null), e num erro de rede <strong>mantenha o que foi digitado</strong>. Por fim, o teclado ocupa metade da tela: o Scaffold encolhe o corpo (<code>resizeToAvoidBottomInset</code>), então formulário <strong>rola</strong> (SingleChildScrollView) e botões lado a lado precisam poder <strong>quebrar linha</strong> com letra grande.</p>
+      <h3>Palavras novas</h3>
+        <dl class="termos">
+          <div><dt>FocusNode</dt><dd>Objeto que representa o foco de um campo; deixa mover o foco por código e precisa de dispose().</dd></div>
+          <div><dt>TextInputFormatter</dt><dd>Recebe o valor antigo e o novo a cada mudança (digitada ou colada) e devolve o texto final com a seleção.</dd></div>
+          <div><dt>Validação assíncrona</dt><dd>Checagem que precisa esperar uma resposta (servidor, banco) e por isso roda fora do validator.</dd></div>
+        </dl>
+      <p class="regra-aula"><span>Para o diário:</span> Formulário profissional: <strong>dispose</strong> em controllers e FocusNodes, máscara como <strong>função do texto novo</strong>, checagem no servidor <strong>no envio</strong>, botão <strong>desabilitado enquanto envia</strong>, erro que <strong>não apaga</strong> o que foi digitado e tela que <strong>rola</strong> com teclado e letra grande.</p>
+      <p lang="en" class="em-ingles"><span>In English:</span> A form fit for professionals. A professional form: <strong>dispose</strong> of controllers and FocusNodes, a mask as a <strong>function of the new text</strong>, server checks <strong>on submit</strong>, button <strong>disabled while sending</strong>, errors that <strong>don&#x27;t erase</strong> what was typed and a screen that <strong>scrolls</strong> with the keyboard and large text.</p>
+    </section>
+  <nav class="vizinhos" aria-label="Outros mundos"><a href="../06/">‹ Mundo 6</a> <a href="../08/">Mundo 8 ›</a></nav>
+</main>
+<footer class="rodape">
+  <p>Koala.app faz parte da <a href="/code-fauna/">Code Fauna</a>: jogos educacionais gratuitos e open source. Conteúdo sob CC BY-NC-SA 4.0. A vila de Kora e seus moradores são fictícios, feitos para ensinar.</p>
+  <p class="links"><a href="/code-fauna/privacidade/">Privacidade</a> <a href="/code-fauna/termos/">Termos de uso</a></p>
+</footer>
+</body>
+</html>

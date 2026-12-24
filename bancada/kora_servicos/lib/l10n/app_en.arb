@@ -1,0 +1,10 @@
+{
+  "@@locale": "en",
+  "tituloApp": "Kora services",
+  "saudacao": "Good morning! What do you need today?",
+  "abaInicio": "Home",
+  "abaPedidos": "Orders",
+  "pedidosAbertos": "{n, plural, =0{No open orders} =1{1 open order} other{{n} open orders}}",
+  "pedidoTitulo": "Order {id}",
+  "pedidoNaoEncontrado": "We couldn't find that order. Check the link."
+}

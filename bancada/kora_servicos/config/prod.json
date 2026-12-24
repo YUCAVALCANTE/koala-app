@@ -1,0 +1,5 @@
+{
+  "FLAVOR": "prod",
+  "API_URL": "https://api.kora.example",
+  "NOME_APP": "Serviços de Kora"
+}
