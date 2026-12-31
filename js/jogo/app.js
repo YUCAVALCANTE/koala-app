@@ -1,5 +1,6 @@
 // Koala.app: abertura do jogo, rotas e telas (início, mapa da vila de Kora, mundo, diário, broches).
 // Rotas: #/  #/mundo/N  #/missao/ID  #/revisao  #/diagnostico[/N]  #/projeto  #/diario  #/conquistas  #/certificado
+import { nomeDoMundo } from './nomes.js';
 import { t, tx, L, getLang, setLang, idiomaInicial } from './i18n.js';
 import { h, rico, anunciar, limpar } from './ui.js';
 import * as E from './estado.js';
@@ -133,14 +134,14 @@ function mapaKora() {
       h('h3', { id: `ato-${ai + 1}`, class: 'placa-ato' }, h('span', {}, t('ato', { n: ai + 1 })), ' ', tx(a.nome)),
       h('ul', { class: 'casas' }, C.mundos.filter(m => m.ato === ai + 1).map(casaMundo),
         ai === C.atos.length - 1 && C.projeto ? h('li', { class: `casa-mundo mapa-projeto${tudo ? '' : ' travado'}${projetoFeito ? ' completo' : ''}` },
-          tudo ? h('a', { href: '#/projeto' }, conteudoCasa('★', L('Projeto final', 'Final project'), tx(C.projeto.titulo), 'projeto', null, null, false))
-            : h('span', { class: 'casa-in', 'aria-disabled': 'true' }, conteudoCasa('★', L('Projeto final', 'Final project'), tx(C.projeto.titulo), 'projeto', null, L('Abre quando todas as missões estiverem concluídas', 'Opens when every mission is complete'), false))) : null)))));
+          tudo ? h('a', { href: '#/projeto' }, conteudoCasa('★', L('Projeto final', 'Final project'), tx(C.projeto.titulo), 'projeto', null, null))
+            : h('span', { class: 'casa-in', 'aria-disabled': 'true' }, conteudoCasa('★', L('Projeto final', 'Final project'), tx(C.projeto.titulo), 'projeto', null, L('Abre quando todas as missões estiverem concluídas', 'Opens when every mission is complete')))) : null)))));
 }
 
-function conteudoCasa(num, nome, tema, ic, pontos, oculto, ingles = true) {
+function conteudoCasa(num, nome, tema, ic, pontos, oculto) {
   return [
     h('span', { class: 'casa-tile', 'aria-hidden': 'true' }, h('img', { src: `img/mundos/${ic}.webp`, alt: '', width: 72, height: 72, loading: 'lazy', decoding: 'async' }), h('span', { class: 'casa-num' }, typeof num === 'number' ? String(num).padStart(2, '0') : num)),
-    h('span', { class: 'casa-tx' }, h('span', { class: 'casa-nome', lang: ingles ? 'en' : null }, nome), h('span', { class: 'casa-tema' }, tema),
+    h('span', { class: 'casa-tx' }, h('span', { class: 'casa-nome' }, nome), h('span', { class: 'casa-tema' }, tema),
       pontos ? h('span', { class: 'casa-pontos', 'aria-hidden': 'true' }, pontos) : null),
     oculto ? h('span', { class: 'visualmente-oculto' }, `. ${oculto}`) : null];
 }
@@ -149,7 +150,7 @@ function casaMundo(m) {
   const lib = mundoLiberado(C, m);
   const f = feitasNoMundo(m), n = m.missoes.length;
   const pontos = m.missoes.map(id => h('i', { class: situacao(C, id) === 'concluida' ? 'cheia' : '' }));
-  const conteudo = conteudoCasa(m.numero, m.nome, tx(m.tema), `mundo-${String(m.numero).padStart(2, '0')}`, pontos, lib ? t('missoesDe', { a: f, b: n }) : t('travado', { n: m.numero - 1 }));
+  const conteudo = conteudoCasa(m.numero, nomeDoMundo(m.nome), tx(m.tema), `mundo-${String(m.numero).padStart(2, '0')}`, pontos, lib ? t('missoesDe', { a: f, b: n }) : t('travado', { n: m.numero - 1 }));
   return h('li', { class: `casa-mundo mundo-${m.numero}${lib ? '' : ' travado'}${f === n ? ' completo' : f ? ' meio' : ''}`, 'data-mundo': m.numero },
     lib ? h('a', { href: `#/mundo/${m.numero}` }, conteudo) : h('span', { class: 'casa-in', 'aria-disabled': 'true' }, conteudo));
 }
@@ -169,7 +170,7 @@ function telaMundo(n) {
         h('img', { class: 'mundo-tile', src: `img/mundos/mundo-${String(m.numero).padStart(2, '0')}.webp`, alt: '', width: 150, height: 150 }),
         h('div', { class: 'mundo-tit' },
           h('p', { class: 'kicker' }, `${t('ato', { n: m.ato })} · ${tx(ato.nome)} · ${t('mundo', { n: m.numero })}`),
-          h('h1', { tabindex: '-1' }, h('span', { lang: 'en' }, m.nome), h('small', {}, tx(m.tema))),
+          h('h1', { tabindex: '-1' }, nomeDoMundo(m.nome), h('small', {}, tx(m.tema))),
           rico(m.missao, 'p', { class: 'lead' }))),
       h('section', { class: 'mundo-missoes', 'aria-labelledby': 'sum-t' },
         h('h2', { id: 'sum-t', class: 'visualmente-oculto' }, t('sumario')),
@@ -200,7 +201,7 @@ function telaDiario() {
     h('article', { class: 'diario' }, h('h1', { tabindex: '-1' }, t('diario')),
       h('p', { class: 'sub' }, L('Cada missão concluída deixa aqui a sua regra, bordada na etiqueta do mundo.', 'Each mission you complete leaves its rule here, stitched on the world\'s label.')),
       feitas.length ? h('div', { class: 'placas' }, C.mundos.filter(m => m.missoes.some(id => feitas.includes(id))).map(m => h('section', { class: `placa placa-feltro ato-${m.ato}` },
-        h('h2', {}, h('span', { class: 'placa-n' }, String(m.numero).padStart(2, '0')), ' ', h('span', { lang: 'en' }, m.nome), h('small', {}, tx(m.tema))),
+        h('h2', {}, h('span', { class: 'placa-n' }, String(m.numero).padStart(2, '0')), ' ', nomeDoMundo(m.nome), h('small', {}, tx(m.tema))),
         h('ul', {}, m.missoes.filter(id => feitas.includes(id)).map(id => h('li', {}, h('b', {}, tx(C.missoes[id].titulo)), rico(C.missoes[id].regra, 'span')))))))
         : h('div', { class: 'vazio placa-feltro' }, h('img', { src: 'img/bichos/koala.webp', alt: '', width: 72, height: 72 }),
           h('p', {}, L('O diário ainda está vazio. Cada missão concluída deixa aqui a sua regra.', 'The journal is still empty. Each mission you complete leaves its rule here.')))),
