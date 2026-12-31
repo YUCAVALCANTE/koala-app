@@ -45,7 +45,7 @@ const T = {
     quemKoala: 'Koala, guia da vila', quemPipo: 'Pipo, aprendiz', quemLurdes: 'Dona Lurdes, dona da padaria',
     rodape: 'Koala.app faz parte da Code Fauna. Gratuito e open source.', privacidade: 'Privacidade', termosUso: 'Termos de uso', ementa: 'Ementa', codigo: 'Código no GitHub',
     erroCarregar: 'Não deu para abrir o jogo. Tente atualizar a página.', semArmazenamento: 'Este navegador não deixa guardar o progresso. Dá para jogar, mas ele some ao fechar.',
-    nivelNome1: 'Filhote de bolsa', nivelNome2: 'Primeira tela', nivelNome3: 'Árvore de widgets', nivelNome4: 'Estado em dia', nivelNome5: 'App que não cai', nivelNome6: 'App inclusivo', nivelNome7: 'Na loja',
+    nivelNome1: 'Filhote de bolsa', nivelNome2: 'Primeira tela', nivelNome3: 'Árvore de widgets', nivelNome4: 'Estado em dia', nivelNome5: 'App que não cai', nivelNome6: 'App inclusivo', nivelNome7: 'Na loja', nivelNome8: 'Cinco estrelas', nivelNome9: 'App do bairro todo', nivelNome10: 'Orgulho de Kora',
   },
   en: {
     titulo: 'Free Flutter and Dart course, as a game · Koala.app',
@@ -74,7 +74,7 @@ const T = {
     quemKoala: 'Koala, village guide', quemPipo: 'Pipo, apprentice', quemLurdes: 'Dona Lurdes, bakery owner',
     rodape: 'Koala.app is part of Code Fauna. Free and open source.', privacidade: 'Privacy', termosUso: 'Terms of use', ementa: 'Syllabus', codigo: 'Code on GitHub',
     erroCarregar: 'Could not open the game. Try reloading the page.', semArmazenamento: 'This browser won\'t let us save progress. You can play, but it is lost when you close it.',
-    nivelNome1: 'Pouch joey', nivelNome2: 'First screen', nivelNome3: 'Widget tree', nivelNome4: 'State in order', nivelNome5: 'App that never crashes', nivelNome6: 'Inclusive app', nivelNome7: 'In the store',
+    nivelNome1: 'Pouch joey', nivelNome2: 'First screen', nivelNome3: 'Widget tree', nivelNome4: 'State in order', nivelNome5: 'App that never crashes', nivelNome6: 'Inclusive app', nivelNome7: 'In the store', nivelNome8: 'Five stars', nivelNome9: 'The whole neighbourhood’s app', nivelNome10: 'Pride of Kora',
   },
 };
 
