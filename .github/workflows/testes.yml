@@ -49,6 +49,8 @@ jobs:
           for i in $(seq 1 20); do curl -fs http://localhost:8765/ >/dev/null && break; sleep 0.5; done
       - name: Exercícios de Dart, telas e oficinas no motor de verdade
         run: node testes/codigo.mjs http://localhost:8765/
+      - name: Motor do Dart em internet lenta ou que cai
+        run: node testes/motor.mjs http://localhost:8765/
       - name: Jogo inteiro (37 missões, projeto final e certificado)
         run: node testes/jogo.mjs http://localhost:8765/
       - name: Conta com o Supabase simulado

@@ -280,11 +280,24 @@ function editor(inicial, rotulo) {
 
 function painelErro(r, desloc) {
   const e = explicarErro(r, desloc);
-  const titulo = e.fase === 'compilar' ? L('O Dart não compilou', 'The Dart did not compile') : e.fase === 'tempo' ? L('Demorou demais', 'It took too long') : e.fase === 'motor' ? L('O motor de Dart não carregou', 'The Dart engine did not load') : L('Deu erro ao rodar', 'It failed while running');
+  const titulo = e.fase === 'compilar' ? L('O Dart não compilou', 'The Dart did not compile') : e.fase === 'tempo' ? L('Demorou demais', 'It took too long') : e.fase === 'rede' ? L('O Dart não terminou de baixar', 'Dart did not finish downloading') : e.fase === 'motor' ? L('O motor de Dart não carregou', 'The Dart engine did not load') : L('Deu erro ao rodar', 'It failed while running');
   const msg = e.fase === 'tempo' ? L('Passou de 6 segundos: provavelmente um laço que não termina.', 'Over 6 seconds: probably a loop that never ends.')
+    : e.fase === 'rede' ? L('Seu código não foi conferido. Veja a internet e aperte o botão de novo.', 'Your code was not checked. Check your connection and press the button again.')
     : e.fase === 'motor' ? L('Recarregue a página. Se continuar, seu navegador pode não ter WebAssembly com coleta de lixo (Chrome 119+, Firefox 120+, Safari 18.2+).', 'Reload the page. If it persists, your browser may lack WebAssembly garbage collection (Chrome 119+, Firefox 120+, Safari 18.2+).') : e.msg;
   return h('div', { class: 'ed-erro', role: 'alert' }, h('p', { class: 'nota-tit' }, titulo, e.linha ? L(` · linha ${e.linha}`, ` · line ${e.linha}`) : ''), h('pre', {}, msg));
 }
+
+// O que mostrar enquanto espera: na primeira vez o motor ainda está chegando.
+const esperaDart = (saida, texto) => fase => limpar(saida, h('p', { class: 'ed-rodando' }, fase === 'baixando'
+  ? L('Baixando o Dart, só na primeira vez. Com internet lenta pode levar um minuto…', 'Downloading Dart, only the first time. On a slow connection it may take a minute…') : texto));
+// Monta o programa e roda. Se a biblioteca de widgets não chegar, é falha de internet, não do código.
+async function montarERodar(montar, funcao, aoFase) {
+  try { const { programa, deslocamento } = await montar(); return { r: await rodar(programa, funcao, undefined, aoFase), deslocamento }; }
+  catch (e) { return { r: { ok: false, fase: 'rede', erro: String(e?.message || e) }, deslocamento: 0 }; }
+}
+
+// O Dart nem chegou a rodar: não é erro da pessoa, então não conta como tentativa.
+const naoConferiu = r => r.fase === 'rede' || r.fase === 'motor';
 
 // ---------- escrever Dart (conferido por testes) ----------
 function escreverDart(ex) {
@@ -297,10 +310,11 @@ function escreverDart(ex) {
     if (ocupado || travado) return;
     ocupado = true; botao.disabled = true; limpar(saida, h('p', { class: 'ed-rodando' }, L('Compilando e rodando…', 'Compiling and running…')));
     const codigo = ed.valor();
-    const { programa, deslocamento } = await montarTeste(codigo, ex.testes, { comWidgets: !!ex.widgets, preludio: ex.preludio || '' });
-    const r = await rodar(programa, '_koalaTestes');
+    const { r, deslocamento } = await montarERodar(() => montarTeste(codigo, ex.testes, { comWidgets: !!ex.widgets, preludio: ex.preludio || '' }), '_koalaTestes',
+      esperaDart(saida, L('Compilando e rodando…', 'Compiling and running…')));
     ocupado = false; botao.disabled = travado;
     codigoTestado = codigo;
+    if (naoConferiu(r)) { ultimo = null; limpar(saida, painelErro(r, 0)); return; }
     if (!r.ok) { ultimo = { ok: false }; limpar(saida, painelErro(r, deslocamento)); area.dispatchEvent(new CustomEvent('lab-treinou', { bubbles: true, detail: { ok: false } })); return; }
     const res = separarResultados(r.valor, ex.testes.length);
     const oks = res.map((x, i) => !x.erro && x.valor === ex.testes[i].espera);
@@ -365,9 +379,10 @@ function montarTelaEx(ex) {
     if (ocupado || travado) return;
     ocupado = true; botao.disabled = true; limpar(saida, h('p', { class: 'ed-rodando' }, L('Compilando…', 'Compiling…')));
     const codigo = ed.valor();
-    const { programa, deslocamento } = await montarTela(codigo, ex.widget, ex.toques, ex.preludio || '');
-    const r = await rodar(programa, '_koalaTela');
+    const { r, deslocamento } = await montarERodar(() => montarTela(codigo, ex.widget, ex.toques, ex.preludio || ''), '_koalaTela',
+      esperaDart(saida, L('Compilando…', 'Compiling…')));
     ocupado = false; botao.disabled = travado; codigoTestado = codigo;
+    if (naoConferiu(r)) { ultimo = null; limpar(saida, painelErro(r, 0)); return; }
     if (!r.ok) { ultimo = { ok: false }; limpar(previa); limpar(saida, painelErro(r, deslocamento)); area.dispatchEvent(new CustomEvent('lab-treinou', { bubbles: true, detail: { ok: false } })); return; }
     let arvore;
     try { arvore = JSON.parse(r.valor); } catch { ultimo = { ok: false }; limpar(saida, painelErro({ fase: 'rodar', erro: r.valor }, 0)); return; }
