@@ -815,3 +815,7 @@ body, html { background: #f3ebdc url(../img/feltro-creme.webp) repeat; backgroun
   .topo, .rodape, .acoes, .cert-emitir, .voltar, .pagina-cert > .sobre, .pagina-cert > h1 { display: none !important; }
   .certificado { border-color: #000; background: #fff; }
 }
+
+/* janela de entrar: ícone do tamanho do texto */
+.marca-prov { width: 22px; height: 22px; flex: none; }
+.provedores .btn { display: flex; align-items: center; justify-content: center; gap: .7rem; width: 100%; }
