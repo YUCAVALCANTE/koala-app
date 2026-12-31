@@ -2,39 +2,69 @@
 // Monta o programa (biblioteca de widgets + código da pessoa + testes), espera a resposta com tempo máximo
 // e traduz os erros do compilador para algo que dê para agir.
 
-let trabalhador = null, fila = 0;
-const pendentes = new Map();
+let trabalhador = null, fila = 0, pronto = false, vigia = null;
+const pendentes = new Map(); // id -> { fim(resposta), rodando() }
 const BIBLIOTECA = { texto: null };
+const SEM_SINAL = 20000; // quanto esperar sem chegar nenhum pedaço do motor antes de dizer que a internet falhou
 
+// Encerra o worker e responde a quem ainda esperava. O próximo pedido abre um novo.
+function encerrar(resposta) {
+  clearTimeout(vigia); trabalhador?.terminate(); trabalhador = null; pronto = false;
+  const esperando = [...pendentes.values()]; pendentes.clear();
+  esperando.forEach(p => p.fim(resposta));
+}
+function vigiar() { clearTimeout(vigia); vigia = setTimeout(() => encerrar({ falha: 'sem sinal', rede: true }), SEM_SINAL); }
 function novoTrabalhador() {
+  pronto = false;
   trabalhador = new Worker(new URL('../motor/trabalhador.js', import.meta.url), { type: 'module' });
-  trabalhador.onmessage = e => { const p = pendentes.get(e.data.id); if (p) { pendentes.delete(e.data.id); p(e.data); } };
-  trabalhador.onerror = () => { for (const p of pendentes.values()) p({ falha: 'motor' }); pendentes.clear(); trabalhador = null; };
+  trabalhador.onmessage = ({ data: d }) => {
+    if (d.baixou) return vigiar();
+    if (d.pronto) { pronto = true; clearTimeout(vigia); return; }
+    if (d.falha) return encerrar(d);
+    const p = pendentes.get(d.id); if (!p) return;
+    if (d.rodando) return p.rodando();
+    pendentes.delete(d.id); p.fim(d);
+  };
+  // o arquivo do worker (ou o que ele importa) não chegou
+  trabalhador.onerror = e => { e.preventDefault?.(); encerrar({ falha: 'motor', rede: !pronto }); };
+  vigiar();
 }
 
 // carrega o motor cedo (a primeira compilação demora um pouco mais)
 export function aquecer() { if (!trabalhador) { novoTrabalhador(); rodar('int main() => 0;', 'main').catch(() => {}); } }
 
 export async function biblioteca() {
-  if (BIBLIOTECA.texto == null) BIBLIOTECA.texto = await (await fetch(new URL('../motor/kora_ui.dart', import.meta.url))).text();
+  if (BIBLIOTECA.texto == null) {
+    const r = await fetch(new URL('../motor/kora_ui.dart', import.meta.url));
+    if (!r.ok) throw new Error(`biblioteca ${r.status}`);
+    BIBLIOTECA.texto = await r.text();
+  }
   return BIBLIOTECA.texto;
 }
 
-// Roda e devolve { ok, valor } ou { ok: false, fase: 'compilar' | 'rodar' | 'tempo' | 'motor', erro }
-export function rodar(codigo, funcao, limite = 6000) {
+// Roda e devolve { ok, valor } ou { ok: false, fase: 'compilar' | 'rodar' | 'tempo' | 'motor' | 'rede', erro }.
+// O limite conta só depois que o programa começa a rodar: o download do motor não entra nele.
+// aoFase('baixando' | 'rodando') avisa a tela do que está acontecendo.
+export function rodar(codigo, funcao, limite = 6000, aoFase) {
   if (!trabalhador) novoTrabalhador();
   const id = ++fila;
   return new Promise(resolve => {
-    const relogio = setTimeout(() => {
-      pendentes.delete(id);
-      trabalhador?.terminate(); trabalhador = null;   // laço infinito: o worker é descartado e nasce outro
-      resolve({ ok: false, fase: 'tempo', erro: '' });
-    }, limite);
-    pendentes.set(id, d => {
-      clearTimeout(relogio);
-      if (d.falha) { trabalhador?.terminate(); trabalhador = null; return resolve({ ok: false, fase: 'motor', erro: d.falha }); }
-      try { resolve(JSON.parse(d.resposta)); } catch { resolve({ ok: false, fase: 'motor', erro: String(d.resposta) }); }
+    let relogio;
+    pendentes.set(id, {
+      rodando() {
+        aoFase?.('rodando');
+        relogio = setTimeout(() => {   // laço infinito: o worker é descartado e nasce outro
+          pendentes.delete(id); resolve({ ok: false, fase: 'tempo', erro: '' });
+          encerrar({ falha: 'encerrado', rede: true });
+        }, limite);
+      },
+      fim(d) {
+        clearTimeout(relogio);
+        if (d.falha) return resolve({ ok: false, fase: d.rede ? 'rede' : 'motor', erro: d.falha });
+        try { resolve(JSON.parse(d.resposta)); } catch { resolve({ ok: false, fase: 'motor', erro: String(d.resposta) }); }
+      },
     });
+    if (!pronto) aoFase?.('baixando');
     trabalhador.postMessage({ id, codigo, funcao });
   });
 }
