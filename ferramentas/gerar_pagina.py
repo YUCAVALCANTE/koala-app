@@ -9,7 +9,7 @@ C = json.loads((RAIZ / "conteudo" / "jogo.json").read_text(encoding="utf-8"))
 e = lambda s: html.escape(str(s), quote=False)
 URL = "https://yucavalcante.com/koala-app/"
 DESC = ("Jogue o Koala.app: aprenda a criar apps com Flutter e Dart do zero, de graça, montando o app da vila de Kora com a Koala, "
-        "o Pipo e a Dona Lurdes. Dart de verdade rodando no navegador, telas que você vê funcionar e um projeto final. Sem instalar nada e sem conta.")
+        "o Pipo e a Dona Lurdes. Dart de verdade rodando no navegador, telas que você vê funcionar e um projeto final. Sem instalar nada e com a primeira missão sem conta.")
 ld = {"@context": "https://schema.org", "@type": "Course", "name": "Koala.app · Curso de Flutter e Dart grátis",
       "description": "Desenvolvimento de apps do zero, jogando: requisitos e ecossistemas mobile, Dart, widgets e layout, navegação, estado, dados e APIs, testes, acessibilidade, segurança e publicação nas lojas. Dart de verdade rodando no navegador. Gratuito, em português e inglês.",
       "inLanguage": ["pt-BR", "en"], "isAccessibleForFree": True, "url": URL, "image": URL + "img/capa.png",

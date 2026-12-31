@@ -63,8 +63,8 @@ cena_attr = (f' style="--cel-ar:{cel["w"]}/{cel["h"]};--cel-l:{144000 / cel["w"]
 
 # ---------- "Enquanto isso": jogo da coleção que já dá para jogar ----------
 # ---------- o jogo já está no ar (raiz do repositório): os botões da ementa levam até ele ----------
-ENQ = {"nome": nome, "texto": L(f"O {nome} já dá para jogar, de graça e sem conta: Dart de verdade rodando no navegador.",
-                                f"{nome} is ready to play, free and without an account: real Dart running in the browser.")}
+ENQ = {"nome": nome, "texto": L(f"O {nome} já dá para jogar, de graça e com a primeira missão sem conta: Dart de verdade rodando no navegador.",
+                                f"{nome} is ready to play, free, and the first mission needs no account: real Dart running in the browser.")}
 ENQ_URL = "../"
 ENQ_BTN = L(f"Jogar o {nome}", f"Play {nome}")
 

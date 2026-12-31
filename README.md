@@ -13,7 +13,7 @@ Jogar: https://yucavalcante.com/koala-app/ · Ementa: https://yucavalcante.com/k
 - **Oficinas:** antes de testar um ajuste num pedaço de app simulado, você marca o que acha que vai falhar; depois compara a previsão com o resultado.
 - Também há perguntas para ler, prever e decidir (escolha, múltipla, classificar, ordenar, apontar a linha, número), dicas em dois níveis, revisão espaçada, selos, o atalho "Já sei um pouco" e certificado.
 - **Projeto final:** montar o app de serviços de Kora em sete tarefas de código e defender três decisões de arquitetura (nota mínima 70). Depois, a **bancada** leva o mesmo app para o Flutter completo no seu computador.
-- Sem instalar nada e sem conta. O progresso fica no navegador; a conta (Google, GitHub ou Microsoft) é opcional e serve para guardar o progresso na nuvem e emitir o certificado com código.
+- Sem instalar nada e com a primeira missão sem conta. O progresso fica no navegador; a conta (Google, GitHub ou Microsoft) é opcional e serve para guardar o progresso na nuvem e emitir o certificado com código.
 
 ## Rodar localmente
 
