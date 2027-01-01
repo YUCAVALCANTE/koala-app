@@ -845,3 +845,11 @@ body, html { background: #f3ebdc url(../img/feltro-creme.webp) repeat; backgroun
 .marco-anda { position: absolute; z-index: 5; pointer-events: none; right: -12px; bottom: -20px; width: 62px; } .marco-anda img { display: block; width: 100%; height: auto; }
 @media (max-width: 720px) { .marco-anda { right: 8px; bottom: 6px; width: 68px; } }
 .marco-anda { pointer-events: auto; }
+
+/* conquista nova: o broche de feltro é espetado no pano e balança no alfinete; uma vez só */
+.novas li > :first-child { animation: broche-espeta 1s ease-in-out 0.35s both; transform-origin: 50% 8%; }
+.novas li:nth-child(2) > :first-child { animation-delay: 0.8s; }
+.novas li:nth-child(3) > :first-child { animation-delay: 1.25s; }
+@keyframes broche-espeta { 0% { opacity: 0; transform: translateY(-22px) scale(1.35); } 34% { opacity: 1; transform: scale(.93) rotate(15deg); } 56% { transform: rotate(-10deg); } 76% { transform: rotate(5deg); } 90% { transform: rotate(-2deg); } 100% { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .novas li > :first-child { animation: none; } }
+.sem-movimento .novas li > :first-child { animation: none; }

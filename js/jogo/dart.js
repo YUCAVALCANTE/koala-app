@@ -1,6 +1,7 @@
 // Koala.app: roda o Dart que a pessoa escreve, num Web Worker com o motor em WebAssembly (js/motor/).
 // Monta o programa (biblioteca de widgets + código da pessoa + testes), espera a resposta com tempo máximo
 // e traduz os erros do compilador para algo que dê para agir.
+import { trabalhando } from './espera.js';
 
 let trabalhador = null, fila = 0, pronto = false, vigia = null;
 const pendentes = new Map(); // id -> { fim(resposta), rodando() }
@@ -47,8 +48,7 @@ export async function biblioteca() {
 // aoFase('baixando' | 'rodando') avisa a tela do que está acontecendo.
 export function rodar(codigo, funcao, limite = 6000, aoFase) {
   if (!trabalhador) novoTrabalhador();
-  const id = ++fila;
-  return new Promise(resolve => {
+  const id = ++fila, resposta = new Promise(resolve => {
     let relogio;
     pendentes.set(id, {
       rodando() {
@@ -67,6 +67,7 @@ export function rodar(codigo, funcao, limite = 6000, aoFase) {
     if (!pronto) aoFase?.('baixando');
     trabalhador.postMessage({ id, codigo, funcao });
   });
+  return aoFase ? trabalhando(resposta) : resposta; // sem tela esperando (aquecimento), o bicho fica quieto
 }
 
 const SEP = '‹koala·sep›', ERRO = '‹koala·erro›';
