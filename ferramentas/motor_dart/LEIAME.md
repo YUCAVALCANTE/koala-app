@@ -34,6 +34,7 @@ iguais (`cmp lib/kora_ui.dart.txt ../../js/motor/kora_ui.dart`).
 
 `pubspec.yaml` usa a cópia em `terceiros/dart_eval` no lugar do pacote do pub (`dependency_overrides`). Cada mudança está
 marcada no código com um comentário `Koala.app:`. Licença do dart_eval: BSD-3-Clause (`terceiros/dart_eval/LICENSE`).
+A página `benchmark/latency_chart.html` da cópia foi retirada: o jogo não usa, e ela carregava script de outro endereço.
 
 1. **Conjuntos e mapas no WebAssembly** (`lib/src/eval/runtime/typed/typed_collections.dart`). O dart_eval guarda `Set` e
    `Map` em `LinkedHashSet`/`LinkedHashMap` com igualdade e hash próprios (para usar o `==` e o `hashCode` das classes do
