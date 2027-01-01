@@ -838,3 +838,10 @@ body, html { background: #f3ebdc url(../img/feltro-creme.webp) repeat; backgroun
 }
 @media (max-width: 760px) { .cena-in { aspect-ratio: auto; height: clamp(150px, calc(100svh - 610px), 74vw); } }
 .nome-en { font-size: max(.68em, .75rem); font-weight: 500; margin-left: .3em; letter-spacing: 0; text-transform: none; display: inline; }
+
+/* o Koala vai de um mundo para o outro no mapa; clicar no bicho faz ele falar */
+.bicho-koala, .marco-anda { cursor: pointer; }
+.casa-mundo { position: relative; } .casa-mundo:has(> .marco-anda) { z-index: 4; }
+.marco-anda { position: absolute; z-index: 5; pointer-events: none; right: -12px; bottom: -20px; width: 62px; } .marco-anda img { display: block; width: 100%; height: auto; }
+@media (max-width: 720px) { .marco-anda { right: 8px; bottom: 6px; width: 68px; } }
+.marco-anda { pointer-events: auto; }
