@@ -14,6 +14,9 @@ function encerrar(resposta) {
   const esperando = [...pendentes.values()]; pendentes.clear();
   esperando.forEach(p => p.fim(resposta));
 }
+// Quem sai da tela com um programa ainda rodando (um laço sem fim, por exemplo) não deixa o da próxima tela esperando.
+let rodandoAgora = 0;
+globalThis.addEventListener?.('hashchange', () => { if (rodandoAgora) encerrar({ falha: 'encerrado' }); });
 function vigiar() { clearTimeout(vigia); vigia = setTimeout(() => encerrar({ falha: 'sem sinal', rede: true }), SEM_SINAL); }
 function novoTrabalhador() {
   pronto = false;
@@ -52,6 +55,7 @@ export function rodar(codigo, funcao, limite = 6000, aoFase) {
     let relogio;
     pendentes.set(id, {
       rodando() {
+        rodandoAgora = id;
         aoFase?.('rodando');
         relogio = setTimeout(() => {   // laço infinito: o worker é descartado e nasce outro
           pendentes.delete(id); resolve({ ok: false, fase: 'tempo', erro: '' });
@@ -59,6 +63,7 @@ export function rodar(codigo, funcao, limite = 6000, aoFase) {
         }, limite);
       },
       fim(d) {
+        if (rodandoAgora === id) rodandoAgora = 0;
         clearTimeout(relogio);
         if (d.falha) return resolve({ ok: false, fase: d.rede ? 'rede' : 'motor', erro: d.falha });
         try { resolve(JSON.parse(d.resposta)); } catch { resolve({ ok: false, fase: 'motor', erro: String(d.resposta) }); }
