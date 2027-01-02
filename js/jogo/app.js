@@ -1,5 +1,6 @@
 // Koala.app: abertura do jogo, rotas e telas (início, mapa da vila de Kora, mundo, diário, broches).
 // Rotas: #/  #/mundo/N  #/missao/ID  #/revisao  #/diagnostico[/N]  #/projeto  #/diario  #/conquistas  #/certificado
+import { aindaFechada } from './cuidados.js';
 import { nomeDoMundo } from './nomes.js';
 import { t, tx, L, getLang, setLang, idiomaInicial } from './i18n.js';
 import { h, rico, anunciar, limpar, cliqueSeparado } from './ui.js';
@@ -174,7 +175,7 @@ function casaMundo(m) {
 // ---------- um mundo: a casa aberta, com as missões costuradas em fila ----------
 function telaMundo(n) {
   const m = C.mundos[n - 1];
-  if (!m || !mundoLiberado(C, m)) { location.hash = '#/'; return; }
+  if (!m || !mundoLiberado(C, m)) { if (m) aindaFechada(); location.replace('#/'); return; }
   const ato = C.atos[m.ato - 1];
   const vivo = koalaVivo({ classe: 'no-mundo' });
   const tudo = m.missoes.every(id => situacao(C, id) === 'concluida');
